@@ -18,11 +18,17 @@ const HAZARDS: Array[String] = [SPIKE]
 ## hiding in a wall leaves no hole in it (M1's rule, plus the edge for 1-tile walls, D5).
 ## `killable = true`: the player can kill it, so the build gives it `room_id` + `cell` and skips it
 ## once DiveState marks that cell killed (AR24). Lurkers can't be killed in E1.
-## `persistent = true` will mark a kind that needs an `obj=` id; the first is `A` (anchor, 1.24).
+## `persistent = true` (Story 1.24 D3): the cell needs an `obj=` line, and the build gives the node
+## that id (ids are save data: an anchor's lit flag is its id). `kind` is the prefix the id must
+## start with (AR26: `<kind>_<room short>_<n>`). `entry = true`: the id is also an entry of the room,
+## a place a respawn or a rest puts the player (Room.entry_cell()), so the cell must be one a body
+## can stand in. A gate or a hoard (E4) is persistent without being an entry.
 const SPAWNS := {
 	"c": {scene = preload("res://scenes/actors/crawler.tscn"), args = {hover = false}, killable = true},
 	"h": {scene = preload("res://scenes/actors/crawler.tscn"), args = {hover = true}, killable = true},
 	"L": {scene = preload("res://scenes/actors/lurker.tscn"), args = {}, in_wall = true},
+	"A": {scene = preload("res://scenes/objects/lantern_anchor.tscn"), args = {}, persistent = true, entry = true, kind = "anchor"},
+	"S": {scene = preload("res://scenes/objects/lift_station.tscn"), args = {}, persistent = true, entry = true, kind = "station"},
 }
 
 
@@ -32,3 +38,16 @@ static func is_known(ch: String) -> bool:
 
 static func is_in_wall(ch: String) -> bool:
 	return SPAWNS.has(ch) and SPAWNS[ch].get("in_wall", false)
+
+
+static func is_persistent(ch: String) -> bool:
+	return SPAWNS.has(ch) and SPAWNS[ch].get("persistent", false)
+
+
+static func is_entry(ch: String) -> bool:
+	return SPAWNS.has(ch) and SPAWNS[ch].get("entry", false)
+
+
+## The prefix a persistent kind's obj id starts with ("anchor", "station"); "" for a char with none.
+static func kind_of(ch: String) -> String:
+	return SPAWNS[ch].get("kind", "") if SPAWNS.has(ch) else ""

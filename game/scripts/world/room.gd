@@ -14,7 +14,11 @@ var id: StringName
 var zone: StringName
 var spine := false
 var exits: Array[Dictionary] = []  ## {side: &"up"/&"down", target: StringName, col: int, entry_cell: Vector2i}
-var objects := {}  ## obj id (StringName) -> cell (Vector2i)
+var objects := {}  ## obj id (StringName) -> cell (Vector2i), every `obj=` line
+## The objects that are also entries (anchors and stations, Story 1.24): obj id (StringName) -> cell
+## (Vector2i). Not named `entries`: RoomLoader.inspect().entries is every entry name (`spawn`, the
+## exit sides and these ids), and whether a name is an entry is always asked through has_entry().
+var entry_objects := {}
 var size_cells := Vector2i.ZERO  ## columns, rows
 var spawn_cell := Vector2i(-1, -1)  ## the `P` cell; (-1, -1) when the room has none
 var walls: TileMapLayer
@@ -38,18 +42,31 @@ func bounds() -> Rect2:
 	return Rect2(Vector2.ZERO, Vector2(size_cells * TILE))
 
 
+## A plain membership test that never asserts: World, smoke_rooms and test_room_loader ask it about
+## entries that may not exist. The `P`, an exit side, or an entry object's id (Story 1.24).
 func has_entry(entry: StringName) -> bool:
 	if entry == &"spawn":
 		return spawn_cell != Vector2i(-1, -1)
-	return exit(entry) != {}
+	return exit(entry) != {} or entry_objects.has(entry)
+
+
+## The cell an entry puts the player in (Story 1.24): the `P` cell for `spawn`, the exit's arrival
+## cell for a side, the object's own cell for an anchor or a station. Asserts on an unknown entry.
+## World reads its row for "deeper" (DiveState.is_deeper()).
+func entry_cell(entry: StringName) -> Vector2i:
+	assert(has_entry(entry), "Room %s has no entry '%s'" % [id, entry])
+	if entry == &"spawn":
+		return spawn_cell
+	var side := exit(entry)
+	return side.entry_cell if not side.is_empty() else entry_objects[entry]
 
 
 ## Room-local, feet on the tile below the entry cell (M1's P formula: body bottom = +12).
 ## up: one cell inside the top opening (arriving from above, still falling). down: on the floor
-## beside the bottom opening (arriving from below, Story 1.7 D3). Anchors and stations join in 1.24.
+## beside the bottom opening (arriving from below, Story 1.7 D3). An anchor or a station: standing
+## on its own cell (Story 1.24; the validator makes it a standing cell).
 func entry_position(entry: StringName) -> Vector2:
-	assert(has_entry(entry), "Room %s has no entry '%s'" % [id, entry])
-	var cell: Vector2i = spawn_cell if entry == &"spawn" else exit(entry).entry_cell
+	var cell := entry_cell(entry)
 	return Vector2(cell.x * TILE + TILE / 2.0, (cell.y + 1) * TILE - 12)
 
 
@@ -76,8 +93,7 @@ func touches_hazard(rect: Rect2) -> bool:
 ## floor below, never to the top opening. The Ember Cache's spot goes through floor_spot() too, which
 ## also covers the fallback (Story 1.22 D6).
 func ground_below(entry: StringName) -> Vector2:
-	assert(has_entry(entry), "Room %s has no entry '%s'" % [id, entry])
-	var cell: Vector2i = spawn_cell if entry == &"spawn" else exit(entry).entry_cell
+	var cell := entry_cell(entry)
 	for y in range(cell.y + 1, size_cells.y):
 		if is_solid(Vector2i(cell.x, y)):
 			if hazards.has(Vector2i(cell.x, y - 1)):

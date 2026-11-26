@@ -105,6 +105,7 @@ func run() -> void:
 	_test_progress_save()
 	_test_progress_save_without_resume()
 	_test_failed_resume_then_progress()
+	_test_deposit_then_failed_resume()
 	_test_dive_point()
 	_test_no_save_while_replacing()
 	_test_failure_signal()
@@ -707,6 +708,43 @@ func _test_failed_resume_then_progress() -> void:
 	var d := _parsed(_slot())
 	check(d.get("slot", {}).get("best_chain") == 8.0, "...with the live progress (best chain 8)")
 	check(d.get("slot", {}).get("resume_entry") == "spawn" and d.get("dive") == {"carried": 5.0, "respawn_entry": "spawn", "respawn_room": "m1_shaft"}, "...and the old resume point and the old dive: the failed resume save moved neither (got %s, %s)" % [d.get("slot", {}).get("resume_entry"), d.get("dive")])
+
+
+## Story 1.24 D8 (ledger: "A deposit whose resume save fails is written twice by the next progress
+## save"): a rest deposits, its resume save fails, and the next progress save must not write the new
+## deposit beside the old dive's carried embers. `deposited` is a resume key, so the progress save
+## writes the last resume save's. The control: when the rest's save succeeds, the file holds the
+## deposit and nothing carried.
+func _test_deposit_then_failed_resume() -> void:
+	for save_fails: bool in [true, false]:
+		_fresh()
+		Game.load_slot(1)
+		Game.dive.add_carried(40)
+		check(Game.save_now() == OK and _parsed(_slot()).get("dive", {}).get("carried") == 40.0 and _parsed(_slot()).get("slot", {}).get("deposited") == 0.0,
+				"(premise) a resume save with 40 carried and nothing deposited")
+		check(Game.slot.deposit_from(Game.dive) == 40 and Game.slot.deposited == 40 and Game.dive.carried == 0, "(premise) the rest's deposit: 40 deposited, 0 carried, in memory")
+		if save_fails:
+			Game.store.dir = TMP.path_join("missing")
+		_events.clear()
+		var err := Game.save_now()
+		Game.store.dir = TMP
+		if save_fails:
+			check(err != OK and _events.size() == 1 and _events[0][0] == "fail" and _warnings.take() == 1, "(premise) the rest's resume save into a missing folder fails (got %s)" % error_string(err))
+			check(Game.slot.deposited == 40 and Game.dive.carried == 0, "...and memory stays the truth: 40 deposited, 0 carried (D8)")
+		else:
+			check(err == OK, "(control premise) the rest's resume save succeeds")
+		Game.set_difficulty(&"hard")  # the progress save
+		var d := _parsed(_slot())
+		var in_file: float = d.get("slot", {}).get("deposited", -1.0) + d.get("dive", {}).get("carried", -1.0)
+		check(d.get("slot", {}).get("difficulty") == "hard" and in_file == 40.0, "a progress save after it writes the tier and 40 embers in all, never 80 (got %s deposited + %s carried)" % [d.get("slot", {}).get("deposited"), d.get("dive", {}).get("carried")])
+		Game.reset_for_tests()
+		Game.store.dir = TMP
+		Game.load_slot(1)
+		if save_fails:
+			check(Game.slot.deposited == 0 and Game.dive.carried == 40, "a load of it holds what the last resume save held: 0 deposited and 40 carried (got %d, %d)" % [Game.slot.deposited, Game.dive.carried])
+		else:
+			check(Game.slot.deposited == 40 and Game.dive.carried == 0, "(control) after a rest whose save succeeded, the load holds 40 deposited and 0 carried (got %d, %d)" % [Game.slot.deposited, Game.dive.carried])
+		check(Game.slot.deposited + Game.dive.carried == 40 and Game.slot.difficulty == &"hard", "...40 embers in all, and the tier the progress save wrote")
 
 
 ## D5 (1.21 review): the dive's respawn point and the slot's resume point are equal in every file

@@ -121,6 +121,9 @@ func _test_hp_values() -> void:
 		check(r[1] != "" and r[0] == 0, "--hp=%s is an error (%s)" % [bad, r[1]])
 	check(Overlays.hp_text(3, 0.0) == "hp 3/%d" % Spec.MAX_HP, "overlay 2's HP line: hp 3/%d (got '%s')" % [Spec.MAX_HP, Overlays.hp_text(3, 0.0)])
 	check(Overlays.hp_text(2, 0.4234) == "hp 2/%d  inv 0.42 s" % Spec.MAX_HP, "...plus the invulnerability left while it lasts (got '%s')" % Overlays.hp_text(2, 0.4234))
+	# Story 1.24 D15: the ember line under it, the only way to see a rest until the HUD (1.25).
+	check(Overlays.ember_text(12, 40) == "carried 12  deposited 40", "overlay 2's ember line: carried 12  deposited 40 (got '%s')" % Overlays.ember_text(12, 40))
+	check(Overlays.ember_text(0, 0) == "carried 0  deposited 0", "...and both at 0 on a fresh slot (got '%s')" % Overlays.ember_text(0, 0))
 
 
 ## Story 1.22 D10: a SlotState tier id, exact and lower case.

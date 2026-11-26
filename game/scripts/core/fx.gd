@@ -72,6 +72,8 @@ const EFFECTS := {
 			why = "a flare's light and sprite fall in a straight line over its last 1.0 s and never rise (flare.gd, Flare.FADE_TIME); one per flare, and a fade is not a flash, so reduce flashing leaves it (GDD Flare Toss \"fades out smoothly, with no flashing\")"},
 	&"flare_light": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
 			why = "a toss adds one steady light at the pre-toss radius where the player's own light already is, while the player's eases down to the new chain (flare.gd, player.gd): brightness steps once and never blinks; the cap's swap removes one light as it adds one, and a toss needs a Light tap and 2 links, so four taps from a full chain are the most before the next pogo"},
+	&"anchor_light": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
+			why = "one small sprite turns from cold to amber, once per object per slot, and is steady afterwards (lantern_anchor.gd; a Lift Station is one too): a change of frame on a touch, nothing flashes or pulses, and a lantern is a sprite, never a light (Story 1.24 D10)"},
 }
 
 static var _unshaded_material: CanvasItemMaterial

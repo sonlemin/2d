@@ -1,13 +1,15 @@
-; ok_min with one fault: two obj= lines share the id a (test_room_loader.gd).
+; ok_min with one anchor (an A on the standing cell (1, 2)) and one fault: two obj= lines share
+; the id anchor_a (test_room_loader.gd). The second line takes no cell check, so the list is that
+; one message (Story 1.24).
 id=bad_duplicate_id
 zone=dusk
 exits=up:ok_min@x2, down:ok_min@x5
-obj=a@1,1
-obj=a@2,1
+obj=anchor_a@1,2
+obj=anchor_a@1,2
 ---
 ##.####
 #.....#
-#.P.h.#
+#AP.h.#
 ###...L
 #.....#
 #c....#

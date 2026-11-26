@@ -37,8 +37,11 @@ const DEFAULT_DIFFICULTY := &"normal"
 const WHOLE_FLOAT_MAX := 9007199254740992.0
 ## The `to_dict()` keys a progress save must not move (R14, Story 1.21 D6): `Game.save_progress()`
 ## writes the last resume save's values for them. The cache (Story 1.22 D5): a progress save never
-## clears a cache the last resume save still holds, and never keeps one dropped since.
-const RESUME_KEYS: Array[String] = ["resume_room", "resume_entry", "cache"]
+## clears a cache the last resume save still holds, and never keeps one dropped since. The deposit
+## (Story 1.24 D8): a deposit moves embers out of the dive, so it belongs to the same save as the
+## dive snapshot, exactly like the cache. A progress save after a rest whose resume save failed
+## would otherwise write the new deposit beside the old dive's carried embers: the same embers twice.
+const RESUME_KEYS: Array[String] = ["resume_room", "resume_entry", "cache", "deposited"]
 ## GDD Economy "Difficulty tiers": what a death costs. Nothing else reads the tier (FR25).
 ## held: carry (into the dive's carried) or lose. carried: keep, cache (the Ember Cache) or lose.
 const DEATH_COST := {

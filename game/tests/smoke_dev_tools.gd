@@ -1045,14 +1045,19 @@ func test_room_items() -> void:
 	ov.mode = 3
 	var items: Array[Dictionary] = ov.room_items()
 	var exits := items.filter(func(i: Dictionary) -> bool: return i.kind == &"exit").map(func(i: Dictionary) -> String: return "%s>%s" % [i.side, i.target])
-	var entries := items.filter(func(i: Dictionary) -> bool: return i.kind == &"entry").map(func(i: Dictionary) -> String: return i.text)
+	var entry_items := items.filter(func(i: Dictionary) -> bool: return i.kind == &"entry")
+	var entries := entry_items.map(func(i: Dictionary) -> String: return i.text)
 	var objs := items.filter(func(i: Dictionary) -> bool: return i.kind == &"obj")
 	exits.sort()
-	entries.sort()
 	check(exits == ["down>t_dev_room", "up>t_dev_room"], "mode 3 lists both exits with their target (got %s)" % [exits])
-	check(entries == ["down", "spawn", "up"], "...the spawn, up and down entries (got %s)" % [entries])
-	check(objs.size() == 1 and objs[0].text == "lamp_t_dev_room_1" and objs[0].cell == Vector2i(5, 7) and objs[0].pos == _room().cell_centre(Vector2i(5, 7)),
-			"...and the obj= id at its cell (got %s)" % [objs])
+	# Story 1.24 (ledger: "Overlay 3 draws only the spawn / up / down entries"): the room's anchor is
+	# an entry too, at the spot a respawn stands on, and the list comes sorted as Strings.
+	check(entries == ["anchor_t_dev_room_1", "down", "spawn", "up"], "...the entries, sorted: the anchor's id with spawn, up and down (got %s)" % [entries])
+	check(entry_items.size() == 4 and entry_items[0].pos == _room().entry_position(&"anchor_t_dev_room_1") and entry_items[0].pos == Vector2(24, 116)
+			and entry_items[2].pos == _room().entry_position(&"spawn"),
+			"...each at Room.entry_position(): the anchor's at (24, 116), feet on the floor of its cell (got %s)" % [entry_items.map(func(i: Dictionary) -> Vector2: return i.pos)])
+	check(objs.size() == 1 and objs[0].text == "anchor_t_dev_room_1" and objs[0].cell == Vector2i(1, 7) and objs[0].pos == _room().cell_centre(Vector2i(1, 7)),
+			"...and the obj= id at its cell, still listed as an obj too (got %s)" % [objs])
 	var safe := items.filter(func(i: Dictionary) -> bool: return i.kind == &"safe")
 	check(safe.size() == 1 and safe[0].pos == _world.last_safe_position(), "...and the safe ground, World.last_safe_position() (Story 1.19; got %s)" % [safe])
 	var up: Array = items.filter(func(i: Dictionary) -> bool: return i.kind == &"exit" and i.side == &"up")

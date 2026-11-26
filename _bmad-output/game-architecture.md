@@ -314,7 +314,7 @@ Taken in dependency order in step 4:
 - `Game` (autoload) holds `settings`, `slot`, `dive`, `tuning` (rebuilt when the slot's gear changes), the `Clock`, the `SaveStore` (`store`, Story 1.4), `display` (Story 1.14) and `palette` (the active zone's UI colours, a `Palettes` instance, Story 1.18; presentation, not save data), and device tracking. It contains **no gameplay rules**.
 - **Allowed autoloads:** `Game`, `Audio` (from E3). Adding another autoload is an architecture change.
 - **Death no longer reloads the scene.** `World` applies the death cost (difficulty tier rules on `DiveState`), rebuilds the respawn room and spawns a fresh `Player`. The M1 `static var`s on `shaft.gd` are retired when E1 touches them.
-- **Entity identity:** persistent world objects (gates, anchors, stations, hoards, secrets, journal objects) carry **explicit ids declared in the room header**; saves reference only these ids, so editing a room's layout never orphans a flag. Enemies use `room_id + grid cell` (per-dive only, never in long-term saves).
+- **Entity identity:** persistent world objects (gates, anchors, stations, hoards, secrets, journal objects) carry **explicit ids declared in the room header**; saves reference only these ids, so editing a room's layout never orphans a flag. Enemies use `room_id + grid cell` (per-dive only, never in long-term saves). As built (Story 1.24): a lit lantern anchor or Lift Station is the slot flag whose id is the object's header id (`Game.slot.set_flag(&"anchor_m1_1")`); lighting does not save, and the next resume save writes the flags.
 - **Tests:** each test builds fresh state objects (`SlotState.new()`); `Game` exposes `reset_for_tests()` for smoke tests.
 
 ### Scene Structure and Rooms
@@ -337,6 +337,7 @@ World (Node2D, world.gd)            # group "world"
 - **Standalone rooms:** a room builds from its file alone. Test harnesses instance a `Room` plus a test player without `World`, a save or the hub.
 - **Hazard respawn** (spikes): last safe ledge in the current room, tracked by `World` (per-life, not saved). As built (Story 1.19): `World` polls `room.touches_hazard(player.hurt_rect())` each physics tick after the exit check, like an exit (no `Area2D` per cell; a hazard hurts in the bottom 8 px of its cell). Before that, on every tick that crossed no exit, it records the safe ground: the player's exact position on a floor tick that touched no hazard. Every room build (exit or respawn) seeds it with `Room.ground_below(entry)`, the first clean floor straight below the entry cell (else the entry itself), so an `up` arrival has safe ground before its first floor tick. A touch calls `player.hurt(&"spikes")` (1 HP, no knockback) and, if the player lives, `player.place_at(safe)` and a camera snap; while invulnerable there is no damage but the return still happens (sonlm, 2026-11-22). `World.last_safe_position()` is public: the Ember Cache drops at `Room.floor_spot()` of it (Story 1.22 D6), which keeps a spot on clean floor with headroom and otherwise moves it to the nearest such cell.
 - **Transient entities** (flares, FX, spiderlings, popups) are children of the current room and are freed with it. The Ember Cache is stored in `SlotState` and spawned when its room is built. As built (Story 1.22): `World._swap_room()` spawns it right after the new room enters the tree, at `Room.floor_spot(cache_pos)` (`pos` itself on clean floor, else the nearest clean standing spot, ties to the lower row then column), so a hand-edited save or an edited room never floats it; the drop spot is `floor_spot()` of the safe ground too, which covers `ground_below()`'s mid-air fallback. The node (`objects/ember_cache.gd`, an amber `LightSource` of kind `cache` with a CACHE `BudgetLight`, radius `Tuning` `cache_radius`) is disposable: on any `cache_changed` it goes dark and frees itself, and the next build spawns what the slot holds.
+- **Respawn point and rest**, as built (Story 1.24): a touched anchor or station offers itself on every touched tick through `World.offer_respawn(entry)`; World takes it when `DiveState.is_deeper()` says so (no point yet, or a point in another room: yes; the same room: only a lower row; rooms get a depth to compare with E4's `map=`). A death respawns on the dive's point through the swap path (`Room.entry_cell()` / `entry_position()` accept an entry object's id). ↓ at a station calls `World.rest(station_id)`; the flow is under Safe-Cut Room Flow. Objects reach World only by group and `has_method()`, so a standalone room's anchor still lights and nothing else happens.
 - **Exit backstop:** crossing a room exit with an active chain **banks it, exactly like a landing**, before the cut. Level design still places exits behind a landing so this rarely fires; it guarantees ADR-2 at runtime. (New rule: note it in the GDD chain table.)
 
 ### Level Authoring
@@ -359,7 +360,7 @@ exits=up:s1_lip@x12, down:s3_gate@x9
 - Header: `key=value` lines, then `---`, then the grid (equal-width rows, 1 char = 16 px).
 - **Spine width:** a spine room is **22 columns including its side walls** (352 px), so both walls stay visible inside the ~360 px play area (cling needs them). [GDD note: "22 tiles of open space" should read "22 tiles wall to wall".]
 - The legend (chars → tiles/entities) lives in one place in code and is documented in `docs/`; new chars are added there first.
-- Persistent objects are declared in the header with an id and a cell, e.g. `obj=hoard_a1@14,32`, `obj=anchor_s2a@3,58`; the grid char marks the kind.
+- Persistent objects are declared in the header with an id and a cell, e.g. `obj=hoard_a1@14,32`, `obj=anchor_s2a@3,58`; the grid char marks the kind. As built (Story 1.24): the legend rows `A` (lantern anchor) and `S` (Lift Station) are `persistent` (the cell needs an `obj=` line and the build gives the node that id), `entry` (the id is an entry of the room, held in `Room.entry_objects`, so a respawn or a rest can put the player on its cell) and carry a `kind`, the prefix the id must start with. The validator ties every `obj=` line to a persistent char's cell and back (an id that is `spawn` / `up` / `down`, a cell with no persistent char, two lines on one cell, a wrong prefix, a char with no line, an entry kind off a standing cell), and `RoomLoader.inspect().entries` lists the entry objects' ids without building.
 - The room builder rejects unequal rows or unknown chars with `file:row:col` (same as the sprite pipeline).
 - Set pieces (Weaver arena strands, *The Last Entry* camp) may add an optional `<id>.tscn` overlay instanced on top of the built room.
 - **Export gotcha:** `.txt` and `.json` are not resources; export presets must include `rooms/*.txt` (and test fixtures stay out of builds).
@@ -380,7 +381,7 @@ user://
 - **Write:** `slot_N.json.tmp` → re-read and parse to verify → rename over `slot_N.json`, keeping the previous file as `.bak`. Load falls back to `.bak` if the main file fails to parse.
 - **Version:** an integer `version`. Older saves go through `migrate_vN_to_vN1()` functions in order; a newer-than-known save is rejected and left untouched. A checked-in old-save fixture (`tests/fixtures/slot_v1.json`) is loaded by every later build's tests.
 - **Meta** (for the slot picker without a full load): depth, best chain, play time, difficulty, last saved.
-- **Triggers** (readiness R14, 2026-11-12): **resume saves** at a Lift Station rest, arriving home and quitting at a lit anchor. Anchor quit also writes `dive` (anchor id, carried embers); the Ember Cache is already in `slot`; killed enemies are not saved. **Progress saves** (`Game.save_progress()`) at progress moments (difficulty change, purchase, story flag, phase checkpoint, boss defeat) rewrite the slot's world progress but keep the last resume point and `dive` snapshot unchanged, so they never move where you wake or make carried embers safe.
+- **Triggers** (readiness R14, 2026-11-12): **resume saves** at a Lift Station rest, arriving home and quitting at a lit anchor. Anchor quit also writes `dive` (anchor id, carried embers); the Ember Cache is already in `slot`; killed enemies are not saved. As built (Story 1.24): the Lift Station rest is the first resume save made in play (`World.rest()` calls `Game.save_now()` after its rebuild); a failed one changes nothing else, and memory stays the truth. **Progress saves** (`Game.save_progress()`) at progress moments (difficulty change, purchase, story flag, phase checkpoint, boss defeat) rewrite the slot's world progress but keep the last resume point and `dive` snapshot unchanged, so they never move where you wake or make carried embers safe.
 - **Failure:** the save call returns an `Error`; `Game` emits `save_failed(n, err)` / `save_succeeded(n)`; the UI shows the crossed icon and "Not saved", and the next rest retries. On web, `OS.is_userfs_persistent()` is checked at boot and before each save; if false, the failure state shows immediately.
 - **New Game** writes the slot immediately after the difficulty step (an overwrite takes effect at once).
 - **Retry:** a failed save retries at the next autosave trigger and on quit to title.
@@ -406,7 +407,7 @@ user://
     A missing or bad `meta` reads as `{}` and never costs a slot. The store prints nothing and pushes no warning; `Game` warns once from `why`. A partly bad slot still loads, with the default for each bad field and one warning.
   - **Version and migrations:** `rules/migrations.gd` holds `VERSION` (1) and `steps()` (`{from_version: Callable}`, empty until Story 4.1). `migrate()` works on a deep copy of the whole file dictionary, so a step may move data between `slot`, `dive` and `meta`; a missing step, or one that doesn't bump the version, makes the file `CORRUPT`.
   - **The resume point follows the dive's respawn point.** `Game.save_now()` writes `slot.resume_room` / `resume_entry` as `dive.respawn_room` / `respawn_entry` beside `dive.to_dict()`, and moves them in memory once the write succeeded; a load puts the dive back, so World wakes the player there. `"dive": null` means no resume save was ever made: a load then starts a fresh dive at the slot's resume point.
-  - **The snapshot.** `Game` keeps in memory what the last load or the last **successful** resume save held for `SlotState.RESUME_KEYS` (`resume_room`, `resume_entry`, and `cache` since Story 1.22) and for the dive. `Game.save_progress()` writes the live slot with those values laid over it. It is not re-read from disk.
+  - **The snapshot.** `Game` keeps in memory what the last load or the last **successful** resume save held for `SlotState.RESUME_KEYS` (`resume_room`, `resume_entry`, `cache` since Story 1.22, and `deposited` since Story 1.24: a deposit moves embers out of the dive, so it belongs to the same save as the dive snapshot, and a rest whose resume save failed can never be written as the new deposit beside the old carried embers) and for the dive. `Game.save_progress()` writes the live slot with those values laid over it. It is not re-read from disk.
   - **Arming.** `save_now()` and `save_progress()` return `ERR_UNCONFIGURED` and do nothing until `boot()`, `load_slot()` or `new_game()` ran in the process; `reset_for_tests()` disarms them. They are also off while `load_slot()` or `new_game()` replaces the state (a handler that saves on a slot signal would write one slot's state into another's file), and after the active slot is deleted. **Refusal (1.21 review):** a load that found the slot `CORRUPT`, `UNREADABLE` or `NEWER`, and a new game whose old files could not be removed, leave the session refused: every save warns, emits `save_failed` and touches no file until `new_game()` or a load that reads the slot. `Game` holds that verdict itself, because the store judges the files afresh at each write and an unopenable file may open again. `Game.detach_slot()` (DevTools, for `--room`, `--chain`, `--hp`, `--difficulty`, `--perf`) turns every slot read and write off for the rest of the process.
   - **Signals:** `save_succeeded(n)`, `save_failed(n, err)`, `settings_save_failed(err)`. `boot()` loads `active_slot` (1 until the slot picker, Story 1.38).
   - **Play time** is counted by World from the wall clock between frames (capped at 0.25 s a frame, not while paused), never from `delta / Engine.time_scale`: that formula over-counts on every frame a hitstop starts (see Time Control).
@@ -427,6 +428,7 @@ user://
 - It owns the **Light tap/hold machine** (tap window from `Settings`: 0.12 / 0.2 / 0.3 s) and the **Cling/Snuff toggle modes**. Quick Wick changes the Snuff response through `Tuning`, not the tap window.
 - **Buffers use real time**, so presses during hitstop are kept (GDD: no input lost).
 - `PlayerInput.lock()` / `unlock()` for scripted moments; menus never read gameplay intents.
+- **Interact**, as built (Story 1.24): the Player runs it. `Player._handle_interact()`, right after its timers and before Snuff, reads the `interact` edge and calls `interact(player)` on the nearest node in group `interactable` whose `can_interact(player)` is true (a tie to the lower x, then the lower y). Objects only answer: a room's children tick before the Player and would read the edge a tick late. The Lift Station is the first interactable; NPCs (E5) and journal objects (E4) join the group with the same two methods.
 - `Game` tracks the last-used device (glyph swap) and the gamepad that was active this session (disconnect pause only for a pad that was in use).
 - Actions use physical keycodes, one button per action, no chords. Rebinding (E7) edits `InputMap` and is stored in `Settings`.
 
@@ -660,7 +662,7 @@ func _on_exit_reached(target: StringName) -> void:
 |---|---|
 | **Entry args** | `godot --path game -- --room=weaver_test --chain=8 --hp=1 --difficulty=hard` starts straight into a room with state set (E2's "debug entry into the Weaver arena": `weaver_test` is E2's dev arena, Story 2.1; `weaver_arena` stays E4's final room). Story 1.11 added `--room`, `--chain`, `--log` and `--set`; Story 1.12 added `--glow=on\|off` (a code-built `WorldEnvironment` under DevTools, for the perf check only) and `--perf[=<s>]` (the perf run, below); `--hp` (1.19, landed: `--hp=<n>`, 1–4, every life starts with n HP through its own spawn handler) and `--difficulty` (1.22, landed: `--difficulty=easy|normal|hard`, set on every spawn through its own handler, since the detached boot resets the slot after DevTools applies; detaches the slot) each added one row to DevTools' `ARGS` registry |
 | **Session settings** | `-- --set=brightness:0` sets any `Settings` key for this session only (typed by its default: int, float, bool `true`/`false`; repeatable) through `Game.override_setting()`; a session with any override writes no settings.json at all. Until Options (1.36) it is how brightness changes |
-| **Overlays** (one dev action cycles them) | 1: play rect + notice rect + gutters · 2: every light's radius + reach, each predator's state, target and `stir`, the sense line and the `stir N` edge markers (Story 1.20), the player's HP line (Story 1.19) · 3: room exits, entries + persistent object ids, the safe ground a spike returns to (Story 1.19) · 4: FPS, `lights n/6, sprites m` (+ `over k`) from `BudgetLight.counts()` on `World.light_rect()` (what the budget counts, Story 1.12), wall-clock frame and worst-frame times, the perf run's progress and summary, active Clock requests |
+| **Overlays** (one dev action cycles them) | 1: play rect + notice rect + gutters · 2: every light's radius + reach, each predator's state, target and `stir`, the sense line and the `stir N` edge markers (Story 1.20), the player's HP line (Story 1.19) and ember line, `carried N  deposited M` (Story 1.24) · 3: room exits, entries (anchors and stations among them, Story 1.24) + persistent object ids, the safe ground a spike returns to (Story 1.19) · 4: FPS, `lights n/6, sprites m` (+ `over k`) from `BudgetLight.counts()` on `World.light_rect()` (what the budget counts, Story 1.12), wall-clock frame and worst-frame times, the perf run's progress and summary, active Clock requests |
 | **Log categories** | `-- --log=lurker,clock` (names from `Log.CATEGORIES`, any case) |
 | **Smoke markers** | debug web exports print console markers (`SMOKE boot ok`, `SMOKE save ok`) that the Playwright smoke check reads; the release web export gets a boot-only check. As built (Story 1.13): DevTools prints `[room] SMOKE boot ok` (`Log.ROOM`) once, on World's first `room_entered` (one-shot), in real runs only (the current-scene gate the args use), so tests never print it; `SMOKE save ok` comes with 1.39 |
 | **Tests and bot** | `./run_tests.sh`, the reachability bot, `screenshot.gd` (unchanged) |
@@ -1099,6 +1101,8 @@ enter_room(room_id, entry)
     build tiles + rims (TileSet in code)
     for each legend spawn cell:
       persistent object (header id)  → skip if SlotState flag says taken/opened; else instance with id
+                                       (as built, Story 1.24: anchors and stations are always instanced
+                                       and read their own lit flag; E4's hoards add the first skip)
       enemy (room_id + cell)         → skip if DiveState.killed has it; else instance
   World: free old room (queue_free) → add new room
          → Ember Cache: room.spawn() at room.floor_spot(slot.cache_pos) if slot.cache_room == room_id
@@ -1119,9 +1123,21 @@ death
   → SlotState.death_log.append({cause, room}) → ScreenRouter shows the death card
   → on advance: enter_room(respawn room, respawn object) → new Player (full HP)
 
-rest at a Lift Station
-  heal → deposit (dive.carried → slot.deposited) → dive.reset() → enter_room(current room, station) (killed enemies respawn)
-  → save (autosave) → station menu
+rest at a Lift Station   (as built, Story 1.24)
+  Player._handle_interact() → LiftStation.interact() → World.rest(station_id)
+    rest() only claims the swap (_swap_pending) and defers the rest to the end of the frame: it runs
+    inside the Player's physics tick, and a kill later in that tick must land before dive.reset()
+  deferred finish:
+    player died meanwhile? release the swap, stop (no heal, no deposit, no `rested`)
+    → a live chain is banked (backstop; on the floor it is 0)
+    → heal (health.heal(Health.MAX)) → deposit (slot.deposit_from(dive)) → dive.reset()
+    → dive.set_respawn(room, station)
+    → _swap_room(room, station, false): the living player is carried onto the station's cell
+      (killed enemies respawn, flares go with the old room, a cache in this room is spawned again)
+    → Game.save_now() (a failure changes nothing else: one warning, save_failed, memory stays the truth)
+    → World.rested(station_id, deposited), after that build's room_entered
+  → the rest sequence and the station menu hang on `rested` (Story 1.32); the rest itself is instant
+    and locks no input
 ```
 
 **Rules:**
@@ -1270,7 +1286,8 @@ const SPAWNS := {
 	"c": {scene = preload("res://scenes/actors/crawler.tscn"), args = {hover = false}},
 	"h": {scene = preload("res://scenes/actors/crawler.tscn"), args = {hover = true}},
 	"L": {scene = preload("res://scenes/actors/lurker.tscn"), args = {}},
-	"A": {scene = preload("res://scenes/objects/lantern_anchor.tscn"), args = {}, persistent = true},
+	"A": {scene = preload("res://scenes/objects/lantern_anchor.tscn"), args = {}, persistent = true, entry = true, kind = "anchor"},
+	"S": {scene = preload("res://scenes/objects/lift_station.tscn"), args = {}, persistent = true, entry = true, kind = "station"},
 }
 
 # world/room.gd
@@ -1284,7 +1301,7 @@ func spawn(scene: PackedScene, pos: Vector2, args := {}) -> Node2D:
 ```
 
 - Scenes are thin prefabs; behaviour is in scripts. A spawned entity reads its configuration from `args` set **before** `add_child` (so `_ready` sees it).
-- Spawned entities get their identity (`room_id`, `cell` or persistent `id`) from the loader and never invent one.
+- Spawned entities get their identity (`room_id`, `cell` or persistent `id`) from the loader and never invent one. As built (Story 1.24): a persistent char is spawned with `args.merged({id = <its obj= id>})`, and an `entry` kind's id goes into `Room.entry_objects`.
 
 ### State Patterns
 

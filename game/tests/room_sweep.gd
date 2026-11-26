@@ -49,10 +49,16 @@ static func is_dev(path: String, root := ROOT) -> bool:
 
 ## The header facts the sweeps read, from RoomLoader.parse(). Lenient: a malformed exit, obj or
 ## cling line is skipped here, since validate() has already reported it as a FAIL.
-## {id, path, grid, spine, exits: [{side, target, col}], objs: Array[String], clings: Array[Vector2i]}
+## {id, path, grid, spine, exits: [{side, target, col}], objs: Array[String], clings: Array[Vector2i],
+## entry_cells: Array[Vector2i]}. `entry_cells` (Story 1.24): the cell of each `obj=` line whose grid
+## char is an entry kind (an anchor, a station), in header order: where a respawn can put the
+## player. A cell outside the grid or past a short row is skipped: record() also runs on files that
+## failed validation.
 static func record(path: String, parsed: Dictionary) -> Dictionary:
 	var exits := []
 	var objs: Array[String] = []
+	var entry_cells: Array[Vector2i] = []
+	var grid: Array = parsed.grid
 	var spine := false
 	for h: Dictionary in parsed.header:
 		match h.key:
@@ -67,8 +73,12 @@ static func record(path: String, parsed: Dictionary) -> Dictionary:
 				var m := _obj_re.search(h.value)
 				if m != null:
 					objs.append(m.get_string(1))
+					var cell := Vector2i(m.get_string(2).to_int(), m.get_string(3).to_int())
+					if cell.y < grid.size() and cell.x < String(grid[cell.y]).length() \
+							and RoomLegend.is_entry(String(grid[cell.y])[cell.x]):
+						entry_cells.append(cell)
 	return {id = path.get_file().get_basename(), path = path, grid = parsed.grid, spine = spine,
-			exits = exits, objs = objs, clings = cling_stretches(parsed.header)}
+			exits = exits, objs = objs, clings = cling_stretches(parsed.header), entry_cells = entry_cells}
 
 
 ## The `cling=<from>-<to>` stretches (D6) as Vector2i(from, to), rows inclusive, in header order.
@@ -273,6 +283,19 @@ static func arrival_errors(id: String, grid: Array[String], exits: Array, clear_
 	return errors
 
 
+## Story 1.24 D12: arrival_errors()'s rule for a second kind of arrival. A respawn puts the player
+## on an anchor's or a station's cell (record()'s `entry_cells`), and nothing may walk into a player
+## who has just appeared: no enemy spawns within `clear_cells` (Chebyshev) of one.
+static func respawn_errors(id: String, grid: Array[String], entry_cells: Array, clear_cells: int) -> Array[String]:
+	var errors: Array[String] = []
+	for cell: Vector2i in entry_cells:
+		for r in range(maxi(cell.y - clear_cells, 0), mini(cell.y + clear_cells, grid.size() - 1) + 1):
+			for c in range(maxi(cell.x - clear_cells, 0), mini(cell.x + clear_cells, grid[r].length() - 1) + 1):
+				if _is_enemy(grid[r][c]):
+					errors.append("%s: respawning at (%d, %d), a '%s' spawns at (%d, %d), within %d cells" % [id, cell.x, cell.y, grid[r][c], c, r, clear_cells])
+	return errors
+
+
 ## D9: where a cling escape starts: falling beside a wall face with CLING_ROWS rows of empty cells
 ## next to it (two columns, so the 10 px body fits; no spawn char, since a crawler there would knock
 ## the player off). Left-facing walls first (D9's 1-tile left wall comes first in m1_shaft), then
@@ -297,7 +320,7 @@ static func _empty(grid: Array[String], cell: Vector2i) -> bool:
 			and grid[cell.y][cell.x] == RoomLegend.EMPTY
 
 
-## Every spawn char is an enemy today (c, h, L). A persistent kind (the anchor `A`, 1.24) is not.
+## c, h and L are enemies. A persistent kind (the anchor `A`, the station `S`, Story 1.24) is not.
 static func _is_enemy(ch: String) -> bool:
 	return RoomLegend.SPAWNS.has(ch) and not RoomLegend.SPAWNS[ch].get("persistent", false)
 

@@ -1,9 +1,10 @@
 ; Story 1.11 DevTools test room: P on a ledge with a short drop to a clean floor, no enemies,
-; one persistent object, exits to itself. Not a level.
+; one persistent object (an anchor under the ledge, at (1, 7), where no DevTools case walks: a
+; touch would set the dive's respawn point, Story 1.24), exits to itself. Not a level.
 id=t_dev_room
 zone=dusk
 exits=up:t_dev_room@x8, down:t_dev_room@x8
-obj=lamp_t_dev_room_1@5,7
+obj=anchor_t_dev_room_1@1,7
 ---
 ########.#
 #........#
@@ -12,5 +13,5 @@ obj=lamp_t_dev_room_1@5,7
 #........#
 #........#
 #........#
-#........#
+#A.......#
 ########.#

@@ -4,7 +4,7 @@ baseline_commit: 421513a
 
 # Story 1.24: Interact, lantern anchors and Lift Station rest
 
-Status: ready-for-dev
+Status: in-progress
 
 **Type:** dev, with a laptop look (Task 13): the first story that saves in play, and the first run of a save on Windows and in the browser · **Epic:** 1, Kit v2: Fair Deaths, Full Move Set · **Checkpoint:** CP2 Kit (1.16–1.30) · **Branch:** `feat/m2-e1`
 
@@ -171,26 +171,26 @@ so that deaths cost distance, not the whole descent.
 
 ## Tasks / Subtasks
 
-- [ ] Task 1: the legend and `docs/rooms.md` (AC1)
-  - [ ] `docs/rooms.md` legend rows first, then `RoomLegend.SPAWNS` and the three helpers
-- [ ] Task 2: the validator (AC2)
-  - [ ] the six new errors, each with a firing case and a near-miss in `test_room_loader`
-  - [ ] fix the fixtures the new checks reach (`bad_duplicate_id.txt`, the inline `obj=a@…` cases, `t_dev_room.txt`)
-- [ ] Task 3: the build, `Room.entry_objects` / `entry_cell()`, `inspect()` (AC3)
-- [ ] Task 4: art and scenes (AC4, AC5)
-  - [ ] `tools/sprites/lantern_anchor.txt` and `lift_station.txt` (two frames each, split by one empty line; cold = palette `1`–`3`, lit = the same shape with `L` in the lantern) → `python3 tools/build_sprites.py` → `godot --headless --path game --import`; commit the `.png` and `.import` files
-  - [ ] `lantern_anchor.tscn`, `lift_station.tscn`
-- [ ] Task 5: `lantern_anchor.gd`, `lift_station.gd`, the `Fx.EFFECTS` row (AC4, AC5)
-- [ ] Task 6: `Player._handle_interact()` (AC6)
-- [ ] Task 7: `DiveState.is_deeper()`, `World.offer_respawn()`, the respawn at an entry object (AC7, AC8)
-- [ ] Task 8: `World.rest()` and `rested` (AC9)
-- [ ] Task 9: `deposited` in `RESUME_KEYS` (AC10)
-- [ ] Task 10: `m1_shaft.txt` and the respawn sweep (AC11, AC12)
-- [ ] Task 11: DevTools: overlay 3's entries, overlay 2's ember line (AC13)
+- [x] Task 1: the legend and `docs/rooms.md` (AC1)
+  - [x] `docs/rooms.md` legend rows first, then `RoomLegend.SPAWNS` and the three helpers
+- [x] Task 2: the validator (AC2)
+  - [x] the six new errors, each with a firing case and a near-miss in `test_room_loader`
+  - [x] fix the fixtures the new checks reach (`bad_duplicate_id.txt`, the inline `obj=a@…` cases, `t_dev_room.txt`)
+- [x] Task 3: the build, `Room.entry_objects` / `entry_cell()`, `inspect()` (AC3)
+- [x] Task 4: art and scenes (AC4, AC5)
+  - [x] `tools/sprites/lantern_anchor.txt` and `lift_station.txt` (two frames each, split by one empty line; cold = palette `1`–`3`, lit = the same shape with `L` in the lantern) → `python3 tools/build_sprites.py` → `godot --headless --path game --import`; commit the `.png` and `.import` files
+  - [x] `lantern_anchor.tscn`, `lift_station.tscn`
+- [x] Task 5: `lantern_anchor.gd`, `lift_station.gd`, the `Fx.EFFECTS` row (AC4, AC5)
+- [x] Task 6: `Player._handle_interact()` (AC6)
+- [x] Task 7: `DiveState.is_deeper()`, `World.offer_respawn()`, the respawn at an entry object (AC7, AC8)
+- [x] Task 8: `World.rest()` and `rested` (AC9)
+- [x] Task 9: `deposited` in `RESUME_KEYS` (AC10)
+- [x] Task 10: `m1_shaft.txt` and the respawn sweep (AC11, AC12)
+- [x] Task 11: DevTools: overlay 3's entries, overlay 2's ember line (AC13)
 - [ ] Task 12: tests, ledger, docs, green, export (AC14–AC19)
-  - [ ] `smoke_anchors.gd` + `tests/rooms/anchors/t_anchors.txt`; the loop on `m1_shaft` (AC15)
-  - [ ] the changed tests of AC16; red-checks in a scratch copy of `game/`, recorded
-  - [ ] `deferred-work.md` (AC17), the docs of AC18
+  - [x] `smoke_anchors.gd` + `tests/rooms/anchors/t_anchors.txt`; the loop on `m1_shaft` (AC15)
+  - [x] the changed tests of AC16; red-checks in a scratch copy of `game/`, recorded
+  - [x] `deferred-work.md` (AC17), the docs of AC18
   - [ ] `./run_tests.sh` → `== ALL GREEN`; `tools/export.sh` → `BUILD OK`
 - [ ] Task 13: **laptop look (sonlm)**, recorded in the Debug Log with the date and the build
   - [ ] in a debug run with overlay 2 (backquote) and no `--room` / `--chain` / `--hp` (they detach the slot): walk over the station (cold → amber), bank some embers, land on the first anchor's ledge (right wall, about 1.4 screens down), die: the respawn is at that anchor with full HP; reach the second anchor (about 4.3 screens down) the same way
@@ -325,8 +325,74 @@ Story-author decisions; sonlm can veto any before dev. Q1 and Q2 below were answ
 
 ### Agent Model Used
 
+Claude Fable 5.2 (claude-fable-5-2), gds-dev-story, 2026-11-27.
+
 ### Debug Log References
+
+- **Order of work:** Task 1's `SPAWNS` rows preload the two scenes, so the legend does not compile until Tasks 4 and 5 exist. Tasks 1, 3, 4 and 5 landed together (sprites, scenes, scripts, legend, build), then Task 2's validator with its fixtures, then 6–11; the suite was run whole after that batch and again at the end. The checkboxes follow the story's list, not that order.
+- **Probe (a), 4.7.2 (Risks), `Area2D.overlaps_body()`:** in a scratch copy of `game/`, a 16 × 16 area on layer 0 / mask 2 in `m1_shaft` and a harness player. After `place_at()` onto the cell: `overlaps_body()` false and an empty list on the same tick, **false after one `physics_frame`, true after two** (and after three and four). Walking in: the body's rect overlaps the area's from tick 11, `overlaps_body()` is true from tick 12 (a lag of one step). So `can_interact()` is `overlaps_body(body)` with no distance check, and `smoke_anchors` waits `STEP` = 4 physics frames after every teleport (two for the list, one for the object's poll, which runs before the Player's tick, one spare).
+- **Probe (b), 4.7.2 (Risks), a node freed by a deferred rebuild while its own method is on the stack:** an `Area2D` whose `interact()` calls `host.rebuild.call_deferred(self)` (which removes it from the tree and `queue_free()`s it) and then goes on: the call returns normally, the node is still valid when it returns, and after the frame the rebuild has run and the node is gone. No error line. `LiftStation.interact()` therefore needs no guard, and nothing holds the station afterwards.
+- **Probe (c), 4.7.2, a `_ready()` override:** `class Derived extends Base` with its own `_ready()` and no `super` call: the base's `_ready()` does **not** run (`base_ready=false`); with `super._ready()` both run. `LiftStation._ready()` calls `super._ready()` first, and `test_room_loader` pins that a station's frame follows its flag.
+- **The first whole run after the code (before any test was touched)** failed where the story said it would: `test_room_loader` (the `bad_duplicate_id` message, `inspect(m1_shaft)`'s entries), `test_state` (`RESUME_KEYS`), `smoke_dev_tools` (the two `t_dev_room` pins), and `smoke_embers` with `SCRIPT ERROR: Cannot call method 'is_queued_for_deletion' on a previously freed instance` at `test_second_death` (the `SPOT_A` trap of AC16). Nothing else moved: no other World test crosses the station's or an anchor's cell.
+- **Red-checks (AC16), each mutant applied to a scratch copy of `game/` and restored; the failing checks:**
+  1. *The offer made only on an unlit touch* (`if is_lit(): return` before the `set_flag` in `lantern_anchor.gd`) → `smoke_anchors` fails 3: "touching the lit anchor 1 makes it the point again" (got the station), "a death then respawns at anchor 1" (got (72, 52), the station), and the shaft loop's "anchor_m1_1, already lit, is touched again and is the point again".
+  2. *`is_deeper()` with `>=`* → `test_state` fails "the same room, an equal row is not deeper (near-miss)"; `smoke_anchors` fails "offering the point itself again, or P on the same row, is false". The second check was added because of this run: before it `smoke_anchors` passed under the mutant (`set_respawn()` returns at once on the same point, so nothing visible changed in that room).
+  3. *The rest without `dive.reset()`* → `smoke_anchors` fails 5: "the killed walker is back", the signal order (no `respawn('', '')`), the nothing-carried rest, "an enemy killed in the same frame … is back", and the shaft loop's "the enemy is back (got 35 hoverers)".
+  4. *The rest done at once inside `rest()`* (`_finish_rest(station_id)` with no `call_deferred`) → `smoke_anchors` fails 6: the premise "a kill marked right after rest() is called, before the rest has run" and "an enemy killed in the same frame … is back" (walkers 1 before the kill was made: the rest had already run, so the kill landed in the new dive and stayed), "a player that dies right after rest() is called gets no rest", "nothing deposited and not healed (got 30 deposited, HP 4)", the Hard death's cost (0 lost: the 30 were already deposited), and "a second rest() in the same frame is ignored" (two rests).
+  5. *The rest without `set_respawn()`* → `smoke_anchors` fails 9: the signal order (the point arrives after `rested`, from the station's own touch poll on the next tick, which is why the mutant looks harmless in play), the nothing-carried rest, the respawn after a death in the rest's own tick, "rest() while dead … the point unchanged", and five in the real-save case: the file's resume point and dive are empty, so the load wakes the player at `P` in the start room.
+  6. *`"deposited"` out of `RESUME_KEYS`* → `test_saves` fails 3: "a progress save after it writes the tier and 40 embers in all, never 80 (got 40.0 deposited + 40.0 carried)", "a load of it holds … 0 deposited and 40 carried (got 40, 40)", "40 embers in all"; `test_state` fails the `RESUME_KEYS` pin.
+- **`smoke_anchors` notes:** its `_wipe_tmp()` first ran `DirAccess.get_files_at()` on a folder that did not exist yet, which prints an engine `ERROR:` and fails the runner; it asks `dir_exists_absolute()` first. `_obj()` returns null for an id the current room does not hold, so a case that lands in the wrong room fails its checks instead of raising a script error (seen under mutant 5). It adds only `tests/rooms/anchors` as a root: `tests/rooms/` holds a duplicate id on purpose.
+- **The validator's one-fault-one-message cases:** an obj line whose id is an entry name still claims its cell and takes no prefix check, so `obj=spawn@1,2` on an `A` gives exactly the one message; a line that shares a cell takes the prefix check too (two faults, two messages); a line on a non-persistent cell takes neither. `test_room_loader`'s `_test_obj_rules()` compares the whole list for each.
+- **`World.offer_respawn()` and a point this room does not list:** the dive's point reaches `DiveState.is_deeper()` with an empty `than_room` (no usable point), never with this room's id and an invented row. `_check_respawn_point()` clears such a point at boot, so in E1 this is a backstop.
+- **The rest's log line** goes through `Log.info(Log.SAVE, …)` as AC9 says: `rest at <station>: <n> deposited, <total> in all, save <result>`. `Log.info` prints in every debug build, so the tests' output shows it; `--log=save` adds the save store's own lines.
+- **Art:** `lantern_anchor.png` is 20 × 16 (two frames of 10 × 16: a lantern on a post), `lift_station.png` 32 × 24 (two frames of 16 × 24: a frame with a hanging lantern, drawn 4 px up so its bottom is on the floor). Cold uses palette `1`–`3`, lit swaps the lantern's inside for `L`. `build_sprites.py` rewrote no other PNG (`git status` shows only the two new ones).
+- **Full run (Task 12):** `./run_tests.sh` → `== ALL GREEN (38 tests)`, 3187 `ok` lines (1.23's review: 37 tests, 2950), plus `test_chain_state`'s `ALL PASS`, which prints no `ok` lines; no `SCRIPT ERROR` / `ERROR:` line. Per changed test: `smoke_anchors` 128 (new), `test_room_loader` 188, `test_room_sweep` 88, `test_state` 264, `test_saves` 267, `test_dev_args` 151, `smoke_world` 106, `smoke_dev_tools` 165, `smoke_embers` 66, `smoke_rooms` 103. EXPORT_PLACEHOLDER
 
 ### Completion Notes List
 
+- **AC1–AC3 (legend, validator, build):** `RoomLegend.SPAWNS` rows `A` and `S` (`persistent`, `entry`, `kind`) with `is_persistent()` / `is_entry()` / `kind_of()`. `RoomLoader.validate()` gained the six errors (an entry-name id; a line on a non-persistent cell; two lines on one cell; a wrong prefix; a persistent char with no line; an entry kind not on a standing cell). `_build()` spawns a persistent char with its header id in a merged copy of the args and fills `Room.entry_objects`; `Room.entry_cell()` is the one place an entry becomes a cell, and `has_entry()` stays a membership test. `inspect().entries` lists entry-object ids without building.
+- **AC4–AC6 (objects, interact):** `LanternAnchor` (an `Area2D`, polled touch, lit = the slot flag of its own id, sprite follows `flag_set`, the offer on every touched tick, no light and no `LightSource`) and `LiftStation extends LanternAnchor` (group `interactable`, `can_interact()` = `overlaps_body()`, `interact()` lights itself and asks the world to rest). `Player._handle_interact()` runs right after `_tick_timers()`: the nearest interactable in range, a tie to the lower x then the lower y, no consume. `Fx.EFFECTS` row `anchor_light`.
+- **AC7–AC9 (the rules in World):** `DiveState.is_deeper()` (pure, static); `World.offer_respawn(entry) -> bool`; `World.rest(station_id)`, which only claims the swap and defers `_finish_rest()`: a live chain banked, `heal(Health.MAX)`, `deposit_from()`, `dive.reset()` + `set_respawn()`, the one swap path with the living player, `Game.save_now()`, then `rested(station_id, n)` after `room_entered`. A death in the rest of the tick cancels the rest; a failed rebuild stops before the save. `_respawn()` and `enter_room()` are unchanged.
+- **AC10:** `"deposited"` joined `SlotState.RESUME_KEYS`; `game.gd` is unchanged.
+- **AC11–AC12:** `m1_shaft` holds `station_m1_top@5,5`, `anchor_m1_1@20,23`, `anchor_m1_2@20,71` (Q1, sonlm 2026-11-27: the right ledges). Its comment cites that answer and says the cells are approved or moved at the laptop look: **no approval date is written until Task 13**. `RoomSweep.record()` gained `entry_cells`, `respawn_errors()` runs in `smoke_rooms` on every swept room; `m1_shaft` passes at 3 cells and would fail at 4 (the hoverer at (16, 21)).
+- **AC13:** overlay 3 lists entry objects as `entry` items, sorted as Strings with the rest (the three fixed names were in `spawn`, `up`, `down` order before; nothing read that order); overlay 2 draws `Overlays.ember_text()` under the HP line. `t_dev_room`'s object is `anchor_t_dev_room_1@1,7`.
+- **AC14–AC16 (tests):** new `tests/smoke_anchors.gd` (128 checks, 13 cases, on `tests/rooms/anchors/t_anchors.txt` and, for the epic's loop, on `m1_shaft`). Changed: `test_room_loader` (the legend, 22 validator cases, the build and the objects' own state on an inline room, the shaft's pins, `inspect()`), `test_room_sweep` (`entry_cells`, `respawn_errors()` with firing samples and near-misses, `_is_enemy()` for `A` and `S`), `test_state` (`is_deeper()`, `RESUME_KEYS`), `test_saves` (the ledger's order and its control), `smoke_world` (a saved anchor point is kept), `smoke_dev_tools` and `test_dev_args` (AC13), `smoke_embers` (`SPOT_A` one column left of the anchor). `test_fx` needed no edit: its row checks read `Fx.EFFECTS` and pass with `anchor_light`. No threshold was loosened.
+- **AC17 (ledger):** closed the overlay-3 entries, the saved anchor point and the double deposit. The `lock()` item moved to **Owner: Story 1.32**. Three new items, each with its owner: depth across rooms → **Story 4.7**; the first spend of deposited embers must move the resume snapshot too → **E5** (the first shop story, 5.9); the ↓ glyph prompt on the station → **Story 1.32**. "Windows and the browser have never run a save" **stays open, owner Story 1.24 (Task 13)**: it closes on what the laptop shows; D9's answer (no `.tmp` read) is recorded in it.
+- **AC18 (docs):** `docs/rooms.md` (the legend rows, the obj rules, the six errors, the persistent build, the Room API, the respawn sweep, "Adding a char"), `docs/project-overview.md`, `docs/development-guide.md` (overlay 2's ember line, overlay 3's entry objects, the probed frame maths, two Common Tasks rows), `docs/architecture.md` (a new "Anchors, interact and the rest" flow, the state and test rows, the gap rows), `docs/component-inventory.md`, `docs/source-tree-analysis.md`, `_bmad-output/game-architecture.md` (the rest flow as built, entry objects, `deposited` among the resume keys), `_bmad-output/project-context.md` (the "Story 1.24 added …" sentence, the interactable rule, the rest rule, `RESUME_KEYS`, Last Updated), the GDD (two bullets under Respawn and rest points) and its `decision-log.md` (a 2026-11-27 entry: Q1, Q2, D4, D5, D7, D8). Also `game/README.md`'s controls table: the ↓ row said "does nothing yet", and the Light row still said a tap does nothing (a leftover from 1.23), both now say what is built. The docs were written by a forked run of this agent from the finished code; the check counts they quote were read from the final run.
+- **Not changed, as the story says:** `core/game.gd`, `core/save_store.gd`, `PlayerInput`'s logic (one comment), `rules/health.gd`, the light budget, `strings.csv`, `export_presets.cfg`, `Migrations.VERSION`.
+- **Status:** Tasks 1–12 done; **Task 13 (the laptop look) is sonlm's**, so the story stays `in-progress` until it is done: the three cells (Q1), the look of a cold and a lit lantern (Q2), the snap onto the station's cell at a rest (a note for 1.32), and the first save on Windows and in the browser. Tests green; needs a laptop look.
+
 ### File List
+
+- `game/scripts/world/room_legend.gd` (modified: the `A` and `S` rows, `is_persistent()`, `is_entry()`, `kind_of()`)
+- `game/scripts/world/room_loader.gd` (modified: `ENTRY_NAMES`, the obj rules in `validate()`, the persistent build, `inspect()`'s entries)
+- `game/scripts/world/room.gd` (modified: `entry_objects`, `entry_cell()`, `has_entry()`, `entry_position()`, `ground_below()`)
+- `game/scripts/world/world.gd` (modified: `rested`, `offer_respawn()`, `rest()`, `_finish_rest()`, comments)
+- `game/scripts/objects/lantern_anchor.gd` (new), `game/scripts/objects/lantern_anchor.gd.uid` (new)
+- `game/scripts/objects/lift_station.gd` (new), `game/scripts/objects/lift_station.gd.uid` (new)
+- `game/scenes/objects/lantern_anchor.tscn` (new), `game/scenes/objects/lift_station.tscn` (new)
+- `game/scripts/actors/player.gd` (modified: `_handle_interact()`)
+- `game/scripts/actors/player_input.gd` (a comment)
+- `game/scripts/rules/dive_state.gd` (modified: `is_deeper()`)
+- `game/scripts/rules/slot_state.gd` (modified: `RESUME_KEYS`)
+- `game/scripts/core/fx.gd` (modified: the `anchor_light` row)
+- `game/scripts/dev/overlays.gd` (modified: `room_items()`, `ember_text()`, overlay 2's ember line)
+- `game/rooms/l1/m1_shaft.txt` (modified: the station and two anchors)
+- `tools/sprites/lantern_anchor.txt` (new), `tools/sprites/lift_station.txt` (new)
+- `game/art/lantern_anchor.png` (new, built), `game/art/lantern_anchor.png.import` (new), `game/art/lift_station.png` (new, built), `game/art/lift_station.png.import` (new)
+- `game/tests/smoke_anchors.gd` (new), `game/tests/smoke_anchors.gd.uid` (new), `game/tests/rooms/anchors/t_anchors.txt` (new)
+- `game/tests/room_sweep.gd` (modified: `record()`'s `entry_cells`, `respawn_errors()`), `game/tests/smoke_rooms.gd` (modified: runs it)
+- `game/tests/test_room_loader.gd`, `test_room_sweep.gd`, `test_state.gd`, `test_saves.gd`, `test_dev_args.gd` (modified)
+- `game/tests/smoke_world.gd`, `smoke_dev_tools.gd`, `smoke_embers.gd` (modified)
+- `game/tests/rooms/bad_duplicate_id.txt`, `game/tests/rooms/dev_tools/t_dev_room.txt` (modified)
+- `game/README.md` (modified: two rows of the controls table)
+- `docs/rooms.md`, `docs/project-overview.md`, `docs/development-guide.md`, `docs/architecture.md`, `docs/component-inventory.md`, `docs/source-tree-analysis.md` (modified)
+- `_bmad-output/game-architecture.md` (modified), `_bmad-output/project-context.md` (modified)
+- `_bmad-output/planning-artifacts/gdds/gdd-pixel_art_game-2026-11-10/gdd.md` (modified), `decision-log.md` beside it (modified)
+- `_bmad-output/implementation-artifacts/deferred-work.md` (modified)
+- `_bmad-output/implementation-artifacts/sprint-status.yaml` (modified)
+- `_bmad-output/implementation-artifacts/1-24-interact-lantern-anchors-and-lift-station-rest.md` (this file)
+
+### Change Log
+
+- 2026-11-27: Story 1.24 implemented (Tasks 1–12): the legend's `A` and `S` with the validator's obj rules, entry objects in the room build, `LanternAnchor` and `LiftStation` with their placeholder sprites, the interact path (`Player._handle_interact()`, group `interactable`), `DiveState.is_deeper()` with `World.offer_respawn()`, `World.rest()` and `rested` (the first save made in play), `deposited` as a resume key, the station and two anchors in `m1_shaft`, the respawn sweep, DevTools' entry objects and ember line, `smoke_anchors` and the changed tests, the ledger and the docs. Task 13 (the laptop look) is open.

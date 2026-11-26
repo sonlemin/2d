@@ -40,8 +40,8 @@ var jump_pressed := false
 var attack_pressed := false
 ## Edges, true for the one sample they happened in: an air-only dash pressed on the ground is lost,
 ## as in M1. A Light tap is a Flare Toss (Story 1.23: Player._handle_flare() reads the edge on the
-## tick it happens, with no buffer: real ticks run through a hitstop); stations (1.24) decide what an
-## interact does.
+## tick it happens, with no buffer: real ticks run through a hitstop). An interact runs the nearest
+## interactable in range (Story 1.24: Player._handle_interact(); a Lift Station rests).
 var dash_pressed := false
 var light_tap := false
 var interact := false

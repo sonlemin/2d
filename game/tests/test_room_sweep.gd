@@ -26,6 +26,7 @@ func run() -> void:
 	_test_duplicate_ids()
 	_test_links()
 	_test_arrival()
+	_test_respawn()
 	_test_cling_wall()
 	print("PASS" if _fail == 0 else "FAILED (%d)" % _fail)
 
@@ -77,6 +78,16 @@ func _test_record() -> void:
 	check(rec.exits == [{side = "up", target = "ok_min", col = 2}, {side = "down", target = "ok_min", col = 5}],
 			"record: the exits (got %s)" % [rec.exits])
 	check(rec.objs == (["a", "b"] as Array[String]), "record: the obj ids (got %s)" % [rec.objs])
+	check(rec.entry_cells == ([] as Array[Vector2i]), "record: no entry cells: neither obj line names an anchor or a station (near-miss; got %s)" % [rec.entry_cells])
+	# Story 1.24: the cell of each obj= line whose grid char is an entry kind, in header order. A
+	# line on an empty cell, one outside the grid and one past a short row are skipped (record() also
+	# reads files that failed validation), and a malformed line as before.
+	var with_entries := FileAccess.get_file_as_string("res://tests/rooms/ok_min.txt") \
+			.replace("zone=dusk", "zone=dusk\nobj=station_a@3,5\nobj=lamp@3,3\nobj=anchor_a@1,2\nobj=far@40,40\nobj=short@6,4\nobj=bad@1") \
+			.replace("#.P.h.#", "#AP.h.#").replace("#c....#", "#c.S..#").replace("#.....#\n#c", "#....\n#c")
+	var rec2 := RoomSweep.record("res://x/ok_min.txt", RoomLoader.parse(with_entries))
+	check(rec2.entry_cells == ([Vector2i(3, 5), Vector2i(1, 2)] as Array[Vector2i]), "record: entry_cells are the station's and the anchor's cells, in header order, and nothing else (got %s)" % [rec2.entry_cells])
+	check(rec2.objs == (["station_a", "lamp", "anchor_a", "far", "short"] as Array[String]), "...while objs still lists every well-formed obj id (got %s)" % [rec2.objs])
 	check(rec.clings == ([Vector2i(1, 3), Vector2i(2, 6)] as Array[Vector2i]), "record: the cling stretches, a malformed one skipped (validate() names it) (got %s)" % [rec.clings])
 
 
@@ -280,6 +291,38 @@ func _test_arrival() -> void:
 	check(at.call(Vector2i(5, 8), "L").size() == 1, "a lurker counts too")
 	check(at.call(Vector2i(5, 8), "#").is_empty() and at.call(Vector2i(5, 8), "P").is_empty(), "walls and the spawn char are not enemies")
 	check(RoomSweep.arrival_errors("s", base, [{side = "up", target = "x", col = 3}], 3).is_empty(), "a room with no down exit has no arrival from below")
+
+
+## Story 1.24 D12: a respawn on an anchor or a station is an arrival too, with the same 3 cells.
+func _test_respawn() -> void:
+	var base := _shaft(12, [5])  # a wall ledge on row 5, columns 1-4: an anchor stands at (3, 4)
+	var anchor := Vector2i(3, 4)
+	var at := func(cell: Vector2i, ch: String) -> Array[String]:
+		var g := base.duplicate()
+		g[anchor.y] = g[anchor.y].substr(0, anchor.x) + "A" + g[anchor.y].substr(anchor.x + 1)
+		g[cell.y] = g[cell.y].substr(0, cell.x) + ch + g[cell.y].substr(cell.x + 1)
+		return RoomSweep.respawn_errors("s", g, [anchor], RoomSweep.ARRIVAL_CLEAR_CELLS)
+	check(RoomSweep.ARRIVAL_CLEAR_CELLS == 3, "(premise) the respawn rule uses the arrival rule's 3 cells (D12)")
+	check(at.call(Vector2i(6, 4), "c") == (["s: respawning at (3, 4), a 'c' spawns at (6, 4), within 3 cells"] as Array[String]),
+			"a walker 3 cells from the anchor fails (got %s)" % [at.call(Vector2i(6, 4), "c")])
+	check(at.call(Vector2i(7, 4), "c").is_empty(), "near miss: 4 cells away is clear (m1_shaft's nearest is a hoverer 4 away)")
+	check(at.call(Vector2i(6, 1), "h").size() == 1 and at.call(Vector2i(6, 0), "h").is_empty(), "the distance is Chebyshev: (6, 1) is 3 away, (6, 0) is 4")
+	check(at.call(Vector2i(0, 2), "L").size() == 1, "a lurker counts too, at the room's left edge (the scan is clamped to the grid)")
+	check(at.call(Vector2i(5, 4), "S").is_empty() and at.call(Vector2i(5, 4), "A").is_empty() and at.call(Vector2i(5, 4), "#").is_empty() and at.call(Vector2i(5, 4), "P").is_empty(),
+			"another anchor, a station, a wall and the spawn char are not enemies")
+	check(RoomSweep._is_enemy("c") and RoomSweep._is_enemy("h") and RoomSweep._is_enemy("L") and not RoomSweep._is_enemy("A") and not RoomSweep._is_enemy("S"),
+			"_is_enemy: c, h and L are; the persistent kinds A and S are not (so no sweep counts one as an enemy)")
+	var two := base.duplicate()
+	two[4] = "#..A....c" + ".".repeat(12) + "#"
+	check(RoomSweep.respawn_errors("s", two, [], 3).is_empty(), "a room with no entry object has no respawn to check, whatever stands in it")
+	check(RoomSweep.respawn_errors("s", two, [Vector2i(3, 4), Vector2i(11, 4)], 3) == (["s: respawning at (11, 4), a 'c' spawns at (8, 4), within 3 cells"] as Array[String]),
+			"each entry cell is checked on its own: the walker is 5 from the first and 3 from the second (got %s)" % [RoomSweep.respawn_errors("s", two, [Vector2i(3, 4), Vector2i(11, 4)], 3)])
+	# The real shaft, as drafted (AC12): clear, and the nearest enemy to an anchor is 4 cells away.
+	var parsed := RoomLoader.parse(FileAccess.get_file_as_string("res://rooms/l1/m1_shaft.txt"))
+	var rec := RoomSweep.record("res://rooms/l1/m1_shaft.txt", parsed)
+	check(rec.entry_cells == ([Vector2i(5, 5), Vector2i(20, 23), Vector2i(20, 71)] as Array[Vector2i]), "m1_shaft's entry cells: the station (5, 5), the anchors (20, 23) and (20, 71) (got %s)" % [rec.entry_cells])
+	check(RoomSweep.respawn_errors("m1_shaft", rec.grid, rec.entry_cells, 3).is_empty() and not RoomSweep.respawn_errors("m1_shaft", rec.grid, rec.entry_cells, 4).is_empty(),
+			"m1_shaft passes at 3 cells and would fail at 4: its nearest enemy is exactly 4 away (got %s)" % [RoomSweep.respawn_errors("m1_shaft", rec.grid, rec.entry_cells, 4)])
 
 
 ## D9's cling escape start, as a pure search (review 2026-11-19): either wall face, any thickness,

@@ -11,8 +11,10 @@ var _fail := 0
 
 
 func run() -> void:
+	_test_legend()
 	_test_bad_fixtures()
 	_test_inline_errors()
+	_test_obj_rules()
 	await _test_ok_min()
 	await _test_spawn_args_before_ready()
 	await _test_m1_shaft()
@@ -20,6 +22,7 @@ func run() -> void:
 	await _test_spikes()
 	await _test_ground_below_fallbacks()
 	await _test_floor_spot()
+	await _test_entry_objects()
 	_test_index_queries()
 	print("PASS" if _fail == 0 else "FAILED (%d)" % _fail)
 
@@ -34,13 +37,32 @@ func _errors_of(path: String) -> Array[String]:
 	return RoomLoader.validate(path, RoomLoader.parse(FileAccess.get_file_as_string(path)))
 
 
+## Story 1.24 (AC1): the legend's two persistent kinds, `A` (lantern anchor) and `S` (Lift Station),
+## and the three pure helpers beside is_in_wall().
+func _test_legend() -> void:
+	var want := {"A": ["anchor", "res://scenes/objects/lantern_anchor.tscn"], "S": ["station", "res://scenes/objects/lift_station.tscn"]}
+	for ch: String in want:
+		check(RoomLegend.is_known(ch) and RoomLegend.SPAWNS.has(ch), "'%s' is a known legend char with a SPAWNS row" % ch)
+		if not RoomLegend.SPAWNS.has(ch):
+			continue
+		var row: Dictionary = RoomLegend.SPAWNS[ch]
+		check((row.scene as PackedScene).resource_path == want[ch][1] and row.args == {}, "'%s' spawns %s with no args (got %s, %s)" % [ch, want[ch][1], (row.scene as PackedScene).resource_path, row.args])
+		check(RoomLegend.is_persistent(ch) and RoomLegend.is_entry(ch) and RoomLegend.kind_of(ch) == want[ch][0],
+				"'%s' is persistent, an entry, of kind '%s' (got %s, %s, '%s')" % [ch, want[ch][0], RoomLegend.is_persistent(ch), RoomLegend.is_entry(ch), RoomLegend.kind_of(ch)])
+		check(not RoomLegend.is_in_wall(ch) and not row.get("killable", false) and not ch in RoomLegend.HAZARDS, "'%s' is not in-wall, killable or a hazard" % ch)
+	for ch: String in ["c", "h", "L", "#", ".", "P", "^", "x"]:
+		check(not RoomLegend.is_persistent(ch) and not RoomLegend.is_entry(ch) and RoomLegend.kind_of(ch) == "",
+				"'%s' is not persistent, no entry, of no kind (near-miss; got %s, %s, '%s')" % [ch, RoomLegend.is_persistent(ch), RoomLegend.is_entry(ch), RoomLegend.kind_of(ch)])
+
+
 ## Each fixture is ok_min with one fault, so its list must be exactly that one message, at the
-## file line and column an editor would jump to.
+## file line and column an editor would jump to. bad_duplicate_id also holds the one anchor both of
+## its obj= lines name (Story 1.24): a duplicate's second line takes no cell check.
 func _test_bad_fixtures() -> void:
 	var cases := {
 		"bad_unequal_rows": "8:1 row is 6 wide, row 1 is 7",
 		"bad_unknown_char": "10:4 unknown char 'x'",
-		"bad_duplicate_id": "6:1 duplicate obj id 'a'",
+		"bad_duplicate_id": "8:1 duplicate obj id 'anchor_a'",
 		"bad_edge_hole": "10:1 hole in the room's edge that is not a declared exit",
 	}
 	for name: String in cases:
@@ -122,6 +144,59 @@ func _test_inline_errors() -> void:
 	var errs := _inline(ok.replace("zone=dusk", "zone=teal\ncolour=red"))
 	check(errs.size() == 2, "every error is reported, not just the first (got %s)" % [errs])
 	_test_cling_key(ok, p)
+
+
+## Story 1.24 (AC2): every obj= line names a persistent char's cell and every persistent char has
+## one. Each new error has a firing case that is the whole list (the one fault, nothing beside it)
+## and a near-miss that validates clean. The base room is ok_min with an anchor on the standing
+## cell (1, 2): the obj line is file line 4, so grid row r is file line 7 + r.
+func _test_obj_rules() -> void:
+	var ok := FileAccess.get_file_as_string(DIR + "ok_min.txt")
+	var p := "res://x/ok_min.txt"
+	var with_obj := func(lines: String) -> String:
+		return ok.replace("zone=dusk", "zone=dusk\n" + lines)
+	var anchored: String = with_obj.call("obj=anchor_a@1,2").replace("#.P.h.#", "#AP.h.#")
+	var only := func(text: String, want: Array, what: String) -> void:
+		var full: Array[String] = []
+		for w: String in want:
+			full.append(p + ":" + w)
+		check(_inline(text) == full, "%s -> exactly %s (got %s)" % [what, want, _inline(text)])
+	check(_inline(anchored).is_empty(), "(premise, and every near-miss' base) ok_min with an A at (1, 2) and obj=anchor_a@1,2 validates clean (got %s)" % [_inline(anchored)])
+	# An obj id is an entry name from this story, and three are taken. No rectangle needed.
+	for taken: String in ["spawn", "up", "down"]:
+		only.call(anchored.replace("obj=anchor_a@", "obj=%s@" % taken), ["4:1 obj id '%s' is an entry name" % taken], "an obj named %s" % taken)
+	check(_inline(anchored.replace("obj=anchor_a@", "obj=anchor_spawn@")).is_empty(), "...an id that only holds an entry name validates clean (near-miss)")
+	_has(_inline(anchored.replace("obj=anchor_a@", "obj=up@").replace("#.....#\n#c", "#....#\n#c")), p + ":4:1 obj id 'up' is an entry name", "...and it is reported with an unequal row too (a header check)")
+	# The cell holds no persistent char.
+	only.call(with_obj.call("obj=anchor_a@3,2"), ["4:1 obj 'anchor_a' is at (3, 2), which holds '.', not a persistent object"], "an obj on an empty cell")
+	only.call(with_obj.call("obj=anchor_a@4,2"), ["4:1 obj 'anchor_a' is at (4, 2), which holds 'h', not a persistent object"], "an obj on a hoverer (a spawn char that is not persistent)")
+	only.call(with_obj.call("obj=anchor_a@0,0"), ["4:1 obj 'anchor_a' is at (0, 0), which holds '#', not a persistent object"], "an obj on a wall")
+	# Two lines, one cell. Near-miss: two anchors, two cells, two lines.
+	only.call(anchored.replace("obj=anchor_a@1,2", "obj=anchor_a@1,2\nobj=anchor_b@1,2"), ["5:1 obj 'anchor_b' shares the cell (1, 2) with 'anchor_a'"], "two obj lines on one cell")
+	var two: String = anchored.replace("obj=anchor_a@1,2", "obj=anchor_a@1,2\nobj=anchor_b@2,5").replace("#c....#", "#cA...#")
+	check(_inline(two).is_empty(), "...two anchors on two cells with a line each validate clean (near-miss; got %s)" % [_inline(two)])
+	# The id starts with the kind's prefix (AR26).
+	only.call(anchored.replace("obj=anchor_a@", "obj=lamp_a@"), ["4:1 obj id 'lamp_a' does not start with 'anchor_' (its cell holds 'A')"], "an anchor whose id has another prefix")
+	only.call(anchored.replace("obj=anchor_a@", "obj=anchor@"), ["4:1 obj id 'anchor' does not start with 'anchor_' (its cell holds 'A')"], "an anchor whose id is the bare kind")
+	var station: String = anchored.replace("#AP.h.#", "#SP.h.#")
+	only.call(station, ["4:1 obj id 'anchor_a' does not start with 'station_' (its cell holds 'S')"], "a station with an anchor's id")
+	check(_inline(station.replace("obj=anchor_a@", "obj=station_a@")).is_empty(), "...a station whose id starts with station_ validates clean (near-miss)")
+	# A persistent char with no line, at the char's own position (grid row 2 is file line 8 here:
+	# no obj line in this header).
+	only.call(ok.replace("#.P.h.#", "#AP.h.#"), ["8:2 'A' has no obj= line (a persistent object needs an id)"], "an A with no obj line")
+	only.call(ok.replace("#.P.h.#", "#SP.h.#"), ["8:2 'S' has no obj= line (a persistent object needs an id)"], "an S with no obj line")
+	# An entry kind stands: a floor below, an open cell above (a respawn puts a 20 px body there).
+	only.call(with_obj.call("obj=anchor_a@3,1").replace("#.....#\n#.P", "#..A..#\n#.P"), ["8:4 'A' at (3, 1) is not a standing cell (it needs a floor below and an open cell above)"], "an anchor in mid-air")
+	only.call(anchored.replace("#.....#\n#AP", "##....#\n#AP"), ["9:2 'A' at (1, 2) is not a standing cell (it needs a floor below and an open cell above)"], "an anchor with a wall right above it")
+	only.call(with_obj.call("obj=station_a@1,4").replace("#.....#\n#c", "#S....#\n#c"), ["11:2 'S' at (1, 4) is not a standing cell (it needs a floor below and an open cell above)"], "a station over a walker (a spawn char is no floor)")
+	var floor_anchor: String = with_obj.call("obj=anchor_a@3,5").replace("#c....#", "#c.A..#")
+	check(_inline(floor_anchor).is_empty(), "...an anchor on the bottom floor, open above, validates clean (near-miss; got %s)" % [_inline(floor_anchor)])
+	# A duplicate id keeps its one error: its second line takes no cell check (here an empty cell).
+	only.call(anchored.replace("obj=anchor_a@1,2", "obj=anchor_a@1,2\nobj=anchor_a@3,3"), ["5:1 duplicate obj id 'anchor_a'"], "a duplicate id whose second line names an empty cell")
+	# A line outside the grid keeps its one error and takes none of these (no prefix error for 'a').
+	only.call(with_obj.call("obj=a@9,1"), ["4:1 obj cell (9, 1) is outside the 7 x 7 grid"], "an obj outside the grid")
+	# The cell checks need a rectangle: with an unequal row they are skipped, like the others.
+	only.call(with_obj.call("obj=anchor_a@3,2").replace("#.....#\n#c", "#....#\n#c"), ["11:1 row is 6 wide, row 1 is 7"], "an obj on an empty cell in a grid with an unequal row")
 
 
 ## Story 1.10 D6: `cling=<from>-<to>` declares a narrow cling stretch, 0-based grid rows,
@@ -223,6 +298,19 @@ func _test_m1_shaft() -> void:
 		elif n is Lurker:
 			lurkers += 1
 	check(hovers == 36 and walkers == 5 and lurkers == 4, "36 hoverers, 5 walkers, 4 lurkers (got %d, %d, %d)" % [hovers, walkers, lurkers])
+	# Story 1.24 D11 (Q1, sonlm 2026-11-27): the station on the start ledge, two anchors on the
+	# right-hand wall ledges. The ids are save data: never renamed.
+	var want_objects := {&"station_m1_top": Vector2i(5, 5), &"anchor_m1_1": Vector2i(20, 23), &"anchor_m1_2": Vector2i(20, 71)}
+	check(room.objects == want_objects and room.entry_objects == want_objects, "its three objects, each an entry: station_m1_top (5, 5), anchor_m1_1 (20, 23), anchor_m1_2 (20, 71) (got %s; entries %s)" % [room.objects, room.entry_objects])
+	var built := {}
+	for n in room.get_children():
+		if n is LanternAnchor:
+			built[n.id] = [n is LiftStation, n.position]
+	check(built == {&"station_m1_top": [true, room.cell_centre(Vector2i(5, 5))], &"anchor_m1_1": [false, room.cell_centre(Vector2i(20, 23))], &"anchor_m1_2": [false, room.cell_centre(Vector2i(20, 71))]},
+			"...built as one LiftStation and two LanternAnchors, each with its header id, at its cell's centre (got %s)" % [built])
+	check(room.entry_position(&"station_m1_top") == Vector2(88, 84) and room.entry_position(&"anchor_m1_1") == Vector2(328, 372) and room.entry_position(&"anchor_m1_2") == Vector2(328, 1140),
+			"...and a respawn stands on each one's cell: (88, 84), (328, 372), (328, 1140) (got %s, %s, %s)" % [room.entry_position(&"station_m1_top"), room.entry_position(&"anchor_m1_1"), room.entry_position(&"anchor_m1_2")])
+	check(room.is_solid(Vector2i(5, 6)) and room.is_solid(Vector2i(20, 24)) and room.is_solid(Vector2i(20, 72)), "...the start ledge (row 6) and the right wall ledges (rows 24 and 72) under them")
 	# Ledge rows: a solid cell inside the outer walls with an open cell above it.
 	var ledges: Array[int] = []
 	for r in range(1, room.size_cells.y):
@@ -292,8 +380,9 @@ func _test_index_queries() -> void:
 			pairs_ok = false
 	check(ids.size() >= 4 and pairs_ok, "...alphabetically, each id before the next as Strings (got %s)" % [ids])
 	var m1 := RoomLoader.inspect(&"m1_shaft")
-	check(m1.known and m1.entries == ([&"down", &"spawn", &"up"] as Array[StringName]) and m1.errors.is_empty(),
-			"inspect(m1_shaft): known, entries exactly down, spawn, up, no errors (got %s)" % [m1])
+	check(m1.known and m1.entries == ([&"anchor_m1_1", &"anchor_m1_2", &"down", &"spawn", &"station_m1_top", &"up"] as Array[StringName]) and m1.errors.is_empty(),
+			"inspect(m1_shaft): known, entries exactly anchor_m1_1, anchor_m1_2, down, spawn, station_m1_top, up (the entry objects sorted as Strings with the rest, Story 1.24), no errors (got %s)" % [m1])
+	check(RoomLoader.inspect(&"t_dev_room").entries == ([&"anchor_t_dev_room_1", &"down", &"spawn", &"up"] as Array[StringName]), "inspect(t_dev_room): its anchor among the entries, read without building (got %s)" % [RoomLoader.inspect(&"t_dev_room")])
 	check(RoomLoader.inspect(&"t_swap_b").entries == ([&"up"] as Array[StringName]), "inspect(t_swap_b): only up (no P) (got %s)" % [RoomLoader.inspect(&"t_swap_b")])
 	check(RoomLoader.inspect(&"t_swap_a").entries == ([&"down", &"spawn"] as Array[StringName]), "inspect(t_swap_a): down and spawn (got %s)" % [RoomLoader.inspect(&"t_swap_a")])
 	var nope := RoomLoader.inspect(&"nope")
@@ -442,4 +531,75 @@ func _test_floor_spot() -> void:
 		none_room.queue_free()
 	DirAccess.remove_absolute(none_path)
 	DirAccess.remove_absolute(dir)
+	await get_tree().process_frame
+
+
+## Story 1.24 (AC3, AC4, AC5): a persistent char is spawned with its header id, an entry kind's id
+## is an entry of the room, and an anchor id works wherever `spawn` does. Then the two objects'
+## own state: lit is the slot flag whose id is the object's id, and the sprite follows the flag.
+## An inline room in user://: a station at (1, 2) beside P, an anchor at (3, 5) on the floor.
+func _test_entry_objects() -> void:
+	var dir := "user://test_room_loader_tmp"
+	DirAccess.make_dir_recursive_absolute(dir)
+	var path := dir.path_join("t_entry_objs.txt")
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string("id=t_entry_objs\nzone=dusk\nexits=up:t_entry_objs@x2, down:t_entry_objs@x5\nobj=anchor_t_eo_1@3,5\nobj=station_t_eo_top@1,2\n---\n##.####\n#.....#\n#SP...#\n###...#\n#.....#\n#..A..#\n#####.#\n")
+	f.close()
+	var errors := _errors_of(path)
+	var room := RoomLoader.load_room_from_path(path) if errors.is_empty() else null
+	check(room != null, "t_entry_objs validates and builds (got %s)" % [errors])
+	if room == null:
+		DirAccess.remove_absolute(path)
+		DirAccess.remove_absolute(dir)
+		return
+	Game.reset_for_tests()
+	add_child(room)
+	var want := {&"anchor_t_eo_1": Vector2i(3, 5), &"station_t_eo_top": Vector2i(1, 2)}
+	check(room.objects == want and room.entry_objects == want, "room.objects and room.entry_objects hold both ids and cells (got %s, %s)" % [room.objects, room.entry_objects])
+	var anchor: LanternAnchor = null
+	var station: LiftStation = null
+	for n in room.get_children():
+		if n is LiftStation:
+			station = n
+		elif n is LanternAnchor:
+			anchor = n
+	check(anchor != null and anchor.id == &"anchor_t_eo_1" and anchor.position == room.cell_centre(Vector2i(3, 5)), "the A is a LanternAnchor with its header id at its cell's centre")
+	check(station != null and station.id == &"station_t_eo_top" and station.position == room.cell_centre(Vector2i(1, 2)), "the S is a LiftStation with its header id at its cell's centre")
+	check(RoomLegend.SPAWNS["A"].args == {} and RoomLegend.SPAWNS["S"].args == {}, "...and the legend's shared args are untouched: the id went into a merged copy")
+	check(room.has_entry(&"anchor_t_eo_1") and room.has_entry(&"station_t_eo_top") and room.has_entry(&"spawn") and room.has_entry(&"up") and room.has_entry(&"down"),
+			"has_entry knows the two objects beside spawn, up and down")
+	check(not room.has_entry(&"anchor_nowhere") and not room.has_entry(&"") , "...and answers false for an unknown entry, with no assert (near-miss)")
+	check(room.entry_cell(&"spawn") == Vector2i(2, 2) and room.entry_cell(&"up") == Vector2i(2, 1) and room.entry_cell(&"down") == Vector2i(4, 5)
+			and room.entry_cell(&"anchor_t_eo_1") == Vector2i(3, 5) and room.entry_cell(&"station_t_eo_top") == Vector2i(1, 2),
+			"entry_cell: the P cell, each exit's arrival cell, each object's own cell (got %s)" % [[room.entry_cell(&"spawn"), room.entry_cell(&"up"), room.entry_cell(&"down"), room.entry_cell(&"anchor_t_eo_1"), room.entry_cell(&"station_t_eo_top")]])
+	check(room.entry_position(&"anchor_t_eo_1") == Vector2(56, 84) and room.entry_position(&"station_t_eo_top") == Vector2(24, 36),
+			"entry_position: feet on the tile below the object's cell, the P formula (got %s, %s)" % [room.entry_position(&"anchor_t_eo_1"), room.entry_position(&"station_t_eo_top")])
+	check(room.ground_below(&"anchor_t_eo_1") == room.entry_position(&"anchor_t_eo_1") and room.ground_below(&"station_t_eo_top") == room.entry_position(&"station_t_eo_top"),
+			"ground_below of an entry object is its own spot: it stands on a floor")
+	if anchor != null and station != null:
+		var a_sprite := anchor.get_node(^"Sprite") as Sprite2D
+		var s_sprite := station.get_node(^"Sprite") as Sprite2D
+		check(a_sprite.material == Fx.unshaded() and s_sprite.material == Fx.unshaded() and a_sprite.hframes == 2 and s_sprite.hframes == 2,
+				"both sprites are two frames drawn with Fx.unshaded(): an unlit one must read in the dark")
+		check(is_equal_approx(anchor.position.y + a_sprite.position.y + a_sprite.texture.get_height() / 2.0, 6 * Room.TILE)
+				and is_equal_approx(station.position.y + s_sprite.position.y + s_sprite.texture.get_height() / 2.0, 3 * Room.TILE),
+				"...each with its bottom on the floor, the cell's bottom edge")
+		check(not anchor.is_lit() and not station.is_lit() and a_sprite.frame == 0 and s_sprite.frame == 0, "(premise) a fresh slot: both cold, frame 0")
+		check(anchor.collision_layer == 0 and anchor.collision_mask == 2 and not anchor.monitorable and station.collision_layer == 0 and station.collision_mask == 2 and not station.monitorable,
+				"both see only the player (layer 0, mask 2) and are not monitorable")
+		var lights := room.find_children("*", "PointLight2D", true, false)
+		check(lights.is_empty() and anchor.find_children("*", "LightSource", true, false).is_empty() and not anchor.is_in_group(&"light_source") and not station.is_in_group(&"light_source"),
+				"neither holds a PointLight2D or a LightSource: a lantern is a sprite, not a light (D10; got %d lights)" % lights.size())
+		Game.slot.set_flag(&"anchor_t_eo_1")
+		check(anchor.is_lit() and a_sprite.frame == 1 and not station.is_lit() and s_sprite.frame == 0, "the flag anchor_t_eo_1 lights that anchor (frame 1) and only it")
+		Game.slot.set_flag(&"station_t_eo_top")
+		check(station.is_lit() and s_sprite.frame == 1, "the flag station_t_eo_top lights the station: a LiftStation runs the anchor's _ready (frame %d)" % s_sprite.frame)
+		Game.slot.reset()
+		check(not anchor.is_lit() and a_sprite.frame == 0 and not station.is_lit() and s_sprite.frame == 0, "a reset (a new game, a load without them) turns both cold again with no rebuild: the sprite follows the signal")
+		check(station.is_in_group(&"interactable") and not anchor.is_in_group(&"interactable") and station.has_method(&"can_interact") and station.has_method(&"interact"),
+				"the station is an interactable (the group, can_interact(), interact()); a plain anchor is not")
+	room.queue_free()
+	DirAccess.remove_absolute(path)
+	DirAccess.remove_absolute(dir)
+	Game.reset_for_tests()
 	await get_tree().process_frame

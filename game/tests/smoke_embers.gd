@@ -18,8 +18,10 @@ const EmberCacheScene := preload("res://scenes/objects/ember_cache.tscn")
 const Spec := preload("res://tests/spec.gd")
 const TMP := "user://smoke_embers_tmp"
 ## m1_shaft spots on clean floor, away from P, the walkers and the hoverers' drift: the right wall
-## ledge (cell (20, 23)) and the left one lower down (cell (1, 56)).
-const SPOT_A := Vector2(328, 372)
+## ledge (cell (19, 23)) and the left one lower down (cell (1, 56)). SPOT_A is one column left of
+## anchor_m1_1's cell (20, 23) since Story 1.24: standing on the anchor would light it and make it
+## the respawn point, and the next life would wake on the cache and take it at once.
+const SPOT_A := Vector2(312, 372)
 const SPOT_B := Vector2(24, 900)
 ## t_spikes (tests/rooms/hazards): P's ledge, the floor row's feet, the spike run's left edge.
 const SPIKES_P := Vector2(40, 68)

@@ -258,7 +258,8 @@ static func summary_rows(text: String) -> PackedStringArray:
 
 ## What mode 3 draws, in world space: {kind (exit, entry, obj, safe), text, pos, rect (exits), target
 ## (exits)}. `safe` is World.last_safe_position(), where a spike returns the player (Story 1.19).
-## Public for tests. Anchors and stations join the entries in Story 1.24.
+## Public for tests. The entries are `spawn`, the exit sides and every entry object (an anchor or a
+## station, Story 1.24), sorted as Strings; an entry object is listed as an `obj` too.
 func room_items() -> Array[Dictionary]:
 	var items: Array[Dictionary] = []
 	var room := world.current_room() if is_instance_valid(world) else null
@@ -273,9 +274,15 @@ func room_items() -> Array[Dictionary]:
 		var rect := Rect2(Vector2(e.col, row) * t, Vector2(maxi(c - e.col, 1), 1) * t)
 		items.append({kind = &"exit", text = "%s -> %s" % [e.side, e.target], pos = rect.position,
 				rect = rect, side = e.side, target = e.target})
+	var names := PackedStringArray()
 	for entry in [&"spawn", &"up", &"down"]:
 		if room.has_entry(entry):
-			items.append({kind = &"entry", text = String(entry), pos = room.entry_position(entry)})
+			names.append(String(entry))
+	for id: StringName in room.entry_objects:
+		names.append(String(id))
+	names.sort()  # as Strings: StringNames sort in pointer order
+	for n in names:
+		items.append({kind = &"entry", text = n, pos = room.entry_position(StringName(n))})
 	for id: StringName in room.objects:
 		var cell: Vector2i = room.objects[id]
 		items.append({kind = &"obj", text = String(id), pos = room.cell_centre(cell), cell = cell})
@@ -384,6 +391,9 @@ func _draw_light_marks(marks: Node2D) -> void:
 	var player := source.get_parent() as Player
 	if player != null:
 		_text(marks, Vector2(8, 24), hp_text(player.health.hp, player.health.invuln), CYAN)
+		# Story 1.24 D15: until the HUD's ember rows (1.25) and the Pause tab (1.34) this line is the
+		# only way to see a rest at the laptop.
+		_text(marks, Vector2(8, 34), ember_text(Game.dive.carried, Game.slot.deposited), CYAN)
 
 
 ## In the predator's own space: its label on the side facing the middle of the play rect (lurkers sit
@@ -435,6 +445,11 @@ static func hp_text(hp: int, invuln: float) -> String:
 	if invuln > 0.0:
 		s += "  inv %.2f s" % invuln
 	return s
+
+
+## Mode 2's ember line (Story 1.24 D15): what the dive carries and what a rest has made safe.
+static func ember_text(carried: int, deposited: int) -> String:
+	return "carried %d  deposited %d" % [carried, deposited]
 
 
 ## Mode 1's play rect in screen pixels: World.play_rect() placed by its offset inside the view of

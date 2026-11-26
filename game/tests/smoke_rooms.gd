@@ -122,6 +122,9 @@ func _check_files() -> Array[Dictionary]:
 				"%s: every hazard pit has a ledge or cling stretch within %d rows above it (%d hazard chars today)" % [id, max_rows, hazards.size()])
 		_fail_each(RoomSweep.arrival_errors(id, rec.grid, rec.exits, RoomSweep.ARRIVAL_CLEAR_CELLS),
 				"%s: no enemy spawns within %d cells of the arrival from below" % [id, RoomSweep.ARRIVAL_CLEAR_CELLS])
+		# Story 1.24 D12: a respawn on an anchor or a station is the same moment.
+		_fail_each(RoomSweep.respawn_errors(id, rec.grid, rec.entry_cells, RoomSweep.ARRIVAL_CLEAR_CELLS),
+				"%s: no enemy spawns within %d cells of its %d respawn points (anchors and stations)" % [id, RoomSweep.ARRIVAL_CLEAR_CELLS, rec.entry_cells.size()])
 	_fail_each(RoomSweep.exit_fall_errors(by_id, hazards, max_rows),
 			"no fall through a down exit into a spine room is over %d rows" % max_rows)
 	return swept

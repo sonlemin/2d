@@ -1,0 +1,21 @@
+[gd_scene load_steps=4 format=3]
+
+[ext_resource type="Script" path="res://scripts/objects/lift_station.gd" id="1_script"]
+[ext_resource type="Texture2D" path="res://art/lift_station.png" id="2_sprite"]
+
+[sub_resource type="RectangleShape2D" id="shape"]
+size = Vector2(16, 16)
+
+[node name="LiftStation" type="Area2D"]
+collision_layer = 0
+collision_mask = 2
+monitorable = false
+script = ExtResource("1_script")
+
+[node name="Shape" type="CollisionShape2D" parent="."]
+shape = SubResource("shape")
+
+[node name="Sprite" type="Sprite2D" parent="."]
+position = Vector2(0, -4)
+texture = ExtResource("2_sprite")
+hframes = 2

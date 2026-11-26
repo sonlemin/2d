@@ -3,7 +3,7 @@ title: "The Unbroken Chain — Game Design Document"
 game_type: metroidvania (descent; action-platformer feel conventions)
 platforms: [PC Windows, PC Linux, web/itch.io for playtests]
 created: 2026-11-10
-updated: 2026-11-26
+updated: 2026-11-27
 status: final
 inputs:
   - _bmad-output/planning-artifacts/briefs/brief-pixel_art_game-2026-11-08/
@@ -285,6 +285,8 @@ Keyboard and gamepad, both from M2. Every action is a single button (no chords).
 | **Lift Station** | 2 (Lip, Hollow), plus 1 in the landing arena | ✓ | full | ✓ | ✓ between repaired stations and the hub |
 
 - You respawn at the last lit anchor or station, whichever is deeper, with full HP. Carried embers drop where you died (see Economy).
+- The respawn point belongs to the dive: a rest starts a new dive and makes that station the point, and a deeper anchor that is already lit takes over again when you touch it (Story 1.24).
+- A lit anchor is a lantern, not a light: it turns from cold to amber, casts no light and lures nothing (sonlm, 2026-11-27).
 
 **Map:**
 - The map fills in screens as you visit them.

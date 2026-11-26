@@ -50,6 +50,17 @@ func set_respawn(room_id: StringName, entry: StringName) -> void:
 	respawn_changed.emit(room_id, entry)
 
 
+## "Deeper" (FR27, Story 1.24 D5): whether an entry at `row` of `room_id` replaces a respawn point
+## at `than_row` of `than_room`. No point yet (the dive's start): yes. Another room: yes: rooms have
+## no depth to compare until E4's `map=` rows (ledger, Story 4.7), and the room the player stands in
+## is the later one. The same room: only a lower row; an equal row is not deeper, so walking back
+## onto a higher anchor, or standing on the one that is the point, changes nothing.
+static func is_deeper(room_id: StringName, row: int, than_room: StringName, than_row: int) -> bool:
+	if than_room == &"" or than_room != room_id:
+		return true
+	return row > than_row
+
+
 func mark_killed(room_id: StringName, cell: Vector2i) -> void:
 	if is_killed(room_id, cell):
 		return

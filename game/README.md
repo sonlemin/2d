@@ -14,8 +14,8 @@ A debug build (an editor run, or the `Web debug` export that `tools/export.sh` m
 | X on the ground | Slash sideways |
 | X in the air | **Pogo**: strike down, bounce off an enemy and add 1 to the chain |
 | C | Air dash (refilled by each pogo) |
-| Hold V | **Snuff** (hold past the tap window, 0.12 s by default; a quick tap does nothing yet, Flare Toss comes later): go dark. Breaks the chain, and lurkers lose you |
-| ↓ standing still on the ground | Interact: does nothing yet (stations come later) |
+| Hold V | **Snuff** (hold past the tap window, 0.12 s by default; a quick tap with 2 or more links is a **Flare Toss**: half the chain becomes a thrown light): go dark. Breaks the chain, and lurkers lose you |
+| ↓ standing still on the ground | Interact: at the Lift Station on the start ledge, **rest**: full HP, the carried embers deposited for good, every enemy back, and the game saved (Story 1.24). Lantern anchors need no key: touch one and it is lit, and a death brings you back to the deepest one touched this dive |
 | `` ` `` (debug builds) | Cycle the dev overlays: play rect and gutters, light and notice rings, exits and ids, FPS / lights / Clock, then off |
 
 ## The loop

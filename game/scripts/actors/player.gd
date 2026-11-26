@@ -85,6 +85,7 @@ func _physics_process(delta: float) -> void:
 		return
 	input.sample()  # first, so every read this tick sees this tick's input (Story 1.8 D1)
 	_tick_timers(delta)
+	_handle_interact()
 	_handle_snuff()
 	_handle_flare()
 	if not _handle_cling(delta):
@@ -120,6 +121,32 @@ func _tick_timers(delta: float) -> void:
 	# Story 1.16 D4: alpha, not visible, so the reduce-flashing variant (steady transparency) is the
 	# same path; the rate and both variants live in Fx's gate (NFR8, UX-DR126).
 	_sprite.modulate.a = Fx.blink_alpha(health.invuln)
+
+
+## ↓ (FR26, UX-DR118, Story 1.24 D2): runs the nearest interactable in range. The intent is the
+## Player's and is true for one of its ticks (PlayerInput fires it standing still on the floor), so
+## the Player asks, and an object only answers: any node in group `interactable` with
+## can_interact(body) and interact(player). A room's objects tick before the Player and would read
+## the edge a tick late. Nearest by position, a tie to the lower x, then the lower y, never group
+## order. No consume: the edge clears itself at the next sample(), as light_tap does.
+func _handle_interact() -> void:
+	if not input.interact:
+		return
+	var best: Node2D = null
+	var best_d := INF
+	for n in get_tree().get_nodes_in_group(&"interactable"):
+		var node := n as Node2D
+		if node == null or node.is_queued_for_deletion() or not node.has_method(&"can_interact") \
+				or not node.has_method(&"interact") or not node.call(&"can_interact", self):
+			continue
+		var d := global_position.distance_squared_to(node.global_position)
+		var at := node.global_position
+		if best == null or d < best_d or (d == best_d and (at.x < best.global_position.x \
+				or (at.x == best.global_position.x and at.y < best.global_position.y))):
+			best = node
+			best_d = d
+	if best != null:
+		best.call(&"interact", self)
 
 
 ## Held past the tap window = Snuff; PlayerInput times it on real time (FR9). A tap is a Flare Toss

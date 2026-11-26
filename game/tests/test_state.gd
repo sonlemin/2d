@@ -88,6 +88,7 @@ func run() -> void:
 	_test_dive_carried()
 	_test_dive_killed()
 	_test_dive_reset()
+	_test_dive_is_deeper()
 	_test_dive_round_trips()
 	_test_dive_fallbacks()
 	_test_game_holds_state()
@@ -250,7 +251,7 @@ func _test_slot_defaults() -> void:
 	check(s.to_dict().flags == [] and not s.has_flag(&"anchor_m1_1"), "...and no flags")
 	check(s.play_time == 0 and typeof(s.play_time) == TYPE_INT and s.depth == 0 and typeof(s.depth) == TYPE_INT, "...play time 0 s and depth 0, both ints (Story 1.21; got %s / %s)" % [var_to_str(s.play_time), var_to_str(s.depth)])
 	check(s.resume_room == &"" and s.resume_entry == &"" and typeof(s.resume_room) == TYPE_STRING_NAME and typeof(s.resume_entry) == TYPE_STRING_NAME, "...and no resume point: two empty StringNames, the dive's start (1.21 D5)")
-	check(SlotState.RESUME_KEYS == ["resume_room", "resume_entry", "cache"], "RESUME_KEYS is resume_room, resume_entry, cache: what a progress save must not move (R14, Story 1.22 D5; got %s)" % [SlotState.RESUME_KEYS])
+	check(SlotState.RESUME_KEYS == ["resume_room", "resume_entry", "cache", "deposited"], "RESUME_KEYS is resume_room, resume_entry, cache, deposited: what a progress save must not move (R14, Story 1.22 D5; a deposit belongs to the save that holds the dive it left, Story 1.24 D8; got %s)" % [SlotState.RESUME_KEYS])
 	check(s.deposited == 0 and not s.has_cache() and s.cache_room == &"" and s.cache_amount == 0, "...no deposited embers and no Ember Cache (Story 1.22)")
 	check(SlotState.DIFFICULTIES == [&"easy", &"normal", &"hard"], "the difficulty ids are easy, normal, hard (D8)")
 
@@ -603,6 +604,17 @@ func _filled_dive() -> DiveState:
 	d.set_respawn(&"m1_shaft", &"anchor_m1_1")
 	d.mark_killed(&"m1_shaft", Vector2i(3, 4))
 	return d
+
+
+## Story 1.24 D5: "deeper" is one pure rule. Rows are a room's grid rows, larger = lower down.
+func _test_dive_is_deeper() -> void:
+	check(DiveState.is_deeper(&"m1_shaft", 5, &"", 0), "is_deeper: a dive with no point yet takes the first thing touched (row 5 against no point)")
+	check(DiveState.is_deeper(&"m1_shaft", 0, &"", 99), "...whatever row the empty point's argument holds")
+	check(DiveState.is_deeper(&"t_swap_b", 2, &"m1_shaft", 71), "is_deeper: a point in another room is always replaced, even by a smaller row (rooms have no depth to compare until E4's map=)")
+	check(DiveState.is_deeper(&"m1_shaft", 23, &"m1_shaft", 5), "is_deeper: the same room, a lower row (23 against 5) is deeper")
+	check(DiveState.is_deeper(&"m1_shaft", 6, &"m1_shaft", 5), "...and so is one row lower")
+	check(not DiveState.is_deeper(&"m1_shaft", 23, &"m1_shaft", 23), "is_deeper: the same room, an equal row is not deeper (near-miss)")
+	check(not DiveState.is_deeper(&"m1_shaft", 5, &"m1_shaft", 23), "is_deeper: the same room, a higher row is not deeper")
 
 
 func _test_dive_reset() -> void:

@@ -320,6 +320,18 @@ func test_bad_respawn_point() -> void:
 	check(p != null and p.position.distance_to(Vector2(56, 20)) < 16.0, "...and the player wakes at it: the top entry (56, 20), not P (got %s)" % (p.position if p != null else Vector2.INF))
 	ok.queue_free()
 	await frames(1)
+	# Story 1.24 (ledger: "A saved anchor or station is not yet an entry World accepts"): an anchor
+	# id is an entry the room lists, so a point saved at one is kept and the player wakes on its cell.
+	Game.dive.set_respawn(&"m1_shaft", &"anchor_m1_2")
+	var at_anchor: World = WorldScene.instantiate()
+	add_child(at_anchor)
+	await frames(1)
+	p = get_tree().get_first_node_in_group("player") as Player
+	check(Game.dive.respawn_room == &"m1_shaft" and Game.dive.respawn_entry == &"anchor_m1_2" and warnings.take() == 0, "(control) a saved anchor point is kept, with no warning (got '%s' / '%s')" % [Game.dive.respawn_room, Game.dive.respawn_entry])
+	check(p != null and p.position.distance_to(Vector2(328, 1140)) < 2.0 and at_anchor.current_room().entry_position(&"anchor_m1_2") == Vector2(328, 1140),
+			"...and the player wakes on the anchor's cell (20, 71), at (328, 1140) (got %s)" % (p.position if p != null else Vector2.INF))
+	at_anchor.queue_free()
+	await frames(1)
 	OS.remove_logger(warnings)
 
 

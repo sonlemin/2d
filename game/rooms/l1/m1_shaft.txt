@@ -3,17 +3,24 @@
 ; back to the top (R16). sonlm approved the layout after playing it (D1, 2026-11-12).
 ; Story 1.10 D11 (sonlm, 2026-11-18): the bottom floor's left walker starts at column 8, not 4, so
 ; a player arriving from below at (3, 102) has no enemy within 3 cells.
+; Story 1.24 D11 (Q1, sonlm 2026-11-27: the right ledges): the Lift Station on the start ledge,
+; on the only way off it, and two lantern anchors on the right-hand wall ledges, about 1.4 and
+; 4.3 screens down. No enemy and no wall moved. The cells are approved or moved after sonlm's
+; laptop look (Task 13); the three ids are save data from the first build a tester gets.
 id=m1_shaft
 zone=violet
 spine=true
 exits=up:m1_shaft@x3, down:m1_shaft@x1
+obj=station_m1_top@5,5
+obj=anchor_m1_1@20,23
+obj=anchor_m1_2@20,71
 ---
 ###.##################
 #....................#
 #....................#
 #....................#
 #....................#
-#..P.................#
+#..P.S...............#
 #######..............#
 #....................#
 #....................#
@@ -31,7 +38,7 @@ exits=up:m1_shaft@x3, down:m1_shaft@x1
 #....................#
 #........h......h....#
 #....................#
-#....................#
+#...................A#
 #..................###
 #....................#
 #......h......h......#
@@ -79,7 +86,7 @@ L....................#
 #....................#
 #....................#
 L....................#
-#.......h......h.....#
+#.......h......h....A#
 #..................###
 #....................#
 #....................#

@@ -7,6 +7,8 @@ class_name RoomLoader
 const ROOT := "res://rooms"
 const SPINE_WIDTH := 22  ## spine rooms are 22 columns wall to wall (decision log: 352 px in the 360 px play area)
 const SINGLE_KEYS: Array[String] = ["id", "zone", "spine", "exits"]
+## Entry names an obj id can never take (Story 1.24): an entry object's id is an entry name too.
+const ENTRY_NAMES: Array[String] = ["spawn", "up", "down"]
 ## Keys a header may repeat: `obj=` (a persistent object) and `cling=<from>-<to>` (a narrow cling
 ## stretch, 0-based grid rows, inclusive; Story 1.10 D6). The build ignores `cling`: only the room
 ## sweep reads it, to know where a long fall is meant to be clung through.
@@ -58,7 +60,9 @@ static func room_ids() -> Array[StringName]:
 ## What a room offers, without building it or pushing an error (DevTools' `--room=`, Story 1.11 D5):
 ## {known, entries, errors}. `known` is false for an id the index doesn't have; `errors` is
 ## validate()'s list; `entries` is empty unless the file is valid, and then holds `spawn` when the
-## grid has a `P` plus each exit side, sorted as Strings (m1_shaft: down, spawn, up).
+## grid has a `P`, each exit side and the id of each entry object (an `obj=` line on an anchor or a
+## station, Story 1.24), sorted as Strings (m1_shaft: anchor_m1_1, anchor_m1_2, down, spawn,
+## station_m1_top, up).
 static func inspect(id: StringName) -> Dictionary:
 	var entries: Array[StringName] = []
 	var errors: Array[String] = []
@@ -82,6 +86,10 @@ static func inspect(id: StringName) -> Dictionary:
 		if h.key == "exits":
 			for part in String(h.value).split(",", false):
 				names.append(_exit_re.search(part.strip_edges()).get_string(1))  # valid, so it matches
+		elif h.key == "obj":
+			var m := _obj_re.search(h.value)  # valid, so it matches and its cell is in the grid
+			if RoomLegend.is_entry(parsed.grid[m.get_string(3).to_int()][m.get_string(2).to_int()]):
+				names.append(m.get_string(1))
 	names.sort()
 	for n in names:
 		entries.append(StringName(n))
@@ -145,7 +153,7 @@ static func validate(path: String, parsed: Dictionary) -> Array[String]:
 	var exit_lines := {}  # side -> header line
 	var exits: Array[Dictionary] = []
 	var objs := {}  # obj id -> true
-	var obj_cells: Array[Dictionary] = []  # {cell, line}
+	var obj_cells: Array[Dictionary] = []  # {id, cell, line, named}: one per obj= line with a new id
 	var clings: Array[Dictionary] = []  # {from, to, line}
 	for h: Dictionary in parsed.header:
 		var key: String = h.key
@@ -190,8 +198,14 @@ static func validate(path: String, parsed: Dictionary) -> Array[String]:
 				elif objs.has(m.get_string(1)):
 					err.call(h.line, 1, "duplicate obj id '%s'" % m.get_string(1))
 				else:
+					# Story 1.24: an entry object's id is an entry name, and these three are taken.
+					# The line still claims its cell below, so the one fault gives one message.
+					var named := not m.get_string(1) in ENTRY_NAMES
+					if not named:
+						err.call(h.line, 1, "obj id '%s' is an entry name" % m.get_string(1))
 					objs[m.get_string(1)] = true
-					obj_cells.append({cell = Vector2i(m.get_string(2).to_int(), m.get_string(3).to_int()), line = h.line})
+					obj_cells.append({id = m.get_string(1), cell = Vector2i(m.get_string(2).to_int(), m.get_string(3).to_int()),
+							line = h.line, named = named})
 			"cling":
 				var m := _cling_re.search(h.value)
 				if m == null:
@@ -248,9 +262,38 @@ static func validate(path: String, parsed: Dictionary) -> Array[String]:
 		for c in w:
 			if grid[r][c] in RoomLegend.HAZARDS and not solid_at(grid, Vector2i(c, r + 1)):
 				err.call(top + r, c + 1, "spike with nothing solid below it")
+	# Story 1.24: every obj= line names a persistent char's cell, and every persistent char has one.
+	# A line outside the grid keeps its one error; a duplicate id never got here.
+	var claimed := {}  # cell -> the id of the first obj= line naming it
 	for o: Dictionary in obj_cells:
-		if o.cell.x >= w or o.cell.y >= h_rows:
-			err.call(o.line, 1, "obj cell %s is outside the %d x %d grid" % [o.cell, w, h_rows])
+		var cell: Vector2i = o.cell
+		if cell.x >= w or cell.y >= h_rows:
+			err.call(o.line, 1, "obj cell %s is outside the %d x %d grid" % [cell, w, h_rows])
+			continue
+		var ch := grid[cell.y][cell.x]
+		if not RoomLegend.is_persistent(ch):
+			err.call(o.line, 1, "obj '%s' is at %s, which holds '%s', not a persistent object" % [o.id, cell, ch])
+			continue
+		if claimed.has(cell):
+			err.call(o.line, 1, "obj '%s' shares the cell %s with '%s'" % [o.id, cell, claimed[cell]])
+		else:
+			claimed[cell] = o.id
+		# AR26: the id says what the object is (an id that is an entry name has its own error above).
+		var kind := RoomLegend.kind_of(ch)
+		if o.named and not String(o.id).begins_with(kind + "_"):
+			err.call(o.line, 1, "obj id '%s' does not start with '%s_' (its cell holds '%s')" % [o.id, kind, ch])
+	for r in h_rows:
+		for c in w:
+			var ch := grid[r][c]
+			if not RoomLegend.is_persistent(ch):
+				continue
+			var cell := Vector2i(c, r)
+			if not claimed.has(cell):
+				err.call(top + r, c + 1, "'%s' has no obj= line (a persistent object needs an id)" % ch)
+			# An entry object is a respawn point: a 20 px body is put on its cell, so it needs a
+			# floor below and headroom above, down_entry_cell()'s stand rule.
+			if RoomLegend.is_entry(ch) and not (r >= 1 and solid_at(grid, cell + Vector2i.DOWN) and not solid_at(grid, cell + Vector2i.UP)):
+				err.call(top + r, c + 1, "'%s' at %s is not a standing cell (it needs a floor below and an open cell above)" % [ch, cell])
 	# Exit openings: the named cell plus the open cells right of it in the edge row (D3).
 	var opening := {}  # Vector2i -> true
 	for e: Dictionary in exits:
@@ -356,6 +399,9 @@ static func _build(parsed: Dictionary, dive: DiveState = null) -> Room:
 				var m := _obj_re.search(h.value)
 				room.objects[StringName(m.get_string(1))] = Vector2i(m.get_string(2).to_int(), m.get_string(3).to_int())
 	room.name = String(room.id)
+	var ids_by_cell := {}  # cell -> obj id: validate() gave every persistent char exactly one
+	for obj_id: StringName in room.objects:
+		ids_by_cell[room.objects[obj_id]] = obj_id
 	var backdrop := ColorRect.new()
 	backdrop.name = "Backdrop"
 	backdrop.z_index = -10
@@ -406,8 +452,17 @@ static func _build(parsed: Dictionary, dive: DiveState = null) -> Room:
 					if dive != null and dive.is_killed(room.id, cell):
 						continue
 					args = args.merged({room_id = room.id, cell = cell})  # never the shared const
+				if kind.get("persistent", false):
+					# Story 1.24: the node carries its header id, and an entry kind's id is an entry of
+					# the room. Always built: anchors and stations read their own lit state from the
+					# slot, so the loader stays slot-free (1.22 D7).
+					var obj_id: StringName = ids_by_cell[cell]
+					args = args.merged({id = obj_id})  # never the shared const
+					if kind.get("entry", false):
+						room.entry_objects[obj_id] = cell
 				room.spawn(kind.scene, room.cell_centre(cell), args)
-	# 1.24: persistent objects (header ids) skip here by their SlotState flag.
+	# No E1 kind is skipped by a slot flag. E4's ember hoards add the first skip (a taken hoard is
+	# not built), and with it the way the build is told which ids to leave out.
 	# The Ember Cache is not spawned here: World spawns it after the build (Story 1.22 D7), so a room
 	# still loads standalone without a save.
 	return room

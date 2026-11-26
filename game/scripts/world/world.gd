@@ -15,18 +15,26 @@ extends Node2D
 ## World also counts the slot's play time (real seconds, `_process`) and its depth record (the
 ## player's screen row, each tick), and checks a loaded respawn point before the first build
 ## (Story 1.21).
+## World also holds the two commands the anchors and stations call through the `world` group (Story
+## 1.24): offer_respawn(), which applies the "deeper" rule to the dive's respawn point, and rest(),
+## the Lift Station's rest (heal, deposit, a new dive, a rebuild, the resume save), then `rested`.
 
 ## Every (re)spawn, including the first: bind to `player.chain` / the player here, never once.
 signal player_spawned(player: Player)
 ## Every room entry, including the first and a respawn's rebuild, after the player is placed.
 signal room_entered(room_id: StringName)
+## A rest is over (Story 1.24): healed, `deposited` embers banked for good, a new dive whose respawn
+## point is this station, the room rebuilt and the resume save tried. After that build's
+## `room_entered`, so a listener sees the new room, the HP and the total together. Story 1.32 hangs
+## the rest sequence and the station menu on it.
+signal rested(station_id: StringName, deposited: int)
 
 const PlayerScene := preload("res://scenes/actors/player.tscn")
 const EmberCacheScene := preload("res://scenes/objects/ember_cache.tscn")
 ## Applies the ≤ 6 light budget each physics tick, after the actors (Story 1.12 D5).
 const LightBudgetNode := preload("res://scripts/world/light_budget.gd")
 ## The dive starts here unless the dive holds a respawn point: a loaded slot's resume point
-## (Story 1.21), from Story 1.24 an anchor or a station.
+## (Story 1.21), or an anchor or a station touched this dive (Story 1.24).
 const START_ROOM := &"m1_shaft"
 ## s: the most one frame adds to the slot's play time (Story 1.21 D8): a stalled or backgrounded
 ## frame is not play.
@@ -117,6 +125,76 @@ func enter_room(room_id: StringName, entry: StringName) -> void:
 		return
 	_swap_pending = true
 	_swap_room.call_deferred(room_id, entry, false)
+
+
+## FR27, Story 1.24 D5: an anchor or a station the player touches offers itself as the respawn
+## point, on every touched tick (D6); it is taken when it is deeper than the dive's point
+## (DiveState.is_deeper()). True when the point moved. Called from a room child's tick, which runs
+## after World's own and before the Player's: a swap may already be pending (ignored then), and so
+## is an offer for a dead player or for an entry this room doesn't list.
+## The dive's point counts as this room's only when the room lists it: a point here that the room
+## no longer lists (a room edited since the save) has no row to compare, so it reaches the rule as
+## no point at all and is replaced.
+func offer_respawn(entry: StringName) -> bool:
+	if _swap_pending or not _player_alive() or not _room.has_entry(entry):
+		return false
+	var than_room := Game.dive.respawn_room
+	var than_row := 0
+	if than_room == _room.id:
+		if _room.has_entry(Game.dive.respawn_entry):
+			than_row = _room.entry_cell(Game.dive.respawn_entry).y
+		else:
+			than_room = &""
+	if not DiveState.is_deeper(_room.id, _room.entry_cell(entry).y, than_room, than_row):
+		return false
+	Game.dive.set_respawn(_room.id, entry)
+	return true
+
+
+## The Lift Station's rest (FR28, AR25, Story 1.24 D7): one command. Ignored while a swap is
+## pending, the player is dead or the room has no such entry. It only claims the swap and defers the
+## rest to the end of the frame: it is called from the Player's physics tick (through the station's
+## interact()), where a room is never built, and the rest of that tick (a swing that kills, a
+## contact hit) must be over before the dive is reset: a kill marked after the reset would leave
+## that enemy dead in the rebuilt room. With the swap claimed, the exit poll, an offer and a second
+## rest are ignored in between.
+## Instant, with no input lock and no screen (D7): everything it changes is state.
+func rest(station_id: StringName) -> void:
+	if _swap_pending or not _player_alive() or not _room.has_entry(station_id):
+		return
+	_swap_pending = true
+	_finish_rest.call_deferred(station_id)
+
+
+## The architecture's order (Safe-Cut Room Flow → the rest flow): bank a live chain, heal, deposit,
+## a new dive with this station as its point, rebuild, save, announce.
+func _finish_rest(station_id: StringName) -> void:
+	if not _player_alive():
+		# Died in the rest of the tick the ↓ was pressed in: no rest at all; the death takes its
+		# course (the respawn claims the swap again when its wait is over).
+		_swap_pending = false
+		return
+	var room_id := _room.id
+	var chain: ChainState = _player.chain
+	if chain.count > 0:
+		chain.break_chain()  # as at an exit: a cut never lands mid-chain. On the floor it is already 0
+	_player.health.heal(Health.MAX)  # FR12; not reset(), which would also clear invulnerability
+	var n := Game.slot.deposit_from(Game.dive)  # FR22: safe forever from here
+	# A rest starts a new dive (AR14): nothing carried, every enemy back, and this station the
+	# respawn point whatever the old one was (a deeper lit anchor takes over again when touched).
+	Game.dive.reset()
+	Game.dive.set_respawn(room_id, station_id)
+	# The same swap path as an exit: the living player is carried over and placed on the station's
+	# cell, flares go with the old room, a cache in this room is spawned again (AR13).
+	_swap_room(room_id, station_id, false)
+	if not _player_alive():
+		return  # the rebuild failed and _swap_room()'s backstop killed the player: no save, no `rested`
+	# D8: a save that fails changes nothing else. Game warns and emits save_failed; the heal, the
+	# deposit and the new dive stay in memory. Unarmed (a test, a detached DevTools session) it
+	# writes nothing and the rest still stands.
+	var err := Game.save_now()
+	Log.info(Log.SAVE, "rest at %s: %d deposited, %d in all, save %s" % [station_id, n, Game.slot.deposited, error_string(err)])
+	rested.emit(station_id, n)
 
 
 ## Play time (Story 1.21 D8): real seconds while World processes, so it stops with
@@ -266,8 +344,8 @@ func _player_alive() -> bool:
 	return is_instance_valid(_player) and not _player.is_dead
 
 
-## The dive's respawn point, or the dive's start while none is set (DiveState's rule; anchors
-## and stations set it from Story 1.24).
+## The dive's respawn point, or the dive's start while none is set (DiveState's rule). Anchors and
+## stations set it through offer_respawn(), a rest through rest() (Story 1.24).
 func _respawn_point() -> Array[StringName]:
 	var room_id := Game.dive.respawn_room if Game.dive.respawn_room != &"" else start_room
 	var entry := Game.dive.respawn_entry if Game.dive.respawn_entry != &"" else start_entry
@@ -277,8 +355,8 @@ func _respawn_point() -> Array[StringName]:
 ## Story 1.21 D13: a respawn point from a save that World can't use (a room that is gone or broken,
 ## an entry the room doesn't list) is an environment error: one warning, and the dive starts and
 ## respawns at the start room. Checked before the first build, so it never reaches RoomLoader's
-## or `_swap_room()`'s push_error. `inspect().entries` lists `spawn` and the exit sides today;
-## Story 1.24 adds anchor and station ids to it.
+## or `_swap_room()`'s push_error. `inspect().entries` lists `spawn`, the exit sides and every
+## anchor and station id, so a point saved at a rest is kept (Story 1.24).
 func _check_respawn_point() -> void:
 	var room_id := Game.dive.respawn_room
 	var entry := Game.dive.respawn_entry

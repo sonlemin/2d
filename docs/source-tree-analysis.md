@@ -20,7 +20,7 @@ pixel_art_game/
 │   ├── fonts/                    # Fusion Pixel Font 8px proportional latin .otf (+ .import: AA, hinting, subpixel off, no system fallback), OFL.txt, LICENSES/ (Story 1.17; docs/build.md)
 │   ├── text/                     # strings.csv (keys,en) + its .import and the generated strings.en.translation (committed; Story 1.17)
 │   ├── rooms/
-│   │   ├── l1/m1_shaft.txt       # ★ The level: M1's shaft at 22 columns (header + --- + grid; docs/rooms.md)
+│   │   ├── l1/m1_shaft.txt       # ★ The level: M1's shaft at 22 columns (header + --- + grid; docs/rooms.md); a Lift Station and two lantern anchors since Story 1.24
 │   │   ├── dev/perf_worst.txt    # The worst-case perf scene (Story 1.12): 30 × 68, validated only, never a level (docs/perf.md)
 │   │   └── dev/spikes.txt        # A copy of tests/rooms/hazards/t_spikes.txt for the laptop look (Story 1.19): validated only
 │   ├── scenes/
@@ -32,7 +32,9 @@ pixel_art_game/
 │   │       ├── flare.tscn        # Flare prefab (CharacterBody2D on layer 0 + unshaded sprite + LightSource/Light, rank ALWAYS; Story 1.23)
 │   │       └── lurker.tscn       # Lurker prefab (Area2D + eyes + red glow light)
 │   │   └── objects/
-│   │       └── ember_cache.tscn  # Ember Cache prefab (Area2D + unshaded sprite + LightSource/Light, rank CACHE; Story 1.22)
+│   │       ├── ember_cache.tscn  # Ember Cache prefab (Area2D + unshaded sprite + LightSource/Light, rank CACHE; Story 1.22)
+│   │       ├── lantern_anchor.tscn # Lantern anchor prefab (Area2D, 16 × 16 touch area + a two-frame unshaded sprite, no light; Story 1.24)
+│   │       └── lift_station.tscn # Lift Station prefab (the anchor's shape with lift_station.png; Story 1.24)
 │   ├── scripts/
 │   │   ├── rules/
 │   │   │   ├── chain_state.gd    # ★ Pure chain/light/bloom/embers rules + all chain tuning constants; toss_flare() (Story 1.23)
@@ -42,28 +44,30 @@ pixel_art_game/
 │   │   │   ├── gear.gd           # Gear: the {id, stat, op, value} table (empty until E5)
 │   │   │   ├── settings.gd       # Settings: global settings (brightness so far), set_value() + changed
 │   │   │   ├── slot_state.gd     # SlotState: per-slot records, difficulty, story flags, play time, depth, the resume point, deposited embers, the Ember Cache, the death cost (apply_death)
-│   │   │   ├── dive_state.gd     # DiveState: carried embers (add_carried, take_carried), respawn point, killed enemies
+│   │   │   ├── dive_state.gd     # DiveState: carried embers (add_carried, take_carried), respawn point and the "deeper" rule (is_deeper, Story 1.24), killed enemies
 │   │   │   └── migrations.gd     # Migrations: the slot format VERSION and its migration steps (pure)
 │   │   ├── world/
-│   │   │   ├── world.gd          # ★ World: the game scene; room, player spawn/respawn, play_rect(), light_rect(), the hazard poll and safe ground
+│   │   │   ├── world.gd          # ★ World: the game scene; room, player spawn/respawn, play_rect(), light_rect(), the hazard poll and safe ground, offer_respawn() and rest() / rested (Story 1.24)
 │   │   │   ├── light_budget.gd   # LightBudget: World's child that applies the ≤ 6 light budget each physics tick (priority 50); no class_name
 │   │   │   ├── camera_rig.gd     # CameraRig: follow, downward lead, shake, limits, play_rect(), view_rect()
-│   │   │   ├── room_legend.gd    # RoomLegend: the one definition of every grid char
-│   │   │   ├── room_loader.gd    # ★ RoomLoader: parse, pure validate (file:row:col errors), load, build
-│   │   │   └── room.gd           # Room: a built room; spawn(), bounds(), entry_position(), ground_below(), floor_spot(), touches_hazard()
+│   │   │   ├── room_legend.gd    # RoomLegend: the one definition of every grid char (A and S, the persistent entry kinds, since Story 1.24)
+│   │   │   ├── room_loader.gd    # ★ RoomLoader: parse, pure validate (file:row:col errors; the obj= rules), load, build, inspect()
+│   │   │   └── room.gd           # Room: a built room; spawn(), bounds(), entry_objects, entry_cell(), entry_position(), ground_below(), floor_spot(), touches_hazard()
 │   │   ├── ui/
 │   │   │   ├── gutters.gd        # Gutters: the two flat 60 px HUD strips
 │   │   │   ├── screen_router.gd  # ScreenRouter: one full-screen UI screen at a time
 │   │   │   └── theme_builder.gd  # ThemeBuilder: the one Theme in code (font, size 8, Label variations), play_text for UI over the play area
 │   │   ├── actors/
-│   │   │   ├── player.gd         # Movement, cling, attack/pogo, hitstop, light, Flare Toss on a Light tap, hurt() (the one damage path), the contact poll and death
+│   │   │   ├── player.gd         # Movement, cling, attack/pogo, hitstop, light, ↓ interact (the nearest interactable, Story 1.24), Flare Toss on a Light tap, hurt() (the one damage path), the contact poll and death
 │   │   │   ├── player_input.gd   # PlayerInput: the only Input reader; intents, Light tap/hold, real-time buffers, lock()
 │   │   │   ├── light_source.gd   # LightSource: a light predators sense (group light_source); radius() is the rule value; sizes its BudgetLight (Story 1.20)
 │   │   │   ├── flare.gd          # Flare: a tossed light that flies, sticks to the first surface, burns flare_burn and fades; the cap's trim() (Story 1.23)
 │   │   │   ├── crawler.gd        # "Chain fuel": walker or hoverer, dies to any hit
 │   │   │   └── lurker.gd         # Predator FSM: IDLE → TELEGRAPH → HUNT → RETURN, through LightSource + Sensing; retargets; stirs off screen
 │   │   ├── objects/
-│   │   │   └── ember_cache.gd    # EmberCache: the dropped carried embers; an amber light that lures, recovered by touch (Story 1.22)
+│   │   │   ├── ember_cache.gd    # EmberCache: the dropped carried embers; an amber light that lures, recovered by touch (Story 1.22)
+│   │   │   ├── lantern_anchor.gd # LanternAnchor: lit by touch (the slot flag with its id), offers itself as the respawn point; a sprite, not a light (Story 1.24)
+│   │   │   └── lift_station.gd   # LiftStation extends LanternAnchor: an interactable; ↓ asks World to rest (Story 1.24)
 │   │   ├── core/
 │   │   │   ├── game.gd           # The Game autoload: refs to session state (`settings`, `slot`, `dive`, `tuning`, `clock`, `display`, `palette`, `store`), boot(), no rules
 │   │   │   ├── clock.gd          # Clock: the only writer of Engine.time_scale (hitstop requests)
@@ -76,7 +80,7 @@ pixel_art_game/
 │   │   │   └── fx.gd             # Static code-built juice: spark burst, chain popup, floating text; the shared unshaded/additive materials
 │   │   ├── dev/                  # Debug builds only: World's one guarded load() adds DevTools; the release presets exclude it (export.sh checks)
 │   │   │   ├── dev_tools.gd      # DevTools: entry args (--room, --chain, --hp, --difficulty, --log, --set, --glow, --perf; ?… on web), the overlay key
-│   │   │   ├── overlays.gd       # The four overlays (play rect, light/notice, exits/ids, FPS/light budget/frames/perf/Clock); no class_name
+│   │   │   ├── overlays.gd       # The four overlays (play rect, light/notice with the HP and ember lines, exits/entries/ids, FPS/light budget/frames/perf/Clock); no class_name
 │   │   │   └── perf_run.gd       # PerfRun: the --perf autopilot, a real Flare (1.23) and a real Ember Cache riding along, frame stats and summary (docs/perf.md); no class_name
 │   │   └── **/*.gd.uid           # Godot 4.4+ resource UIDs (committed; keep next to their script)
 │   ├── tests/
@@ -87,10 +91,10 @@ pixel_art_game/
 │   │   ├── test_clock.gd         # Clock: stacking, refresh, real-time expiry, pause, clear on death
 │   │   ├── test_display.gd       # Display: the scale table, window_scale_for, project display settings, inert until start() (Story 1.14)
 │   │   ├── test_tuning.gd        # Tuning API, gear order, floors under every gear combination, the 44 M1 exports fixture
-│   │   ├── test_state.gd         # Settings/SlotState/DiveState, Game refs, settings.json fallbacks
+│   │   ├── test_state.gd         # Settings/SlotState/DiveState (is_deeper, RESUME_KEYS), Game refs, settings.json fallbacks
 │   │   ├── test_migrations.gd    # Migrations.migrate() with fake steps; one step per version below VERSION
-│   │   ├── test_saves.gd         # Slot saves on a temp folder: .tmp/.bak, damaged/newer slots, resume vs progress saves
-│   │   ├── test_room_loader.gd   # Room validator, build, Room API (floor_spot() from 1.22), and the real m1_shaft
+│   │   ├── test_saves.gd         # Slot saves on a temp folder: .tmp/.bak, damaged/newer slots, resume vs progress saves, a deposit after a failed resume save
+│   │   ├── test_room_loader.gd   # Room validator (the obj= rules from 1.24), build, Room API (floor_spot() from 1.22, entry objects from 1.24), and the real m1_shaft
 │   │   ├── test_embers.gd        # The three ember stages, the death cost per tier, the cache's save shape, FR25 by source
 │   │   ├── test_room_sweep.gd    # The pure room sweeps on inline grids (fires + near-miss per rule)
 │   │   ├── test_deferred_owners.gd # Fails while an item in deferred-work.md has no owner
@@ -105,7 +109,7 @@ pixel_art_game/
 │   │   ├── test_theme.gd         # Font import pins, coverage, widths, Theme variations and pitches, CAP_TOP, play_text, popups at 8 px
 │   │   ├── spec.gd               # Helper: the GDD's guarantees as constants, preloaded by tests
 │   │   ├── strings_check.gd      # Helper: the pure string-table checks (table, glyphs, registered, copy, key refs, scene text)
-│   │   ├── room_sweep.gd         # Helper: the pure room sweeps (falls, stretches, hazards, ids, links, arrival)
+│   │   ├── room_sweep.gd         # Helper: the pure room sweeps (falls, stretches, hazards, ids, links, arrival, respawn points)
 │   │   ├── rate.gd               # Helper: a rate in Hz from values sampled once per tick (turns, the span between events)
 │   │   ├── smoke_rooms.gd        # Every room file: validation, cross-file checks, sweeps, lurker guarantees
 │   │   ├── smoke_bot.gd          # The descent bot in every spine room: chain ≥ 5, no live chain at an exit
@@ -113,6 +117,7 @@ pixel_art_game/
 │   │   ├── smoke_world.gd        # World: tree, framing, state wiring, respawn without a reload, play rect, R16 loop
 │   │   ├── smoke_room_swap.gd    # Room swaps on tests/rooms/swap/ (t_swap_a, t_swap_b): backstop, arrival, killed cells
 │   │   ├── smoke_embers.gd       # The Ember Cache on world.tscn: drop, rebuild, recovery, drop spots, tiers, saves, a harmless hunt
+│   │   ├── smoke_anchors.gd      # Anchors, ↓ interact and the Lift Station rest on world.tscn (tests/rooms/anchors/), the real and failed save, the loop on m1_shaft (Story 1.24)
 │   │   ├── smoke_flare.gd        # Flare Toss with a real tap and a real flare: toss, flight, burn, lure, cling toss, cap, a real World (Story 1.23)
 │   │   ├── smoke_player_input.gd # Movement pinned from M1 + PlayerInput intents on tests/rooms/input/t_input.txt
 │   │   ├── smoke_lurker.gd       # Light sensing on tests/rooms/sensing/: the M1 trace, LightSource, retargeting, stirring, Q1/Q2 (Story 1.20)
@@ -126,10 +131,11 @@ pixel_art_game/
 │   │   ├── deck_mock.gd          # Helper (not a test): the 480×270 gutter-HUD mock for the Deck-size check, one zone's colours
 │   │   ├── room_harness.gd       # Helper (not a test): a room standalone + test player + CameraRig + stub World
 │   │   ├── fixtures/             # Test data: lurker_trace_m1.json (the M1 lurker trace, recorded before Story 1.20; smoke_lurker replays it)
-│   │   └── rooms/                # Test-only room fixtures (ok_min, bad_*, swap/, input/, zones/, dev_tools/t_dev_room.txt, hazards/t_spikes.txt, sensing/t_sensing.txt, embers/t_cache_drop.txt); never exported
+│   │   └── rooms/                # Test-only room fixtures (ok_min, bad_*, swap/, input/, zones/, dev_tools/t_dev_room.txt, hazards/t_spikes.txt, sensing/t_sensing.txt, embers/t_cache_drop.txt, anchors/t_anchors.txt); never exported
 │   └── art/                      # ⚠ GENERATED by tools/build_sprites.py — do not hand-edit
 │       ├── player.png  crawler.png  lurker.png  lurker_eyes.png  slash.png  tile.png  spike.png
 │       ├── ember_cache.png  flare.png   # Stories 1.22, 1.23
+│       ├── lantern_anchor.png  lift_station.png   # Story 1.24: two frames each (cold, lit); placeholders until Story 4.6
 │       ├── light.png             # 128×128 radial gradient used by every PointLight2D
 │       └── *.png.import          # Godot import settings (committed)
 │
@@ -140,7 +146,7 @@ pixel_art_game/
 │   ├── sprites/
 │   │   ├── palette_edge.txt      # "Edge of the Abyss" palette: one `char #hex` per line
 │   │   ├── palette_edge.gpl      # the same palette for Aseprite (generated by import_sprite.py --gpl; test_sprites keeps it in sync)
-│   │   └── player.txt crawler.txt lurker.txt lurker_eyes.txt slash.txt tile.txt spike.txt (Story 1.19) ember_cache.txt (1.22) flare.txt (1.23)
+│   │   └── player.txt crawler.txt lurker.txt lurker_eyes.txt slash.txt tile.txt spike.txt (Story 1.19) ember_cache.txt (1.22) flare.txt (1.23) lantern_anchor.txt lift_station.txt (1.24)
 │   │                             # One char = one pixel; '.' = transparent
 │   ├── export.sh                 # ★ Builds every target into builds/<version>/ and checks each one (Story 1.13; docs/build.md)
 │   ├── godot_licenses.gd         # Writes GODOT_LICENSES.txt (Godot's licence, third-party components, licence texts) for export.sh (Story 1.17)

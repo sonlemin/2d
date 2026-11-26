@@ -1,0 +1,31 @@
+; Story 1.24 anchor and rest test room (smoke_anchors.gd). Not a level.
+; A Lift Station on the top ledge two cells right of P (as in m1_shaft), two lantern anchors on
+; right-hand wall ledges at two depths (rows 8 and 14), one walker on the floor, and a floor hole
+; at columns 1-2 that loops to the room's own top, so a fall arrives at the up entry over P.
+id=t_anchors
+zone=violet
+exits=up:t_anchors@x2, down:t_anchors@x1
+obj=station_t_anchors_top@4,3
+obj=anchor_t_anchors_1@11,8
+obj=anchor_t_anchors_2@11,14
+---
+##.###########
+#............#
+#............#
+#.P.S........#
+######.......#
+#............#
+#............#
+#............#
+#..........A.#
+#........#####
+#............#
+#............#
+#............#
+#............#
+#..........A.#
+#........#####
+#............#
+#............#
+#......c.....#
+#..###########
