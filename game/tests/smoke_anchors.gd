@@ -27,6 +27,22 @@ const STEP := 4
 
 ## Counts Game's "can't save" warnings, as test_saves does. A push_warning's text arrives as `code`
 ## (probed on 4.7.2); the mutex as in tests/runner.gd.
+## An interactable with no shape: in range when told so, and it counts its interacts. For the
+## Player's pick among several (AC6), which one station per room can't show.
+class Stub extends Node2D:
+	var in_range := true
+	var hits := 0
+
+	func _ready() -> void:
+		add_to_group(&"interactable")
+
+	func can_interact(_body: Node2D) -> bool:
+		return in_range
+
+	func interact(_player: Node2D) -> void:
+		hits += 1
+
+
 class SaveWarnings extends Logger:
 	var _lock := Mutex.new()
 	var _count := 0
@@ -75,9 +91,12 @@ func run() -> void:
 			"...and lists its station and two anchors among its entries (got %s)" % [RoomLoader.inspect(ROOM).entries])
 	await test_touch_lights()
 	await test_respawn_point()
+	await test_points_that_are_replaced()
 	await test_death()
 	await test_interact()
+	await test_nearest_interactable()
 	await test_rest()
+	await test_rest_banks_a_live_chain()
 	await test_rest_own_tick()
 	await test_after_rest()
 	await test_cache_survives()
@@ -320,6 +339,27 @@ func test_respawn_point() -> void:
 	await _free_world()
 
 
+## AC7: a point in another room is always replaced (rooms have no depth to compare until E4's
+## map=), and so is a point in this room that the room does not list (a room edited since the
+## save): it has no row to compare, and must never reach Room.entry_cell(), which asserts.
+func test_points_that_are_replaced() -> void:
+	await _boot()
+	await _stand_on(ANCHOR_1)
+	check(_point() == [ROOM, ANCHOR_1], "(premise) anchor 1 is the point")
+	Game.dive.set_respawn(&"m1_shaft", &"anchor_m1_2")  # another room, and a far lower row (71 against 8)
+	await frames(2)
+	check(_point() == [ROOM, ANCHOR_1], "a point in another room is replaced by the anchor the player stands on, whatever its row (got %s)" % [_point()])
+	Game.dive.set_respawn(ROOM, &"anchor_gone")
+	check(not _room().has_entry(&"anchor_gone"), "(premise) a point in this room that the room does not list")
+	await frames(2)
+	check(_point() == [ROOM, ANCHOR_1], "...and so is a point in this room that the room does not list, with no script error (got %s)" % [_point()])
+	# Near-miss: a listed, deeper point in this room is kept.
+	Game.dive.set_respawn(ROOM, ANCHOR_2)
+	await frames(2)
+	check(_point() == [ROOM, ANCHOR_2], "(near-miss) a listed, deeper point in this room is kept while standing on anchor 1 (got %s)" % [_point()])
+	await _free_world()
+
+
 # --- A death ----------------------------------------------------------------------------------------
 
 ## FR13, AR25: a death respawns on the dive's point with full HP; enemies killed this dive stay dead
@@ -394,6 +434,61 @@ func test_interact() -> void:
 	await _free_world()
 
 
+## AC6: the Player runs the nearest interactable in range by position, a tie to the lower x, then
+## the lower y, never group order. Stubs with no shape, added in the order that group order would
+## get wrong. Offsets of 8 px keep each sum inside one float binade, so the ties are exact.
+func test_nearest_interactable() -> void:
+	await _boot()
+	var p := _p()
+	check(not _obj(STATION).can_interact(p), "(premise) at P the station is out of range")
+	var at := p.global_position
+	var mk := func(offset: Vector2) -> Stub:
+		var stub := Stub.new()
+		stub.position = at + offset
+		_room().add_child(stub)
+		return stub
+	var hits := func(stubs: Array) -> Array:
+		return stubs.map(func(st: Stub) -> int: return st.hits)
+	# Nearest: the farther one is first in the group.
+	var far: Stub = mk.call(Vector2(40, 0))
+	var near: Stub = mk.call(Vector2(16, 0))
+	await _press_down()
+	check(hits.call([far, near]) == [0, 1] and _count("rested") == 0, "↓ runs the nearest interactable in range, not the first in the group (hits far %d, near %d)" % [far.hits, near.hits])
+	# A nearer one that is out of range is skipped.
+	var out: Stub = mk.call(Vector2(4, 0))
+	out.in_range = false
+	await _press_down()
+	check(hits.call([far, near, out]) == [0, 2, 0], "...and one that answers can_interact() false is skipped, however near (got %s)" % [hits.call([far, near, out])])
+	near.in_range = false
+	far.in_range = false
+	# A tie in distance goes to the lower x: the higher x is first in the group.
+	var right: Stub = mk.call(Vector2(8, 0))
+	var left: Stub = mk.call(Vector2(-8, 0))
+	check(p.global_position == at and at.distance_squared_to(right.position) == at.distance_squared_to(left.position), "(premise) two stubs at exactly the same distance, left and right")
+	await _press_down()
+	check(hits.call([right, left]) == [0, 1] and p.global_position == at, "a tie goes to the lower x (hits right %d, left %d)" % [right.hits, left.hits])
+	right.in_range = false
+	left.in_range = false
+	# A tie in distance and x goes to the lower y: the higher y is first in the group.
+	var below: Stub = mk.call(Vector2(0, 8))
+	var above: Stub = mk.call(Vector2(0, -8))
+	check(at.distance_squared_to(below.position) == at.distance_squared_to(above.position) and below.position.x == above.position.x, "(premise) two stubs at the same distance and the same x, above and below")
+	await _press_down()
+	check(hits.call([below, above]) == [0, 1] and p.global_position == at, "...then to the lower y (hits below %d, above %d)" % [below.hits, above.hits])
+	below.in_range = false
+	above.in_range = false
+	# None in range: nothing happens.
+	var fired := false
+	Input.action_press("move_down")
+	for i in 4:
+		await frames(1)
+		fired = fired or p.input.interact
+	Input.action_release("move_down")
+	await frames(2)
+	check(fired and hits.call([far, near, out, right, left, below, above]) == [0, 2, 0, 0, 1, 0, 1] and _count("rested") == 0, "with none in range ↓ fires the intent and nothing happens (got %s)" % [hits.call([far, near, out, right, left, below, above])])
+	await _free_world()
+
+
 # --- The rest ---------------------------------------------------------------------------------------
 
 ## FR28, AR25, D7: heal → deposit → a new dive at this station → the rebuild → `rested`.
@@ -437,6 +532,28 @@ func test_rest() -> void:
 	await _press_down()
 	check(_events == [["hp", Spec.MAX_HP], ["respawn", &"", &""], ["respawn", ROOM, STATION], ["room_entered", ROOM], ["rested", STATION, 0]] and _room() != second_room and Game.slot.deposited == before + 30,
 			"a rest with nothing carried still heals, starts a new dive, rebuilds and emits rested(station, 0): no deposited_changed (got %s)" % [_events])
+	await _free_world()
+
+
+## AC9 step 2: a live chain is banked first, as at an exit, so its embers are deposited with the
+## rest. In the air, or the Player's own floor tick would have banked it already (↓ only fires on
+## the floor, where the chain is 0: this is the backstop for a rest called any other way).
+func test_rest_banks_a_live_chain() -> void:
+	await _boot()
+	var p := _p()
+	Game.slot.deposited_changed.connect(_on_deposited)
+	p.place_at(Vector2(120, 100))  # open air under the top ledge
+	for i in 3:
+		p.chain.add_hit()
+	var held := p.chain.held
+	# is_on_floor() still holds the last tick's answer here; the room says the spot is open air.
+	check(p.chain.count == 3 and held > 0 and Game.dive.carried == 0 and not _room().is_solid(Vector2i(7, 6)) and not _room().is_solid(Vector2i(7, 7)),
+			"(premise) placed in open air with a live chain of 3 holding %d embers, nothing carried" % held)
+	_events.clear()
+	_world.rest(STATION)
+	await frames(2)
+	check(_events.has(["rested", STATION, held]) and Game.slot.deposited == held and Game.dive.carried == 0 and p.chain.count == 0 and p.chain.held == 0,
+			"a rest with a live chain banks it first: its %d embers are deposited with the rest, chain 0 (got %d deposited, %d carried, events %s)" % [held, Game.slot.deposited, Game.dive.carried, _events])
 	await _free_world()
 
 
