@@ -190,6 +190,8 @@ Never hand-edit `game/art/*.png`; the next build overwrites them. Do not name a 
 
 The grid stays the source; the editor's PNG is only how it gets there.
 
+Incoming files from the laptop go in `art_in/` at the repo root (git-ignored, outside `game/` so Godot never imports them). Nothing there is a source: a PNG becomes a grid through `import_sprite.py`, and a grid is copied to `tools/sprites/`.
+
 1. Load `tools/sprites/palette_edge.gpl` in Aseprite (Palette menu > Load Palette). It is committed, generated from `palette_edge.txt`; after a palette change, regenerate it with `python3 tools/import_sprite.py --gpl tools/sprites/palette_edge.gpl` (`test_sprites` fails while it is stale). Its entry 0 is a spare magenta "transparent" slot, because an Indexed Aseprite sprite treats index 0 as transparent: slot `0` (the outline colour) sits at index 1, so it never vanishes. Never paint with the magenta slot.
 2. Draw with those colours only, on a transparent layer: no anti-aliasing, no partial opacity. Draw facing right; the game mirrors for left.
 3. Export one frame as PNG (File > Export As), or a horizontal strip (File > Export Sprite Sheet: Horizontal Strip, no borders, padding or trim). RGBA, or Indexed with the transparent colour left at index 0. 8-bit, one image (an animated PNG and a 16-bit PNG are refused).

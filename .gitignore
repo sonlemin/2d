@@ -15,3 +15,5 @@ game/export/
 tools/web_smoke/node_modules/
 tools/web_smoke/test-results/
 tools/web_smoke/playwright-report/
+# Incoming art from the laptop (PNGs and grids before they enter tools/sprites/): never committed
+/art_in/
