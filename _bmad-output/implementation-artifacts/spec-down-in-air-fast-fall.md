@@ -1,5 +1,5 @@
 ---
-title: 'Experiment: Down in the air means down (short pogo bounce + fast fall)'
+title: 'Experiment: Down in the air means down (fast fall; the short pogo bounce removed 2026-11-29)'
 type: 'feature'
 created: '2026-11-28'
 status: 'in-review'
@@ -14,16 +14,16 @@ context:
 
 **Problem:** Every pogo hit throws the player up about 50 px and the fall is floaty, so it takes about 0.8 s to get back to the height of the hit. In a game about descending the player has no way to choose speed (sonlm, 2026-11-28).
 
-**Approach:** Holding Down in the air means "down" (option 1, chosen by sonlm): a pogo hit taken with Down held bounces about half as high, and a fall with Down held uses full gravity and a higher top speed. With Down released everything is exactly as today. It is an experiment on its own branch, judged by a laptop feel check.
+**Approach:** Holding Down in the air means "down" (option 1, chosen by sonlm): a fall with Down held uses full gravity and a higher top speed. With Down released everything is exactly as today. It is an experiment on its own branch, judged by a laptop feel check. *Renegotiated by sonlm at the feel check, 2026-11-29:* the first build also bounced a pogo hit about half as high with Down held; that is removed (too short to steer, and in the way of a Down held by habit), and the top speed is 270 px/s, not 330 (what comes up from below was hard to dodge).
 
 ## Boundaries & Constraints
 
 **Always:**
 - Down not held: every M1 movement and pogo number is unchanged, and the tests that pin them pass untouched.
 - A new `PlayerInput` intent with a firm tilt threshold (0.6, as interact), never `down_held` (0.2): a stick leaning less than about 37° below level must not fast-fall. A full diagonal reads 0.71 on ↓ and counts as Down; the pad rule is tuned when pads arrive, Story 1.37 (sonlm, 2026-11-28, after the review).
-- Two new `Tuning` keys, read through `Game.tuning.f()`: the Down-held bounce and the Down-held top fall speed. The GDD tables change with them, marked as an experiment.
-- The short bounce still adds a link, refills the dash and the cling grace, and plays the same hitstop and effects as any pogo hit.
-- Flash cap (NFR8): with Down held, bouncing between two targets on one row keeps hits at least `Spec.POGO_GAP_MIN` apart in real time, shown by a test; the bounce value has a floor in `test_tuning`. Held by a re-arm delay: after a hit taken with Down held, the next attack cannot start for 20 ticks (1/3 s of real time), so the cap holds by construction (sonlm, 2026-11-28, after the review).
+- One new `Tuning` key, read through `Game.tuning.f()`: the Down-held top fall speed (the Down-held bounce was a second key until 2026-11-29). The GDD table changes with it, marked as an experiment.
+- A pogo hit is the same with Down held or not: the M1 bounce, a link, the dash and the cling grace refilled, the same hitstop and effects (sonlm, 2026-11-29).
+- Flash cap (NFR8): Down brings no second counted hit closer than the game has without it, shown by a test: from a hit to the top of its bounce, which is later than `Spec.POGO_GAP_MIN`, every tick is the same with Down held. (The re-arm delay and the bounce floor went with the short bounce, sonlm 2026-11-29. The game without Down does not hold the cap in one measured case, a late, deep hit at a capped chain: ledger, Story 1.30.)
 - Releasing Down in a fast fall slows to the normal top speed over a few ticks, never in one tick.
 
 **Ask First:**
@@ -39,9 +39,9 @@ context:
 
 | Scenario | Input / State | Expected Output / Behavior | Error Handling |
 |----------|--------------|---------------------------|----------------|
-| Fast fall | falling, Down ≥ 0.6 | gravity ×1.0 (no ×0.6 float), top speed 330 px/s; below 0.6 the M1 fall (×0.6, 210) | N/A |
-| Release mid-fall | at 330 px/s, Down released | speed drops by gravity each tick to 210, then stays | N/A |
-| Short bounce | pogo hit, Down held on that tick | bounce −210 px/s (apex ≈ 24 px), +1 link, dash refilled; not held: −300 (M1) | N/A |
+| Fast fall | falling, Down ≥ 0.6 | gravity ×1.0 (no ×0.6 float), top speed 270 px/s (330 until 2026-11-29); below 0.6 the M1 fall (×0.6, 210) | N/A |
+| Release mid-fall | at 270 px/s, Down released | speed drops by gravity each tick to 210, then stays | N/A |
+| Pogo with Down held | pogo hit, Down held on that tick | the M1 bounce, −300 px/s, +1 link, dash refilled, exactly as without Down (the −210 short bounce was removed 2026-11-29) | N/A |
 | Rising | Down held or pressed during a jump or a bounce | the rise is unchanged; fast fall starts at the apex | N/A |
 | Floor | Down held on the floor, or still held when landing on a station | no movement change; no rest (the existing arm rule) | N/A |
 | Wall | Down + Jump at a wall | no cling, as today (Down drops off a wall) | N/A |
@@ -53,7 +53,7 @@ context:
 
 - `game/scripts/actors/player_input.gd` -- intents; add `fast_fall_held` (sampled, cleared in `_clear()`)
 - `game/scripts/actors/player.gd` -- `_handle_vertical()` (gravity + fall cap), `_on_pogo_hit()` (bounce)
-- `game/scripts/rules/tuning.gd` -- consts + `BASE`; add `fast_fall_max`, `short_pogo_velocity`
+- `game/scripts/rules/tuning.gd` -- consts + `BASE`; add `fast_fall_max` (and `short_pogo_velocity`, removed 2026-11-29)
 - `game/tests/test_tuning.gd` -- pins `BASE` at 40 keys and `M2_KEYS`; home of the bounce floor
 - `game/tests/smoke_player_input.gd` -- the all-intents-off check after `lock()` (line 651)
 - `game/tests/smoke_moves.gd`, `room_harness.gd`, `spec.gd` -- patterns for the new smoke test; `POGO_GAP_MIN` (read only)
@@ -71,6 +71,7 @@ context:
 - [x] GDD, `epics.md` FR1 / FR4, `docs/component-inventory.md`, `project-context.md` -- the new rows and rule, marked "experiment, 2026-11-28, feel check pending" -- change a value → update the GDD
 - [x] `game/scripts/actors/player.gd` + `game/tests/smoke_fast_fall.gd` -- the re-arm delay (20 real ticks after a Down-held hit before a swing can start) and its tests: the late, deep hit at a capped chain that measured 19 frames now gives 20 or more; a normal bounce re-arms as before -- review loop 1
 - [x] code comments, GDD, decision log, `epics.md`, `docs/`, `project-context.md` -- the re-arm rule and the corrected stick wording -- review loop 1
+- [x] `tuning.gd`, `player.gd`, `player_input.gd`, `test_tuning.gd`, `smoke_fast_fall.gd`, GDD, decision log, `epics.md`, UX, `docs/`, `project-context.md` -- the feel check's tune (sonlm, 2026-11-29): `SHORT_POGO_VELOCITY`, the re-arm and the rebound floor removed, `FAST_FALL_MAX` 270; the test compares the rise tick for tick with and without Down and the next swing's start -- feel check 1
 - [x] `tools/export.sh` -- build from the branch for the laptop -- the feel check needs a build (done: `builds/20261128-5e95664`, BUILD OK, from commit 5e95664, the build for the feel check; `builds/20261128-c84c458` was the build before the review of the fix)
 
 **Acceptance Criteria:**
@@ -83,13 +84,15 @@ context:
 - **2026-11-28, after review loop 1.** The first acceptance line ("no existing test edited except the key count and the all-off list") is no longer exact: `smoke_player_input.gd`'s lock case also presses and releases ↓ so its all-off read means something, and it gained the tilt case; `test_tuning.gd` gained two gear floors. No existing assertion was loosened or removed. Status stays `in-review`, not `done`, until sonlm's feel check answers the second acceptance line (suite `== ALL GREEN (39 tests)`, 3262 ok, on 5e95664).
 - **2026-11-28, review of the fix.** *Finding (one fresh reviewer on the loop-1 delta):* the docs said the re-arm costs "about 3 ticks more than the cooldown already allows"; it costs about 2 to 15, by how late in its swing the hit landed, and a press in about its first 13 ticks is dropped. It also held back a slash on the floor, which can never be a counted hit. *Amended:* the numbers in every doc and comment; the delay holds back air swings only; the sweep now asserts its premises and that it binds (smallest gap 20 frames); a coyote jump beside a wall with Down held is pinned. *KEEP:* the 20 real ticks from the hit, local to `player.gd`.
 
+- **2026-11-29, sonlm's feel check (build `20261128-5e95664`), the intent renegotiated.** *Answers:* Down gives the control asked for; the short bounce is too short to steer and gets in the way of a Down held by habit; Down after the hit not cutting the rise is fine; at 330 px/s what comes up from below is hard to dodge (sonlm confirmed the reading); the flare left behind is not a problem; the question about a swallowed press was not understood. *Chosen by sonlm from option lists:* remove the short bounce; fast fall 270 px/s. *Amended:* the frozen block's Approach, key count, pogo, flash-cap and matrix lines, each marked 2026-11-29; `short_pogo_velocity`, `Player.SHORT_BOUNCE_REARM_TICKS` and `rebound_errors()` are gone; `smoke_fast_fall` lost the re-arm and short-bounce cases and the deep-hit sweep, and gained the tick-for-tick rise comparison and the swing-to-swing check. *Found on the way, deferred with an owner:* the deep-hit sweep with the full bounce and Down never pressed gives two counted hits 18 frames apart at a capped chain, so the hole is the base game's (ledger, Story 1.30); Down makes the late press that reaches it easier to get and adds no closer hit. *KEEP:* the firm 0.6 threshold, the brake on release, no cling with Down held, `fall_cap_errors()`, the experiment marks in the docs until the second feel check.
+
 ## Design Notes
 
-- **Values.** −210 px/s is an apex of about 24 px (half of 50); back at the hit's height in 0.47 s of game time instead of 0.76 s (measured: 32 frames, 0.53 s of real time with the hitstop). 330 px/s is the fall speed M1 had before the playtest slowed it to 210 "so a dive reads"; here it is opt-in.
-- **Cost of speed.** The camera trails a faster faller: about 164 px visible below the player at 330 px/s (0.5 s of warning) against 179 px at 210 (0.85 s). Pillar 1: speed is the player's risk to take.
+- **Values.** 270 px/s is halfway between the M1 fall (210) and the fall M1 had before its playtest (330), which the first build used and the feel check found hard to dodge at. A pogo's bounce is M1's with Down held or not; with Down held all the way the player is back at the hit's height 43 ticks (0.72 s) after it, against about 0.8 s without.
+- **Cost of speed.** The camera trails a faster faller: about 171 px visible below the player at 270 px/s (0.63 s of warning) against 179 px at 210 (0.85 s). Pillar 1: speed is the player's risk to take.
 - **Lurker.** A normal fall (210) already outruns a hunt (95 px/s); the fast fall widens that margin. No rule changes; a feel-check question.
-- **Flash cap.** The cooldown alone allows hits 0.29 s apart; the full bounce keeps them apart by lifting the pogo box out of the row (`fx.gd`). The short bounce does not once Blade Bloom has grown the box, so the cap is held by the re-arm delay (20 real ticks after a Down-held hit before the next pogo can start; review loop 1). It runs from the hit and the cooldown from the swing's start, so it adds about 2 ticks after a hit on a swing's first tick and up to about 15 after a hit late in a swing; a press in about the first 13 ticks is not kept (a press waits 0.10 s). A slash on the floor never waits for it. The floor in `test_tuning` only keeps the bounce a real bounce.
-- **Feel-check questions:** (1) Does Down give real control of the descent? (2) Is the short bounce still high enough to steer to the next target? (3) Players who hold ↓ + Attack by habit always get the short bounce: help or trap? (4) Should Down pressed after the hit also cut the rise? (5) Does outrunning a lurker by fast fall feel too safe? (6) A flare thrown in a fast fall is left behind (it caps at 210 px/s): good (it lures upward) or wrong? (7) Does an Attack press right after a short bounce ever feel swallowed by the 20-tick re-arm? The window is widest after a hit that lands late in a swing (Attack already pressed on the way down), at any chain; a high chain (`--chain=15` on the debug build, `?chain=15` on the web debug build) adds the big-box case the delay was made for.
+- **Flash cap.** Down changes nothing from a hit to the top of its bounce (24 ticks, longer than the cap's 20), so it brings no second counted hit closer than the game has without it. The game without Down has one measured hole (a late, deep hit at a capped chain: 18 frames; ledger, Story 1.30), and at 270 px/s the late press that reaches it is easier to get.
+- **Feel-check questions (second check, after the 2026-11-29 tune):** (1) Does Down still give real control of the descent at 270 px/s, or is it now too little to be worth holding? (2) Can what comes up from below be dodged at 270? (3) With Down held by habit, does the full bounce now feel right? The first check answered the rest: Down after the hit not cutting the rise is fine, and the flare left behind is not a problem.
 
 ## Verification
 
@@ -103,57 +106,57 @@ context:
 
 ## Suggested Review Order
 
-**The mechanic**
+**The mechanic (after the 2026-11-29 tune)**
 
 - The fall: Down trades the float for full gravity and a higher cap; a release brakes.
-  [`player.gd:295`](../../game/scripts/actors/player.gd#L295)
+  [`player.gd:290`](../../game/scripts/actors/player.gd#L290)
 
-- The bounce: read on the tick of the hit; the short one arms the re-arm delay.
-  [`player.gd:354`](../../game/scripts/actors/player.gd#L354)
+- The bounce: the same with Down held or not; the short one and its delay are gone.
+  [`player.gd:340`](../../game/scripts/actors/player.gd#L340)
 
 - The intent: its own firm threshold, never the 0.2 wall-drop one.
   [`player_input.gd:15`](../../game/scripts/actors/player_input.gd#L15)
 
-- The two values the feel check tunes.
+- The one value left to tune, 270, with why it is no longer 330.
   [`tuning.gd:26`](../../game/scripts/rules/tuning.gd#L26)
 
-**The flash cap (review loop 1)**
+**The flash cap**
 
-- Why 20 real ticks, and why it is local and not a tuning key.
-  [`player.gd:34`](../../game/scripts/actors/player.gd#L34)
+- From a hit to the top of its bounce, Down changes no tick: compared run against run.
+  [`smoke_fast_fall.gd:306`](../../game/tests/smoke_fast_fall.gd#L306)
 
-- Where a waiting Attack press is held back.
-  [`player.gd:326`](../../game/scripts/actors/player.gd#L326)
+- The next swing starts on the cooldown with Down as without: no delay is left.
+  [`smoke_fast_fall.gd:684`](../../game/tests/smoke_fast_fall.gd#L684)
 
-- The late, deep hit that measured 18 and 19 frames without the delay.
-  [`smoke_fast_fall.gd:792`](../../game/tests/smoke_fast_fall.gd#L792)
+- First contact on one row, at a fresh and at a capped chain.
+  [`smoke_fast_fall.gd:592`](../../game/tests/smoke_fast_fall.gd#L592)
 
-- The delay itself, with a normal-bounce control.
-  [`smoke_fast_fall.gd:657`](../../game/tests/smoke_fast_fall.gd#L657)
+- The hole found on the way, which the game has without Down: 18 frames, owner Story 1.30.
+  [`decision-log.md:343`](../planning-artifacts/gdds/gdd-pixel_art_game-2026-11-10/decision-log.md#L343)
 
 **A fix the mechanic made necessary**
 
 - Down beside a wall no longer starts a cling that ate the waiting Jump.
-  [`player.gd:256`](../../game/scripts/actors/player.gd#L256)
+  [`player.gd:241`](../../game/scripts/actors/player.gd#L241)
 
 - Its test, which fails without the fix.
-  [`smoke_fast_fall.gd:443`](../../game/tests/smoke_fast_fall.gd#L443)
+  [`smoke_fast_fall.gd:471`](../../game/tests/smoke_fast_fall.gd#L471)
 
 **The written rule**
 
-- GDD: the Fast fall row, then the Short bounce bullet ten lines down.
+- GDD: the Fast fall row.
   [`gdd.md:124`](../planning-artifacts/gdds/gdd-pixel_art_game-2026-11-10/gdd.md#L124)
 
-- The decision log: the numbers, the review finding, sonlm's two answers, the feel-check questions.
+- The first build's story: the numbers, the review findings, sonlm's answers.
   [`decision-log.md:327`](../planning-artifacts/gdds/gdd-pixel_art_game-2026-11-10/decision-log.md#L327)
 
-- Three ledger items with owners (Story 1.30, Story 1.37, the merge).
+- Ledger items with owners (Story 1.30, Story 1.37, the merge).
   [`deferred-work.md:351`](deferred-work.md#L351)
 
 **Tests and pins**
 
 - Fall speeds and the release brake, tick by tick, against GDD literals.
-  [`smoke_fast_fall.gd:173`](../../game/tests/smoke_fast_fall.gd#L173)
+  [`smoke_fast_fall.gd:171`](../../game/tests/smoke_fast_fall.gd#L171)
 
-- Gear can't push the bounce under its floor or turn Down into a brake.
-  [`test_tuning.gd:247`](../../game/tests/test_tuning.gd#L247)
+- Gear can't turn Down into a brake.
+  [`test_tuning.gd:240`](../../game/tests/test_tuning.gd#L240)

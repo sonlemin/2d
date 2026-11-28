@@ -120,7 +120,7 @@ The M1 bottom controls bar is removed; the controls reference moves into the Pau
 
 | Action | Keyboard | Gamepad | Notes |
 |---|---|---|---|
-| Move | Arrow keys | Left stick / d-pad | ↓ drops off a wall. ↓ held in the air: fast fall, and a pogo hit taken with ↓ held bounces short (*experiment, 2026-11-28; feel check pending*; GDD Movement) |
+| Move | Arrow keys | Left stick / d-pad | ↓ drops off a wall. ↓ held in the air: fast fall (*experiment, 2026-11-28, tuned 2026-11-29; second feel check pending*; GDD Movement) |
 | Interact | ↓ on the ground, standing still | Same | Rest, talk, read |
 | Jump | Z or ↑ | A | Hold for height; hold at a wall while falling = cling |
 | Attack | X | X | Air attack = pogo, any direction |

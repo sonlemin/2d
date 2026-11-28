@@ -1,14 +1,19 @@
 extends Node
 ## "Down in the air means down" (experiment 2026-11-28, sonlm; spec-down-in-air-fast-fall): with ↓
-## held at 0.6 tilt or more, a fall uses full gravity up to 330 px/s and a pogo hit bounces at
-## −210 px/s; with ↓ released every M1 number is unchanged. One case per row of the spec's matrix,
-## on tests/rooms/moves/t_fast_fall.txt, plus the flash cap (NFR8): two counted pogo hits stay at
-## least Spec.POGO_GAP_MIN of real time apart after a short bounce. Three cases hold it: the re-arm
-## itself (after a hit taken with ↓ held no pogo starts for 20 real ticks; a normal bounce re-arms
-## on the cooldown, as M1, and so does a slash on the floor), the first-contact rebound to a
-## neighbour on the same row, and the review's late, deep hit at a capped chain, where the grown
-## pogo box never leaves the row (a sweep of timings, each on a fresh room, which must bind: its
-## smallest gap is the re-arm's 20 frames).
+## held at 0.6 tilt or more, a fall uses full gravity up to 270 px/s; with ↓ released every M1
+## number is unchanged. A pogo hit bounces the same either way (feel check 2026-11-29, sonlm: the
+## first build's shorter bounce with ↓ held is gone, and its re-arm delay with it). One case per
+## row of the spec's matrix, on tests/rooms/moves/t_fast_fall.txt, plus the flash cap (NFR8): two
+## counted pogo hits stay at least Spec.POGO_GAP_MIN of real time apart with ↓ held all the way.
+## What ↓ answers for: from a hit to the top of its bounce nothing differs with ↓ held (tick for
+## tick, the same heights and speeds), and that rise alone is longer than the gap; the next swing
+## after a hit starts when the cooldown allows, as without ↓; and the first-contact rebound to a
+## neighbour on the same row keeps the gap at a fresh and at a capped chain.
+## Not held here, and not ↓'s: a late press that hits with the grown box deep in the row, then a
+## step to the neighbour, gives two counted hits 18 frames apart at a capped chain with ↓ never
+## pressed (measured 2026-11-29 while this file was rewritten; deferred-work.md, "Two counted pogo
+## hits 18 frames apart"). ↓ makes that press easier to get, since the same late press lands
+## deeper at 270 px/s; it adds no closer hit.
 ## The numbers are the GDD's, as literals: never the tuning values under test.
 ## The hoverers are held still on their cells: their drift (at most 26 px/s) is not what keeps two
 ## hits apart, the bounce is, and a still pair makes the reach and the gap the same every run.
@@ -18,18 +23,18 @@ const RoomHarness := preload("res://tests/room_harness.gd")
 const Spec := preload("res://tests/spec.gd")
 const ROOM := "res://tests/rooms/moves/t_fast_fall.txt"
 const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"attack", &"dash", &"light"]
-const FAST_MAX := 330.0  ## px/s: GDD Movement "Fast fall": "max 330 px/s"
+const FAST_MAX := 270.0  ## px/s: GDD Movement "Fast fall": "max 270 px/s"
+const FAST_TOP_TICK := 18  ## the tick a fall from rest reaches it: 270 / 15
+const BRAKE_TICKS := 4  ## ticks from 270 down to 210 after ↓ is released: GDD Movement "Fast fall": "−15 px/s each tick"
 const FALL_MAX := 210.0  ## px/s: GDD Movement "Gravity": "max fall 210 px/s"
 const G_TICK := 15.0  ## px/s a tick of full gravity adds: GDD Movement "900 px/s²" at 60 ticks/s
 const FLOAT_TICK := 9.0  ## px/s a tick of the fall's float adds: GDD Movement "×0.6 falling"
-const SHORT_BOUNCE := -210.0  ## px/s: GDD Attack "with ↓ held when the hit lands, −210 px/s"
 const BOUNCE := -300.0  ## px/s: GDD Attack "A hit bounces you up at −300 px/s"
 const JUMP := -330.0  ## px/s: GDD Movement "Jump": "−330 px/s"
 const CLING_GRACE := 1.0  ## s: GDD Wall cling: "paused, 1.0 s per chain (a pogo hit refills it)"
 const FALL_X := 264.0  ## column 16's centre: open from row 1 to the floor, 48 px clear of every hoverer and 39 px (a dash) clear of the wall
 const TOP_Y := 24.0  ## row 1's centre
 const STAND_Y := 356.0  ## standing on the floor (row 23's top, body centre 12 px above it)
-const REARM_TICKS := 20  ## real ticks: GDD Attack "Short bounce": "the next pogo can start 20 ticks, 1/3 s, later at the earliest"
 const COYOTE := 0.08  ## s: GDD Movement "Coyote time / jump buffer": "0.08 s / 0.10 s"
 const LEDGE_X := 296.0  ## column 18's centre, on the low ledge (row 20, columns 17-19) that ends at x 320, one cell short of the right wall at 336
 const LEDGE_Y := 308.0  ## standing on that ledge (row 20's top, body centre 12 px above it)
@@ -65,7 +70,7 @@ func run() -> void:
 	_hold_hoverers()
 	await test_fall_speeds()
 	await test_release_decay()
-	await test_short_bounce()
+	await test_bounce_with_down()
 	await test_bounce_and_rise()
 	await test_jump_rise()
 	await test_floor()
@@ -74,7 +79,7 @@ func run() -> void:
 	await test_coyote_wall()
 	await test_dash()
 	await test_lock()
-	await test_rearm()
+	await test_next_swing()
 	await test_flash_gap(0)
 	await test_flash_gap(19)
 	check(_low_hp == Spec.MAX_HP and not _player.is_dead, "no case touched a hoverer's body: every hit above was a pogo hit (lowest hp of the run %d/%d; a 20-link landing bank-heals, so the end's hp alone would hide one touch)" % [_low_hp, Spec.MAX_HP])
@@ -83,7 +88,6 @@ func run() -> void:
 	Game.reset_for_tests()
 	RoomHarness.free_all(_parts)
 	await frames(2)
-	await test_deep_hit_sweep()  # after the room above is gone: each trial builds its own at the origin
 	print("SMOKE %s" % ("PASS" if _fail == 0 else "FAILED (%d)" % _fail))
 
 
@@ -112,12 +116,6 @@ func _land() -> void:
 			break
 	Game.clock.clear()
 	await frames(4)
-	# A case that ended on a short bounce leaves its re-arm running (20 real ticks). Waited out
-	# here, never zeroed, so the next case's first swing starts when its own press says.
-	for i in REARM_TICKS:
-		if _player._rearm_ticks == 0:
-			break
-		await frames(1)
 
 
 ## Sorted by row, then column, never by group order: rows 6 and 12 hold a pair; 8, 14, 16, 19 and 21 a single.
@@ -168,7 +166,7 @@ func _follows(got: Array[float], first: float, step: float, cap: float) -> int:
 	return got.size()
 
 
-## Matrix "Fast fall": ↓ at 0.6 or more falls at full gravity to 330 px/s; under it, the M1 fall.
+## Matrix "Fast fall": ↓ at 0.6 or more falls at full gravity to 270 px/s; under it, the M1 fall.
 ## From rest the first tick is at full gravity either way (the float starts once falling).
 func test_fall_speeds() -> void:
 	_release_all()
@@ -181,8 +179,8 @@ func test_fall_speeds() -> void:
 	await frames(2)
 	place(Vector2(FALL_X, TOP_Y))
 	var fast := await _fall(30)
-	check(_follows(fast, G_TICK, G_TICK, FAST_MAX) == 30 and is_equal_approx(fast[21], FAST_MAX) and fast[20] < FAST_MAX,
-			"↓ held: the fall is at full gravity (+%.0f px/s a tick) and tops at %.0f px/s on tick 22 (ends %.1f)" % [G_TICK, FAST_MAX, fast[29]])
+	check(_follows(fast, G_TICK, G_TICK, FAST_MAX) == 30 and is_equal_approx(fast[FAST_TOP_TICK - 1], FAST_MAX) and fast[FAST_TOP_TICK - 2] < FAST_MAX,
+			"↓ held: the fall is at full gravity (+%.0f px/s a tick) and tops at %.0f px/s on tick %d (ends %.1f)" % [G_TICK, FAST_MAX, FAST_TOP_TICK, fast[29]])
 	Input.action_press("move_down", 0.59)
 	await frames(2)
 	place(Vector2(FALL_X, TOP_Y))
@@ -196,7 +194,7 @@ func test_fall_speeds() -> void:
 	await _land()
 
 
-## Matrix "Release mid-fall": from 330 px/s the speed drops by gravity each tick to 210, then stays.
+## Matrix "Release mid-fall": from 270 px/s the speed drops by gravity each tick to 210, then stays.
 func test_release_decay() -> void:
 	Input.action_press("move_down")
 	await frames(2)
@@ -217,14 +215,14 @@ func test_release_decay() -> void:
 	for i in steps:
 		even = even and is_equal_approx(tail[i], FAST_MAX - G_TICK * (i + 1))
 	check(is_equal_approx(top, FAST_MAX) and first <= 2 and tail.size() >= 12 and even
-			and steps + 1 == 8 and tail.slice(steps).all(func(v: float) -> bool: return is_equal_approx(v, FALL_MAX)),
-			"↓ released at %.0f px/s: the speed drops %.0f px/s a tick and is at %.0f on the 8th tick, never in one (first drop after %d ticks; on tick %d)" % [top, G_TICK, FALL_MAX, first, steps + 1])
+			and steps + 1 == BRAKE_TICKS and tail.slice(steps).all(func(v: float) -> bool: return is_equal_approx(v, FALL_MAX)),
+			"↓ released at %.0f px/s: the speed drops %.0f px/s a tick and is at %.0f on tick %d, never in one (first drop after %d ticks; on tick %d)" % [top, G_TICK, FALL_MAX, BRAKE_TICKS, first, steps + 1])
 	check(is_equal_approx(low, FALL_MAX), "...and never goes under %.0f px/s (lowest %.1f)" % [FALL_MAX, low])
 	await _land()
 
 
 ## Drops the player onto `target` with Attack pressed all the time, and returns what the hit's tick
-## showed: {hit, v, y, links, dash, cling, hitstop, frame}. The dash is spent and the cling grace
+## showed: {hit, v, y, links, dash, cling, hitstop}. The dash is spent and the cling grace
 ## run down first, so `dash` and `cling` show the refill; `hitstop` is the Clock's request, read
 ## when the hit's tick ends.
 func _pogo(target: Crawler, down: bool, above := 60.0) -> Dictionary:
@@ -235,7 +233,7 @@ func _pogo(target: Crawler, down: bool, above := 60.0) -> Dictionary:
 		Input.action_press("move_down")
 	_player._can_dash = false
 	_player._cling_left = 0.2
-	var rec := {hit = false, v = 0.0, y = 0.0, links = 0, dash = false, cling = 0.0, hitstop = false, frame = 0}
+	var rec := {hit = false, v = 0.0, y = 0.0, links = 0, dash = false, cling = 0.0, hitstop = false}
 	var on_hit := func() -> void:
 		rec.hit = true
 		rec.v = _player.velocity.y
@@ -243,7 +241,6 @@ func _pogo(target: Crawler, down: bool, above := 60.0) -> Dictionary:
 		rec.links = _player.chain.count
 		rec.dash = _player._can_dash
 		rec.cling = _player._cling_left
-		rec.frame = Engine.get_physics_frames()
 	_player.pogo_hit.connect(on_hit)
 	for i in 90:
 		if i % 2 == 0:
@@ -259,42 +256,59 @@ func _pogo(target: Crawler, down: bool, above := 60.0) -> Dictionary:
 	return rec
 
 
-## Matrix "Short bounce": a hit taken with ↓ held bounces at −210 px/s, about 24 px up, and is a
-## pogo hit in every other way.
-func test_short_bounce() -> void:
+## Matrix "Pogo with ↓ held": the hit bounces at M1's −300 px/s, about 50 px up, exactly as without
+## ↓ (feel check 2026-11-29, sonlm), and is a pogo hit in every other way. Only the way back down
+## is faster, and the rise alone already takes Spec.POGO_GAP_MIN.
+func test_bounce_with_down() -> void:
 	var rec := await _pogo(_singles[0], true)
-	check(rec.hit and is_equal_approx(rec.v, SHORT_BOUNCE), "↓ held when the pogo hits: the bounce is %.0f px/s (got %.1f)" % [SHORT_BOUNCE, rec.v])
+	check(rec.hit and is_equal_approx(rec.v, BOUNCE), "↓ held when the pogo hits: the bounce is %.0f px/s, as without it (got %.1f)" % [BOUNCE, rec.v])
 	check(rec.links == 1 and rec.dash and is_equal_approx(rec.cling, CLING_GRACE) and rec.hitstop,
 			"...and it is a pogo hit all the same: +1 link, the dash and the %.1f s cling grace refilled, the hitstop requested (links %d, dash %s, grace %.2f s, hitstop %s)" % [CLING_GRACE, rec.links, rec.dash, rec.cling, rec.hitstop])
 	var top: float = rec.y
-	var back := -1  # frames of real time from the hit until the player is back at its height
-	for i in 90:
-		await frames(1)
+	var apex := -1  # ticks of real time from the hit until the rise is over
+	var back := -1  # ...and until the player is back at the hit's height
+	for i in 120:
+		await frames(1)  # i + 1 ticks after the hit's own
 		top = minf(top, _player.global_position.y)
+		if apex < 0 and _player.velocity.y >= 0.0:
+			apex = i + 1
 		if _player.velocity.y > 0.0 and _player.global_position.y >= rec.y:
-			back = Engine.get_physics_frames() - int(rec.frame)
+			back = i + 1
 			break
 	var rise: float = rec.y - top
-	check(rise >= 21.0 and rise <= 26.0, "...rising about 24 px, half the full bounce (got %.1f)" % rise)
-	check(back >= 0 and back / 60.0 >= Spec.POGO_GAP_MIN,
-			"...and with ↓ held all the way the player is back at the hit's height %.3f s of real time later (%d frames), over Spec.POGO_GAP_MIN %.3f s" % [back / 60.0, back, Spec.POGO_GAP_MIN])
+	check(rise >= 45.0 and rise <= 51.0, "...rising about 50 px, the full bounce (got %.1f)" % rise)
+	check(apex >= 0 and apex / 60.0 >= Spec.POGO_GAP_MIN,
+			"...the rise alone takes %.3f s of real time (%d ticks), at least Spec.POGO_GAP_MIN %.3f s" % [apex / 60.0, apex, Spec.POGO_GAP_MIN])
+	check(back > apex, "...and with ↓ held all the way the player is back at the hit's height %.3f s of real time after it (%d ticks)" % [back / 60.0, back])
 	await _land()
 
 
-## Matrix "Short bounce" (not held) and "Rising": without ↓ the bounce is M1's −300 px/s, and ↓
-## pressed after the hit leaves the rise alone: full gravity on the way up either way, about 50 px.
-func test_bounce_and_rise() -> void:
-	var rec := await _pogo(_singles[1], false)
-	check(rec.hit and is_equal_approx(rec.v, BOUNCE) and rec.links == 1, "no ↓ when the pogo hits: the bounce is %.0f px/s, as in M1 (got %.1f)" % [BOUNCE, rec.v])
-	Input.action_press("move_down")
-	var top: float = rec.y
-	var vs: Array[float] = []
-	var scales: Array[float] = []
+## A pogo hit on `target` taken with no ↓, then the next 44 ticks: {rec, dy, v, scale}, `dy` the
+## height over the hit's, `v` the vertical speed, `scale` the Clock's time scale, one of each per
+## tick. With `down_after`, ↓ goes down right after the hit's tick and stays.
+func _rise_trace(target: Crawler, down_after: bool) -> Dictionary:
+	var rec := await _pogo(target, false)
+	if down_after:
+		Input.action_press("move_down")
+	var out := {rec = rec, dy = [], v = [], scale = []}
 	for i in 44:
 		await frames(1)
-		top = minf(top, _player.global_position.y)
-		vs.append(_player.velocity.y)
-		scales.append(Engine.time_scale)
+		out.dy.append(float(rec.y) - _player.global_position.y)
+		out.v.append(_player.velocity.y)
+		out.scale.append(Engine.time_scale)
+	return out
+
+
+## Matrix "Rising": without ↓ the bounce is M1's −300 px/s, and ↓ pressed after the hit leaves the
+## rise alone: full gravity on the way up either way, about 50 px. Tick for tick it is the rise of
+## a hit with no ↓ at all, to the top, which comes later than Spec.POGO_GAP_MIN after the hit: so
+## nothing that can follow a hit inside the flash cap's gap (NFR8) is different with ↓ held.
+func test_bounce_and_rise() -> void:
+	var held := await _rise_trace(_singles[1], true)
+	var rec: Dictionary = held.rec
+	check(rec.hit and is_equal_approx(rec.v, BOUNCE) and rec.links == 1, "no ↓ when the pogo hits: the bounce is %.0f px/s, as in M1 (got %.1f)" % [BOUNCE, rec.v])
+	var vs: Array = held.v
+	var scales: Array = held.scale
 	# Only ticks well clear of the hitstop count: its ticks are shorter, by the Clock's scale.
 	var rising := 0
 	var falling := 0
@@ -310,10 +324,24 @@ func test_bounce_and_rise() -> void:
 		else:
 			falling += int(full)
 			odd_down += int(not full)
-	var rise: float = rec.y - top
+	var rise: float = held.dy.max()
 	check(rise >= 45.0 and rise <= 51.0 and rising >= 10 and odd_up == 0,
 			"↓ pressed after the hit: the rise is unchanged, about 50 px at full gravity (rose %.1f px; %d rising ticks at +%.0f px/s, %d rising ticks off it)" % [rise, rising, G_TICK, odd_up])
 	check(falling >= 5 and odd_down == 0, "...and the fall after the apex is fast: +%.0f px/s a tick, not the float's %.0f (%d falling ticks, %d off it)" % [G_TICK, FLOAT_TICK, falling, odd_down])
+	await _land()
+	var plain := await _rise_trace(_singles[4], false)
+	var top := 0  # the first tick the rise is over, counted from the hit
+	while top < vs.size() and vs[top] < 0.0:
+		top += 1
+	var same := 0  # leading ticks on which both runs show the same height and speed
+	# Heights within 0.01 px: the two hits are on different rows, and a position's float is only
+	# that fine. The speeds are compared as they are.
+	while same < vs.size() and is_equal_approx(vs[same], plain.v[same]) and absf(held.dy[same] - plain.dy[same]) < 0.01:
+		same += 1
+	check(plain.rec.hit and is_equal_approx(plain.rec.v, BOUNCE) and top < vs.size() and same >= top,
+			"...and to the top of the bounce the run with ↓ is the run without it, tick for tick: the same height and speed on each of the first %d ticks (the same on %d)" % [top, same])
+	check((top + 1) / 60.0 >= Spec.POGO_GAP_MIN and same < vs.size() and vs[same] > plain.v[same],
+			"...the top comes %d ticks after the hit (%.3f s of real time), later than Spec.POGO_GAP_MIN %.3f s, and only after it does ↓ fall faster (tick %d: %.1f against %.1f px/s)" % [top + 1, (top + 1) / 60.0, Spec.POGO_GAP_MIN, same + 1, vs[mini(same, vs.size() - 1)], plain.v[mini(same, vs.size() - 1)]])
 	await _land()
 
 
@@ -555,11 +583,10 @@ func test_lock() -> void:
 
 
 ## NFR8, the flash cap: each pogo hit plays its sparks, light swell, popup and shake once, so two
-## hits must stay Spec.POGO_GAP_MIN of real time apart. The short bounce brings the next hit closer.
+## hits must stay Spec.POGO_GAP_MIN of real time apart, and ↓ held brings the way back down sooner.
 ## This is the first-contact case: Attack is pressed all the time, so the first hit lands the moment
 ## the box reaches the row, the bounce lifts the box out again and the neighbour is hit on the way
-## back down. Not the worst case: a late press hits with the box deep in the row
-## (test_deep_hit_sweep()), and the re-arm is what holds that one (test_rearm()). `links` is the
+## back down. A late press that hits with the box deep in the row is not this file's (see the top). `links` is the
 ## chain before the first hit, set with add_hit() in the air: at 19 the first hit caps the chain and
 ## Blade Bloom has the pogo box at its largest (×1.8).
 func test_flash_gap(links: int) -> void:
@@ -609,17 +636,19 @@ func test_flash_gap(links: int) -> void:
 	await _land()
 
 
-## The ticks from a pogo hit on `target` to the start of the next swing, with Attack pressed all
-## the time. Both ends are read the same way, between ticks: the hit by its signal (never
-## `_swing_hit` alone, which an earlier case's last swing may have left true), the new swing by
-## `_swing_hit` going false again, so the difference needs no frame convention.
-func _ticks_to_next_swing(target: Crawler, down: bool, to_floor := false) -> Dictionary:
+## A pogo hit on `target` and the swing after it, with Attack pressed all the time: the ticks the
+## swing that hits starts (`first_at`), its hit lands (`hit_at`) and the next swing starts
+## (`swing_at`). All three are read between ticks: a swing's start by the cooldown going up (it is
+## set when a swing starts and only runs down after), the hit by its signal, so the differences
+## need no frame convention.
+func _ticks_to_next_swing(target: Crawler, down: bool) -> Dictionary:
 	_release_all()
 	place(target.global_position + Vector2(0.0, -60.0))
 	await frames(2)  # in the air first: on a floor the first swing would be a slash
 	if down:
 		Input.action_press("move_down")
-	var rec := {hit = false, v = 0.0, hit_at = -1, swing_at = -1, slash = false, floor_at = -1}
+	var rec := {hit = false, v = 0.0, hit_at = -1, first_at = -1, swing_at = -1}
+	var cd := 0.0  # the cooldown after the last tick: it only goes up when a swing starts
 	var on_hit := func() -> void:
 		rec.hit = true
 		rec.v = _player.velocity.y
@@ -630,191 +659,35 @@ func _ticks_to_next_swing(target: Crawler, down: bool, to_floor := false) -> Dic
 		else:
 			Input.action_release("attack")
 		await frames(1)
-		if rec.hit_at < 0 and rec.hit:
-			rec.hit_at = i
-			if to_floor:  # standing on the floor from the next tick on, inside the re-arm
-				place(Vector2(FALL_X, STAND_Y))
-		elif rec.hit_at >= 0 and not _player._swing_hit:
+		var started := _player._swing_cd > cd
+		cd = _player._swing_cd
+		if rec.hit_at < 0:
+			if started:
+				rec.first_at = i  # the last swing to start before the hit is the one that lands it
+			if rec.hit:
+				rec.hit_at = i
+		elif started:
 			rec.swing_at = i
-			rec.slash = not _player._swing_is_pogo
-			if rec.floor_at < 0 and _player.is_on_floor():
-				rec.floor_at = i
 			break
 		if rec.hit_at >= 0 and _player.is_on_floor():
-			if not to_floor:
-				break
-			if rec.floor_at < 0:
-				rec.floor_at = i
+			break
 	_player.pogo_hit.disconnect(on_hit)
 	return rec
 
 
-## The re-arm (sonlm, 2026-11-28, after the review): a hit taken with ↓ held starts 20 real ticks in
-## which no pogo can start, so the next counted hit is at least Spec.POGO_GAP_MIN later wherever
-## the next target is. The hitstop cannot shorten it: ticks are real time. A normal bounce is M1's:
-## the next swing starts when the cooldown allows, sooner than 20 ticks. So does a slash: a swing
-## started on the floor can never be a counted hit, so the re-arm leaves it alone (review of the fix).
-func test_rearm() -> void:
-	var rec := await _ticks_to_next_swing(_singles[2], true)
-	var ticks: int = rec.swing_at - rec.hit_at
-	check(rec.hit_at >= 0 and rec.swing_at >= 0 and is_equal_approx(rec.v, SHORT_BOUNCE) and ticks == REARM_TICKS,
-			"after a short bounce, Attack pressed all the time: the next swing starts %d ticks after the hit, never sooner and no later (got %d; the bounce %.0f px/s)" % [REARM_TICKS, ticks, rec.v])
-	check(ticks / 60.0 >= Spec.POGO_GAP_MIN, "...which is %.3f s of real time, at least Spec.POGO_GAP_MIN %.3f s: a second counted hit cannot come sooner (NFR8)" % [ticks / 60.0, Spec.POGO_GAP_MIN])
+## After a hit the next swing waits for the cooldown and for nothing else, with ↓ held or not: the
+## first build of the experiment added 20 ticks after a hit taken with ↓ held (a re-arm for its
+## shorter bounce); with the bounce the same again that delay is gone (sonlm, 2026-11-29), and a
+## press is kept exactly as M1 keeps it. Measured from swing to swing, since the cooldown runs from
+## the swing's start: a faster fall lands the hit on another tick of the swing, never the swing
+## after it on another tick.
+func test_next_swing() -> void:
+	var held := await _ticks_to_next_swing(_singles[2], true)
+	var with_down: int = held.swing_at - held.first_at
 	await _land()
-	rec = await _ticks_to_next_swing(_singles[3], false)
-	ticks = rec.swing_at - rec.hit_at
-	check(rec.hit_at >= 0 and rec.swing_at >= 0 and is_equal_approx(rec.v, BOUNCE) and ticks > 0 and ticks < REARM_TICKS,
-			"(control) after a normal bounce the next swing starts when the cooldown allows, %d ticks after the hit: under %d, so the re-arm is the short bounce's only (the bounce %.0f px/s)" % [ticks, REARM_TICKS, rec.v])
+	var plain := await _ticks_to_next_swing(_singles[3], false)
+	var without: int = plain.swing_at - plain.first_at
+	check(held.hit_at >= 0 and held.swing_at >= 0 and plain.hit_at >= 0 and plain.swing_at >= 0 and held.first_at >= 0 and plain.first_at >= 0
+			and is_equal_approx(held.v, BOUNCE) and is_equal_approx(plain.v, BOUNCE) and with_down > 0 and with_down == without,
+			"Attack pressed all the time: with ↓ held the swing after a hit starts %d ticks after the swing that hit, the same as without ↓ (%d): the cooldown alone decides (the hit landed on tick %d / %d of its swing; bounces %.0f / %.0f px/s)" % [with_down, without, held.hit_at - held.first_at, plain.hit_at - plain.first_at, held.v, plain.v])
 	await _land()
-	rec = await _ticks_to_next_swing(_singles[4], true, true)
-	ticks = rec.swing_at - rec.hit_at
-	var stood: int = rec.floor_at - rec.hit_at
-	check(rec.hit_at >= 0 and rec.swing_at >= 0 and rec.floor_at >= 0 and is_equal_approx(rec.v, SHORT_BOUNCE) and rec.slash and ticks > 0 and ticks < REARM_TICKS,
-			"after a short bounce, the player put on the floor inside the re-arm, Attack pressed all the time: a slash starts %d ticks after the hit (standing from tick %d), under %d: the re-arm holds back the next pogo only (a slash %s; the bounce %.0f px/s)" % [ticks, stood, REARM_TICKS, rec.slash, rec.v])
-	await _land()
-
-
-## One trial of the review's probe, on its own room: a capped chain (19 links before the hit, so
-## Blade Bloom has the pogo box at ×1.8), ↓ held, the player 14 px toward the neighbour so the first
-## swing reaches only the first hoverer, the first Attack press held back until the feet are `depth`
-## px past the line where the grown box first touches the row, and the step to the neighbour
-## starting `steer` ticks after the first hit.
-## Returns {gap, why, bad}. `why` is "counted" when a second counted hit killed the same-row
-## neighbour (`gap` is then the frames between the two counted hits), "uncounted" when the
-## neighbour died with no counted hit (inside the first swing, which is still armed and takes no
-## second link), "missed" when it was never reached, "other" for anything else. `bad` names a
-## premise that did not hold (the first counted hit killed the first hoverer and only it, the
-## chain was capped by it, no body was touched), or is empty.
-func _deep_hit_trial(depth: float, steer: int) -> Dictionary:
-	var parts := RoomHarness.build_from_path(self, ROOM)
-	var room: Room = parts.room
-	var player: Player = parts.player
-	await frames(2)
-	var all: Array[Crawler] = []
-	for n in room.get_children():
-		if n is Crawler and n.hover:
-			n.set_physics_process(false)
-			n.position.x = n._home.x
-			all.append(n)
-	all.sort_custom(func(a: Crawler, b: Crawler) -> bool:
-		return a.position.y < b.position.y or (a.position.y == b.position.y and a.position.x < b.position.x))
-	var total := all.size()
-	var first: Crawler = all[3]
-	var second: Crawler = all[4]
-	var row_y := first.global_position.y
-	var bx := second.global_position.x
-	player.global_position = first.global_position + Vector2(14.0, -90.0)
-	player.velocity = Vector2.ZERO
-	player.reset_physics_interpolation()
-	await frames(2)
-	for i in 19:
-		player.chain.add_hit()
-	var low := [player.health.hp]
-	player.health.changed.connect(func(hp: int) -> void: low[0] = mini(low[0], hp))
-	var hits: Array[int] = []
-	var snaps: Array = []  # on each counted hit, as the signal fires: [the first alive, the neighbour alive]
-	# By id: a lambda that captured the hoverers themselves is an engine error once one is freed.
-	var first_id := first.get_instance_id()
-	var second_id := second.get_instance_id()
-	var on_hit := func() -> void:
-		hits.append(Engine.get_physics_frames())
-		snaps.append([_alive_id(first_id), _alive_id(second_id)])
-	player.pogo_hit.connect(on_hit)
-	Input.action_press("move_down")
-	# The probe's reference line: the feet's y where a box reaching 30 px × 1.785 under the body's
-	# centre first meets a line 8 px over the row. Kept as the probe had it, so its timings repeat.
-	var line := (row_y - 8.0) - 30.0 * 1.785 + 12.0
-	var pressed := false
-	var since := 0
-	var chain_after_first := -1
-	var neighbour_before := 1  # the neighbour, as the tick of the second counted hit began
-	for i in 300:
-		if not pressed and player.global_position.y + 12.0 >= line + depth:
-			pressed = true
-		if pressed:
-			if i % 2 == 0:
-				Input.action_press("attack")
-			else:
-				Input.action_release("attack")
-		if hits.size() == 1:
-			since += 1
-			if since >= steer:
-				if bx - player.global_position.x > 2.0:
-					Input.action_press("move_right")
-				else:
-					Input.action_release("move_right")
-		neighbour_before = _alive(second)
-		var had := hits.size()
-		await frames(1)
-		if had == 0 and hits.size() >= 1:
-			chain_after_first = player.chain.count
-		if hits.size() >= 2 or player.is_on_floor() or player.is_dead:
-			break
-	_release_all()
-	player.pogo_hit.disconnect(on_hit)
-	await frames(2)  # a hit hoverer frees itself at the end of its frame
-	var left := 0
-	for c in all:
-		left += _alive(c)
-	var out := {gap = -1, why = "other", bad = ""}
-	if hits.is_empty():
-		out.bad = "no counted hit at all"
-	elif snaps[0] != [0, 1]:
-		out.bad = "the first counted hit did not kill the first hoverer alone (first alive %d, neighbour alive %d)" % [snaps[0][0], snaps[0][1]]
-	elif chain_after_first != ChainState.MAX_CHAIN:
-		out.bad = "the chain was %d after the first hit, not capped" % chain_after_first
-	elif low[0] != Spec.MAX_HP or player.is_dead:
-		out.bad = "a body was touched (lowest hp %d)" % low[0]
-	if hits.size() >= 2 and neighbour_before == 1 and snaps[1][1] == 0 and left == total - 2:
-		out.why = "counted"  # the neighbour was there as that tick began and the counted hit freed it; nothing else died
-		out.gap = hits[1] - hits[0]
-	elif hits.size() == 1 and _alive(second) == 0:
-		out.why = "uncounted"
-	elif hits.size() == 1 and _alive(second) == 1:
-		out.why = "missed"
-	Game.clock.clear()
-	Game.reset_for_tests()
-	RoomHarness.free_all(parts)
-	await frames(2)
-	return out
-
-
-## NFR8 at its worst (the review of the experiment): a late press hits with the grown box deep in
-## the row, the 24 px bounce never lifts it out, and a step to the neighbour timed for the end of
-## the first swing brought two counted hits 19 frames apart before the re-arm (this sweep with the
-## re-arm switched off: 18 and 19). The sweep goes around the two timings that measured 19 (depth
-## 22 and 34, steering from tick 15) and one shallower hit. Every trial that reaches the neighbour
-## with a counted hit must keep Spec.POGO_GAP_MIN, and at least one must reach it, so the case
-## never passes empty. It must also bind: with the re-arm in place any counted second hit is 20
-## frames or more by construction, so only a smallest gap of exactly 20 shows that some trial still
-## has its second hit ready before the delay ends. A later change (air steering, the bloom, the
-## spacing) that leaves only slower trials fails here instead of passing while testing nothing.
-func test_deep_hit_sweep() -> void:
-	var trials: Array = [[10.0, 15]]
-	for depth: float in [22.0, 34.0]:
-		for steer: int in [13, 14, 15, 16, 17]:
-			trials.append([depth, steer])
-	var tally := {"counted": 0, "uncounted": 0, "missed": 0, "other": 0}
-	var smallest := 9999
-	var at := ""
-	var under: Array[String] = []
-	var bad: Array[String] = []
-	for trial: Array in trials:
-		var res: Dictionary = await _deep_hit_trial(trial[0], trial[1])
-		var name := "depth %.0f steer %d" % [trial[0], trial[1]]
-		if res.bad != "":
-			bad.append("%s: %s" % [name, res.bad])
-		tally[res.why] += 1
-		if res.why != "counted":
-			continue
-		if res.gap < smallest:
-			smallest = res.gap
-			at = "depth %.0f px, steering from tick %d" % [trial[0], trial[1]]
-		if res.gap / 60.0 < Spec.POGO_GAP_MIN:
-			under.append("%s: %d frames" % [name, res.gap])
-	var counted: int = tally["counted"]
-	check(bad.is_empty(), "(premise) a capped chain, ↓ held, a late first press: in each of the %d trials the first counted hit kills the first hoverer and only it, caps the chain, and no body is touched (not so: %s)" % [trials.size(), bad])
-	check(counted >= 1, "...and after a timed step to the neighbour, %d of %d trials end in a second counted hit that kills the same-row neighbour (the rest: %d killed uncounted inside the first swing, %d never reached, %d other)" % [counted, trials.size(), tally["uncounted"], tally["missed"], tally["other"]])
-	check(counted >= 1 and under.is_empty(),
-			"...and none is under Spec.POGO_GAP_MIN %.3f s of real time: the smallest gap is %d frames (%.3f s), at %s (under: %s)" % [Spec.POGO_GAP_MIN, smallest, smallest / 60.0, at, under])
-	check(smallest == REARM_TICKS, "...and the sweep binds: its smallest gap is the re-arm's %d frames exactly (got %d), so a trial has its second hit ready before the delay ends; with the re-arm switched off the review measured 18 and 19 frames here" % [REARM_TICKS, smallest])

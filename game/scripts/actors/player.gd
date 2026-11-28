@@ -19,19 +19,6 @@ signal pogo_hit
 # These stay local because no system bends them (Story 1.3 D1).
 const LIGHT_KICK := 18.0  ## px the visible light flares on a pogo hit; presentation: sensing reads LightSource.radius() (the chain's), never this (M1 player.light_kick).
 const HITSTOP_SCALE := 0.05  ## time scale during a pogo hitstop: it only makes the freeze a freeze; its length is Tuning hitstop (Story 1.3 D3).
-## Real ticks (1/3 s) after a pogo hit taken with Down held before the next pogo can start: NFR8's
-## 3 flashes a second, the number tests/spec.gd holds as POGO_GAP_MIN, since every counted hit plays
-## its sparks, light swell, popup and shake once. The full bounce lifts the pogo box out of the
-## target's row; the short one (apex ≈ 24 px) does not once Blade Bloom has grown the box (43 px of
-## reach at a capped chain), so a late hit and a step to a neighbour measured 18 and 19 frames
-## between two counted hits in the review (experiment 2026-11-28; sonlm chose this delay). Ticks,
-## not game time: they stay at 60 per real second through the hitstop, so neither the hitstop nor
-## the cooldown can stretch or shrink it. It runs from the hit and the cooldown from the swing's
-## start, so it adds about 2 ticks after a hit on a swing's first tick and up to about 15 after a
-## hit late in a swing; a press in about the first 13 of the 20 ticks runs out of its buffer.
-## Air swings only: one started on the floor is a slash and can never be a counted hit.
-## Local, never a Tuning key: an accessibility floor no gear may bend.
-const SHORT_BOUNCE_REARM_TICKS := 20
 const FlareScene := preload("res://scenes/actors/flare.tscn")
 
 var chain := ChainState.new()
@@ -54,7 +41,6 @@ var _swing_left := 0.0
 var _swing_cd := 0.0
 var _swing_is_pogo := false
 var _swing_hit := false                 ## a swing connects at most once for the chain
-var _rearm_ticks := 0                   ## real ticks until a pogo may start after a short bounce (SHORT_BOUNCE_REARM_TICKS); 0 after any other hit
 var _clinging := false
 var _cling_side := 0
 var _cling_left := 0.0
@@ -131,7 +117,6 @@ func _recover_squash() -> void:
 func _tick_timers(delta: float) -> void:
 	_coyote = maxf(_coyote - delta, 0.0)
 	_swing_cd = maxf(_swing_cd - delta, 0.0)
-	_rearm_ticks = maxi(_rearm_ticks - 1, 0)  # one per tick, hitstop or not: real time (PlayerInput's rule, Story 1.8 D3)
 	health.tick(delta)  # game time: a hitstop pauses it, as M1's _invuln did
 	# Story 1.16 D4: alpha, not visible, so the reduce-flashing variant (steady transparency) is the
 	# same path; the rate and both variants live in Fx's gate (NFR8, UX-DR126).
@@ -298,12 +283,15 @@ func _handle_vertical(delta: float) -> void:
 	var t := Game.tuning
 	# Down in the air means down (experiment 2026-11-28, sonlm): a held Down trades the fall's float
 	# for full gravity and a higher cap, the player's own choice of speed over warning (Pillar 1).
-	# Rising is at full gravity either way, so Down changes nothing on the way up.
+	# Rising is at full gravity either way, so Down changes nothing on the way up: from a pogo hit
+	# to the top of its bounce (24 ticks, longer than NFR8's gap between two counted hits) every
+	# tick is the same with Down held, and Down brings no second hit closer than the game has
+	# without it.
 	var fast := input.fast_fall_held
 	var g := t.f(&"gravity") * (t.f(&"fall_gravity_scale") if velocity.y > 0.0 and not fast else 1.0)
 	var cap := t.f(&"fast_fall_max") if fast else t.f(&"max_fall")
 	if velocity.y > cap:
-		# Down released mid-fall: brake at gravity's rate, never in one tick (a 120 px/s cut reads
+		# Down released mid-fall: brake at gravity's rate, never in one tick (a 60 px/s cut reads
 		# as hitting something).
 		velocity.y = maxf(velocity.y - t.f(&"gravity") * delta, cap)
 	else:
@@ -321,9 +309,7 @@ func _handle_vertical(delta: float) -> void:
 func _handle_attack() -> void:
 	# A press waits ATTACK_BUFFER of real time for the cooldown (Story 1.8 D9). The cooldown runs on
 	# game time, so a press in a pogo's hitstop still runs out first, as in M1 (sonlm, 2026-11-18).
-	# After a short bounce the next pogo also waits out the re-arm (NFR8), exactly as a press waits
-	# here. Not a slash: on the floor a swing counts no hit, so the cap needs nothing from it.
-	if not input.attack_pressed or _swing_cd > 0.0 or (_rearm_ticks > 0 and not is_on_floor()):
+	if not input.attack_pressed or _swing_cd > 0.0:
 		return
 	input.consume(&"attack_pressed")
 	_swing_is_pogo = not is_on_floor()  # in the air, Attack always pogoes (one key, still timed)
@@ -352,12 +338,9 @@ func _process_swing() -> void:
 
 
 func _on_pogo_hit() -> void:
-	# With Down held the hit bounces about half as high: the diver asked to keep going down, not
-	# for hang time (experiment 2026-11-28, sonlm). Read on the tick of the hit, never later.
-	var short := input.fast_fall_held
-	velocity.y = Game.tuning.f(&"short_pogo_velocity") if short else Game.tuning.f(&"pogo_velocity")
-	if short:
-		_rearm_ticks = SHORT_BOUNCE_REARM_TICKS
+	# The same bounce with Down held or not (feel check 2026-11-29, sonlm: a shorter bounce with
+	# Down held was too short to steer and got in the way of a Down held by habit).
+	velocity.y = Game.tuning.f(&"pogo_velocity")
 	_jumping = false
 	_dash_left = 0.0
 	_can_dash = true  # pogo refreshes the air dash: keeps the chain steerable

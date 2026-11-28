@@ -114,7 +114,7 @@ pixel_art_game/
 │   │   ├── smoke_rooms.gd        # Every room file: validation, cross-file checks, sweeps, lurker guarantees
 │   │   ├── smoke_bot.gd          # The descent bot in every spine room: chain ≥ 5, no live chain at an exit
 │   │   ├── smoke_moves.gd        # The M1 move checks on m1_shaft: pogo, landing, jump, cling, Snuff release
-│   │   ├── smoke_fast_fall.gd    # ↓ in the air on tests/rooms/moves/t_fast_fall.txt: fast fall, release, short bounce, the flash gap (experiment 2026-11-28; feel check pending)
+│   │   ├── smoke_fast_fall.gd    # ↓ in the air on tests/rooms/moves/t_fast_fall.txt: fast fall, release, the same pogo bounce, the flash gap (experiment 2026-11-28, tuned 2026-11-29)
 │   │   ├── smoke_world.gd        # World: tree, framing, state wiring, respawn without a reload, play rect, R16 loop
 │   │   ├── smoke_room_swap.gd    # Room swaps on tests/rooms/swap/ (t_swap_a, t_swap_b): backstop, arrival, killed cells
 │   │   ├── smoke_embers.gd       # The Ember Cache on world.tscn: drop, rebuild, recovery, drop spots, tiers, saves, a harmless hunt

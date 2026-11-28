@@ -3,7 +3,7 @@ title: "The Unbroken Chain — Game Design Document"
 game_type: metroidvania (descent; action-platformer feel conventions)
 platforms: [PC Windows, PC Linux, web/itch.io for playtests]
 created: 2026-11-10
-updated: 2026-11-28
+updated: 2026-11-29
 status: final
 inputs:
   - _bmad-output/planning-artifacts/briefs/brief-pixel_art_game-2026-11-08/
@@ -121,7 +121,7 @@ The HUD sits in two side gutters of about 60 px each, so the visible play area i
 | Run speed | 110 px/s; ground accel 900 px/s², air accel 1500 px/s² |
 | Jump | −330 px/s, apex ≈ 60 px (3.75 tiles); release early = velocity ×0.45 |
 | Gravity | 900 px/s² rising; ×0.6 falling; max fall 210 px/s |
-| Fast fall (↓ held in the air) | full gravity while falling (no ×0.6 float); max 330 px/s. ↓ must be pushed to 0.6 or more: on a stick that is a lean past about 37° below level, so a stick drifting a little down while it steers does not fast-fall; a full diagonal reads 0.71 and counts as Down (sonlm, 2026-11-28; the pad rule is tuned in Story 1.37). Releasing ↓ eases back to 210 px/s at gravity's rate (8 ticks), never in one tick. Rising is unchanged. Speed is the player's choice: at 330 px/s there is about 0.5 s of warning below instead of 0.85 s. *Experiment, 2026-11-28; feel check pending* |
+| Fast fall (↓ held in the air) | full gravity while falling (no ×0.6 float); max 270 px/s, reached 18 ticks into a fall. ↓ must be pushed to 0.6 or more: on a stick that is a lean past about 37° below level, so a stick drifting a little down while it steers does not fast-fall; a full diagonal reads 0.71 and counts as Down (sonlm, 2026-11-28; the pad rule is tuned in Story 1.37). Releasing ↓ eases back to 210 px/s at gravity's rate (−15 px/s each tick, 4 ticks), never in one tick. Rising is unchanged, and so is a pogo: a hit bounces the same with ↓ held. Speed is the player's choice: at 270 px/s there is about 0.63 s of warning below instead of 0.85 s. Was 330 px/s (0.5 s of warning): at the feel check what comes up from below was hard to dodge (sonlm, 2026-11-29). *Experiment, 2026-11-28, tuned 2026-11-29; second feel check pending* |
 | Coyote time / jump buffer | 0.08 s / 0.10 s |
 | Air dash | 260 px/s for 0.15 s (9 ticks, ≈ 39 px; the last tick already falls), horizontal, ignores gravity. Once per airtime; refreshed by landing or a pogo hit. *CP1 gate, 2026-11-21:* the felt dash is kept (was written as 0.12 s / ≈ 31 px; M1 always ran 9 ticks) |
 | Camera | leads 70 px downward while falling |
@@ -131,7 +131,6 @@ The HUD sits in two side gutters of about 60 px each, so the visible play area i
 - **Slash** (Attack on the ground): active 0.12 s, cooldown 0.22 s.
 - **Pogo** (Attack in the air, any direction held): a downward strike, armed 0.22 s, hitbox 26×24 px below the feet.
   - A hit bounces you up at −300 px/s (apex ≈ 50 px) and adds **1 link**.
-  - **Short bounce** (*Experiment, 2026-11-28; feel check pending*): with ↓ held when the hit lands, the bounce is −210 px/s (apex ≈ 24 px), for a diver who wants to keep going down. It is a pogo hit in every other way: +1 link, the dash refilled, the same hitstop. ↓ pressed after the hit does not cut the rise. Any direction held still pogoes; only ↓ changes the bounce. **Re-arm:** after a short bounce the next pogo can start 20 ticks, 1/3 s, later at the earliest, so two hits are never closer than the flash cap (3 flashes a second). The cooldown runs from the swing's start and the re-arm from the hit, so the extra wait is about 2 ticks after a hit on a swing's first tick and up to about 15 after a hit late in a swing; an Attack press in about the first 13 ticks after such a hit is not kept (a press waits 0.10 s), and one from about tick 14 starts the pogo at tick 20. A slash on the floor never waits for it: only a pogo can be a counted hit. The delay counts real ticks, so the hitstop cannot shorten it. Why: at a high chain Blade Bloom's pogo box stays in the row through a 24 px bounce, and the review measured two counted hits 18 and 19 frames apart without it (the full bounce gave 25 or more in the same probe's late-press trials, not a floor). The bounce also has a floor (2 × bounce / gravity ≥ 1/3 s): it keeps the bounce a real bounce, back at the hit's height no sooner than the cap's gap; the cap itself is held by the re-arm.
   - Each hit freezes the game for a 75 ms hitstop.
   - A pogo landing on the same frame you touch the ground adds nothing.
 - **Boxes (M1):**
@@ -175,7 +174,7 @@ The room-exit row is a runtime backstop: level design places exits behind a land
 - **Cost:** half the chain, rounded up. Example: 8 → 4, 5 → 2.
   - Held embers move to carried in proportion to the links spent (whole embers, rounded down; the rest stays held).
   - The remaining chain keeps going. A toss never ends a chain (2 → 1), so it never bank-heals; the chain that is left banks as usual when it ends.
-- **Throw:** an arc in the facing direction, 180 px/s forward and −160 px/s up (`Tuning` `flare_throw_x` / `flare_throw_y`), under normal gravity: the full 900 px/s² (never the player's ×0.6 fall float), capped at the terminal fall of 210 px/s, so a flare thrown across the 22-column shaft lands 0–275 px below the throw (further in a wider room: the drop grows with the flight), and one thrown in a dive never falls away from the diver: it reaches the diver's speed 25 ticks on and stays about 73 px above (the throw does not add the thrower's own speed; Story 1.23, sonlm 2026-11-26, measured at its code review). That holds for a normal fall: a flare still caps at 210 px/s, so a diver fast-falling at 330 px/s (↓ held) leaves it behind at 120 px/s (*Experiment, 2026-11-28; feel check pending*). It sticks to the first surface it hits: a wall, a floor, a ceiling or a ledge's side. It passes through creatures and spikes, and deals no damage.
+- **Throw:** an arc in the facing direction, 180 px/s forward and −160 px/s up (`Tuning` `flare_throw_x` / `flare_throw_y`), under normal gravity: the full 900 px/s² (never the player's ×0.6 fall float), capped at the terminal fall of 210 px/s, so a flare thrown across the 22-column shaft lands 0–275 px below the throw (further in a wider room: the drop grows with the flight), and one thrown in a dive never falls away from the diver: it reaches the diver's speed 25 ticks on and stays about 73 px above (the throw does not add the thrower's own speed; Story 1.23, sonlm 2026-11-26, measured at its code review). That holds for a normal fall: a flare still caps at 210 px/s, so a diver fast-falling at 270 px/s (↓ held) leaves it behind at 60 px/s (*Experiment, 2026-11-28, tuned 2026-11-29; second feel check pending*). It sticks to the first surface it hits: a wall, a floor, a ceiling or a ledge's side. It passes through creatures and spikes, and deals no damage.
   - **From a wall cling:** a toss works, thrown away from the wall, and the cling goes on: the flare burns at the chain's own radius (the cling only shields your light), your light stays at 40 px, and the cling's grace is neither refilled nor reset (Story 1.23, sonlm 2026-11-26).
 - **The flare:** burns for **4.0 s** (`Tuning` `flare_burn`), counted from the throw, with a radius equal to your light radius *before* the toss (the chain's own light: 8 links → 102 px).
   - Predators that can sense the flare treat it as the player: lurkers telegraph and hunt it. A toss at 2 or 3 links burns under the 80 px a lurker needs, so it lures no lurker.
@@ -215,11 +214,11 @@ The room-exit row is a runtime backstop: level design places exits behind a land
 
 ### Controls and Input
 
-Keyboard and gamepad, both from M2. Every action is a single button (no chords). ↓ held in the air (*Experiment, 2026-11-28; feel check pending*) is a held direction that changes how a move comes out, as holding Jump gives the full jump height: it is not a second button for an action, and nothing needs two buttons pressed together to exist. Default gamepad: left stick/d-pad = move, A = jump, X = attack, RB = dash, B = light (tap: Flare Toss, hold: Snuff), Start = pause.
+Keyboard and gamepad, both from M2. Every action is a single button (no chords). ↓ held in the air (*Experiment, 2026-11-28, tuned 2026-11-29; second feel check pending*) is a held direction that changes how a move comes out, as holding Jump gives the full jump height: it is not a second button for an action, and nothing needs two buttons pressed together to exist. Default gamepad: left stick/d-pad = move, A = jump, X = attack, RB = dash, B = light (tap: Flare Toss, hold: Snuff), Start = pause.
 
 | Action | Default key | Tap | Hold |
 |---|---|---|---|
-| Move | Arrow keys | Run. ↓ drops off a wall. **↓ on the ground: interact** (rest at a station, talk, read) | **↓ in the air: fast fall**, and a pogo hit taken with ↓ held bounces short (*Experiment, 2026-11-28; feel check pending*) |
+| Move | Arrow keys | Run. ↓ drops off a wall. **↓ on the ground: interact** (rest at a station, talk, read) | **↓ in the air: fast fall** (*Experiment, 2026-11-28, tuned 2026-11-29; second feel check pending*) |
 | Jump | Z or ↑ | Jump (hold for full height) | At a wall while falling: **cling**; release to **kick off** |
 | Attack | X | Ground: slash. Air: **pogo** | — |
 | Dash | C | Air dash; within 56 px of a silk anchor: **grab** the rope (after the Weaver) | Stay on the rope: **swing** |

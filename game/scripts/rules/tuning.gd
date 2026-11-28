@@ -23,7 +23,7 @@ const RUN_ACCEL := 900.0  ## px/s²; how fast the run reaches top speed on the g
 const AIR_ACCEL := 1500.0  ## px/s²; snappier steering in the air, to line up the next pogo (GDD Movement, FR1; M1 player.air_accel). M1 value, unchanged.
 const GRAVITY := 900.0  ## px/s²; pull while rising, which with JUMP_VELOCITY sets the ≈ 60 px apex (GDD Movement, FR1; M1 player.gravity). M1 value, unchanged.
 const MAX_FALL := 210.0  ## px/s terminal fall; slowed so a dive reads and ledges come in time (GDD Movement, FR1; M1 player.max_fall). Was 330.
-const FAST_FALL_MAX := 330.0  ## px/s terminal fall while Down is held in the air, under full gravity (no FALL_GRAVITY_SCALE float): the player's choice to descend faster and see less ahead (GDD Movement "Fast fall"; experiment 2026-11-28, sonlm; feel check pending). 330 was M1's MAX_FALL before the playtest slowed it to 210; here it is opt-in. New in M2.
+const FAST_FALL_MAX := 270.0  ## px/s terminal fall while Down is held in the air, under full gravity (no FALL_GRAVITY_SCALE float): the player's choice to descend faster and see less ahead, about 0.63 s of warning against 0.85 s at MAX_FALL (GDD Movement "Fast fall"; experiment 2026-11-28, sonlm). Was 330, M1's MAX_FALL before its playtest: at the 2026-11-29 feel check what comes up from below was hard to dodge (sonlm). New in M2.
 const FALL_GRAVITY_SCALE := 0.6  ## × gravity while falling; rising is unchanged, so a dive floats (GDD Movement, FR1; M1 player.fall_gravity_scale). M1 value, unchanged.
 const JUMP_VELOCITY := -330.0  ## px/s launch; apex ≈ 60 px (3.75 tiles) with GRAVITY (GDD Movement, FR1; M1 player.jump_velocity). Was -270 (apex ≈ 40 px).
 const JUMP_CUT := 0.45  ## × upward velocity on an early Jump release; a tap is a short hop, a hold the full jump (GDD Movement, FR1; M1 player.jump_cut). M1 value, unchanged.
@@ -43,7 +43,6 @@ const KICK_LOCK := 0.15  ## s; no steering after a kick, so it actually carries 
 
 # --- Attack (GDD Attack, pogo and chain (M1), FR4) ---
 const POGO_VELOCITY := -300.0  ## px/s bounce on a pogo hit; apex ≈ 50 px, hang time to steer to the next target (GDD Attack, FR4; M1 player.pogo_velocity). Was -260.
-const SHORT_POGO_VELOCITY := -210.0  ## px/s bounce on a pogo hit taken with Down held; apex ≈ 24 px, about half of POGO_VELOCITY's, so a diver who wants down is back at the hit's height in 0.47 s of game time instead of 0.76 s (about 0.53 s of real time with the hitstop). A floor keeps it a real bounce: test_tuning holds 2 × |this| / GRAVITY ≥ Spec.POGO_GAP_MIN, so the diver is back at the hit's height no sooner than the flash cap's gap. The cap itself (NFR8) is not held here but by the player's re-arm delay, Player.SHORT_BOUNCE_REARM_TICKS: at a high chain the pogo box stays in the row through this bounce (GDD Attack "short bounce"; experiment 2026-11-28, sonlm; feel check pending). New in M2.
 const SLASH_ACTIVE := 0.12  ## s; how long a ground slash can hit (GDD Attack "Slash active 0.12 s", FR4; M1 player.swing_active). M1 value, unchanged.
 const POGO_ARMED := 0.22  ## s; how long a pogo can hit, longer than a slash so a slightly early press still connects (GDD Attack "armed 0.22 s", FR4; M1 player.air_swing_active). M1 value, unchanged.
 const ATTACK_COOLDOWN := 0.22  ## s; wait before the next attack, slash and pogo alike (GDD Attack "cooldown 0.22 s", FR4; M1 player.swing_cooldown). M1 value, unchanged.
@@ -98,7 +97,6 @@ const BASE := {
 	&"wall_kick_y": WALL_KICK_Y,
 	&"kick_lock": KICK_LOCK,
 	&"pogo_velocity": POGO_VELOCITY,
-	&"short_pogo_velocity": SHORT_POGO_VELOCITY,
 	&"slash_active": SLASH_ACTIVE,
 	&"pogo_armed": POGO_ARMED,
 	&"attack_cooldown": ATTACK_COOLDOWN,

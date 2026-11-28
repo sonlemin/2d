@@ -97,7 +97,7 @@ godot --headless --path game res://tests/runner.tscn -- res://tests/test_theme.g
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_rooms.gd           # every room file: validation, cross-file links, sweeps, lurker guarantees
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_bot.gd             # the descent bot in every spine room
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_moves.gd           # the M1 move checks on m1_shaft
-godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_fast_fall.gd       # ↓ in the air (experiment 2026-11-28; feel check pending): the fast fall and its release, the short pogo bounce, the flash gap on one row
+godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_fast_fall.gd       # ↓ in the air (experiment 2026-11-28, tuned 2026-11-29): the fast fall and its release, the same pogo bounce, the flash gap on one row
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_world.gd           # World: tree, framing, state wiring, respawn without a reload, R16 loop
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_room_swap.gd       # room swaps on the test rooms in tests/rooms/swap/
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_lurker.gd          # light sensing on tests/rooms/sensing/: the M1 trace, LightSource, retargeting with a stand-in flare, stirring and its pacing, Q1/Q2
