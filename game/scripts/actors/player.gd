@@ -19,14 +19,18 @@ signal pogo_hit
 # These stay local because no system bends them (Story 1.3 D1).
 const LIGHT_KICK := 18.0  ## px the visible light flares on a pogo hit; presentation: sensing reads LightSource.radius() (the chain's), never this (M1 player.light_kick).
 const HITSTOP_SCALE := 0.05  ## time scale during a pogo hitstop: it only makes the freeze a freeze; its length is Tuning hitstop (Story 1.3 D3).
-## Real ticks (1/3 s) after a pogo hit taken with Down held before a swing can start again: NFR8's
+## Real ticks (1/3 s) after a pogo hit taken with Down held before the next pogo can start: NFR8's
 ## 3 flashes a second, the number tests/spec.gd holds as POGO_GAP_MIN, since every counted hit plays
 ## its sparks, light swell, popup and shake once. The full bounce lifts the pogo box out of the
 ## target's row; the short one (apex ≈ 24 px) does not once Blade Bloom has grown the box (43 px of
-## reach at a capped chain), so a late hit and a step to a neighbour measured 19 frames between two
-## counted hits in the review (experiment 2026-11-28; sonlm chose this delay). Ticks, not game time:
-## they stay at 60 per real second through the hitstop, so neither the hitstop nor the cooldown can
-## stretch or shrink it. Local, never a Tuning key: an accessibility floor no gear may bend.
+## reach at a capped chain), so a late hit and a step to a neighbour measured 18 and 19 frames
+## between two counted hits in the review (experiment 2026-11-28; sonlm chose this delay). Ticks,
+## not game time: they stay at 60 per real second through the hitstop, so neither the hitstop nor
+## the cooldown can stretch or shrink it. It runs from the hit and the cooldown from the swing's
+## start, so it adds about 2 ticks after a hit on a swing's first tick and up to about 15 after a
+## hit late in a swing; a press in about the first 13 of the 20 ticks runs out of its buffer.
+## Air swings only: one started on the floor is a slash and can never be a counted hit.
+## Local, never a Tuning key: an accessibility floor no gear may bend.
 const SHORT_BOUNCE_REARM_TICKS := 20
 const FlareScene := preload("res://scenes/actors/flare.tscn")
 
@@ -50,7 +54,7 @@ var _swing_left := 0.0
 var _swing_cd := 0.0
 var _swing_is_pogo := false
 var _swing_hit := false                 ## a swing connects at most once for the chain
-var _rearm_ticks := 0                   ## real ticks until a swing may start after a short bounce (SHORT_BOUNCE_REARM_TICKS); 0 after any other hit
+var _rearm_ticks := 0                   ## real ticks until a pogo may start after a short bounce (SHORT_BOUNCE_REARM_TICKS); 0 after any other hit
 var _clinging := false
 var _cling_side := 0
 var _cling_left := 0.0
@@ -317,8 +321,9 @@ func _handle_vertical(delta: float) -> void:
 func _handle_attack() -> void:
 	# A press waits ATTACK_BUFFER of real time for the cooldown (Story 1.8 D9). The cooldown runs on
 	# game time, so a press in a pogo's hitstop still runs out first, as in M1 (sonlm, 2026-11-18).
-	# After a short bounce the press also waits out the re-arm (NFR8), exactly as it waits here.
-	if not input.attack_pressed or _swing_cd > 0.0 or _rearm_ticks > 0:
+	# After a short bounce the next pogo also waits out the re-arm (NFR8), exactly as a press waits
+	# here. Not a slash: on the floor a swing counts no hit, so the cap needs nothing from it.
+	if not input.attack_pressed or _swing_cd > 0.0 or (_rearm_ticks > 0 and not is_on_floor()):
 		return
 	input.consume(&"attack_pressed")
 	_swing_is_pogo = not is_on_floor()  # in the air, Attack always pogoes (one key, still timed)

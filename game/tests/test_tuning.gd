@@ -396,7 +396,8 @@ func _test_gear_floors() -> void:
 			[&"gravity", &"mul", 1.5, 1, "gravity × 1.5, which brings the shipped bounce back in 0.311 s"], [&"short_pogo_velocity", &"mul", -1.0, 1, "a bounce turned downward"]]:
 		var bounce_row: Array[Dictionary] = [{id = &"probe_bounce", stat = bounce_case[0], op = bounce_case[1], value = bounce_case[2]}]
 		caught = rebound_errors(bounce_row, Spec.POGO_GAP_MIN)
-		check(caught.size() == bounce_case[3], "...a probe gear giving %s, is %s (%s)" % [bounce_case[4], "caught" if bounce_case[3] == 1 else "passed", caught])	# Review of the experiment: the fast fall's cap stays above the normal one under any gear, or
+		check(caught.size() == bounce_case[3], "...a probe gear giving %s, is %s (%s)" % [bounce_case[4], "caught" if bounce_case[3] == 1 else "passed", caught])
+	# Review of the experiment: the fast fall's cap stays above the normal one under any gear, or
 	# holding Down would brake the fall (the player's brake branch) instead of speeding it up.
 	real = fall_cap_errors(Gear.TABLE)
 	check(real.is_empty(), "fast_fall_max stays above max_fall under BASE and every combination of Gear.TABLE rows (%s)" % [real])
@@ -405,6 +406,12 @@ func _test_gear_floors() -> void:
 		var fall_row: Array[Dictionary] = [{id = &"probe_fall", stat = cap_case[0], op = cap_case[1], value = cap_case[2]}]
 		caught = fall_cap_errors(fall_row)
 		check(caught.size() == cap_case[3], "...a probe gear giving %s, is %s (%s)" % [cap_case[4], "caught" if cap_case[3] == 1 else "passed", caught])
+	var two_caps: Array[Dictionary] = [
+		{id = &"probe_fall_a", stat = &"fast_fall_max", op = &"set", value = 400.0},
+		{id = &"probe_fall_b", stat = &"fast_fall_max", op = &"set", value = 450.0}]
+	caught = fall_cap_errors(two_caps)
+	check(caught.size() == 1 and caught[0].contains("Tuning refuses") and caught[0].contains("probe_fall_a") and caught[0].contains("probe_fall_b"),
+			"...two gear that both set fast_fall_max are reported, not crashed on, and each alone passes (%s)" % [caught])
 
 
 ## Story 1.3 traded compile-checked export names for key literals, so a typo or a key no code reads

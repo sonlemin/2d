@@ -71,7 +71,7 @@ context:
 - [x] GDD, `epics.md` FR1 / FR4, `docs/component-inventory.md`, `project-context.md` -- the new rows and rule, marked "experiment, 2026-11-28, feel check pending" -- change a value → update the GDD
 - [x] `game/scripts/actors/player.gd` + `game/tests/smoke_fast_fall.gd` -- the re-arm delay (20 real ticks after a Down-held hit before a swing can start) and its tests: the late, deep hit at a capped chain that measured 19 frames now gives 20 or more; a normal bounce re-arms as before -- review loop 1
 - [x] code comments, GDD, decision log, `epics.md`, `docs/`, `project-context.md` -- the re-arm rule and the corrected stick wording -- review loop 1
-- [ ] `tools/export.sh` -- build from the branch for the laptop -- the feel check needs a build
+- [x] `tools/export.sh` -- build from the branch for the laptop -- the feel check needs a build (done: `builds/20261128-c84c458`, BUILD OK, from commit c84c458)
 
 **Acceptance Criteria:**
 - Given the full suite, when `./run_tests.sh` runs, then it ends `== ALL GREEN` with no existing test edited except the key count and the all-off list.
@@ -80,14 +80,16 @@ context:
 ## Spec Change Log
 
 - **2026-11-28, review loop 1.** *Finding (all three reviewers; confirmed by a probe):* the flash-gap test and the `2 × |bounce| / gravity` floor both assumed a first-contact hit. At a capped chain the pogo box (43 px of reach) stays in the row for the whole 24 px bounce, so a late hit and a timed step to a neighbour gave two counted hits 19 frames apart (floor 20); the full bounce gave 25 or more. Raising the bounce cannot fix it short of the full bounce: the spec's Ask First. *Amended:* sonlm chose a re-arm delay (20 real ticks after a Down-held hit before the next swing can start); the frozen flash-cap line and the stick line were updated on sonlm's answers, two tasks added. *Avoids:* a guarantee that held only on the test's own trajectory. *KEEP:* everything already built (the intent, the two tuning keys, the fall and brake rule, the short bounce read on the hit tick, the cling-start fix, every existing test case and doc row); the floor in `test_tuning` stays, described as a floor on the rebound, never as the guarantee.
+- **2026-11-28, after review loop 1.** The first acceptance line ("no existing test edited except the key count and the all-off list") is no longer exact: `smoke_player_input.gd`'s lock case also presses and releases ↓ so its all-off read means something, and it gained the tilt case; `test_tuning.gd` gained two gear floors. No existing assertion was loosened or removed. Status stays `in-review`, not `done`, until sonlm's feel check answers the second acceptance line (suite `== ALL GREEN (39 tests)`, 3254 ok, on c84c458).
+- **2026-11-28, review of the fix.** *Finding (one fresh reviewer on the loop-1 delta):* the docs said the re-arm costs "about 3 ticks more than the cooldown already allows"; it costs about 2 to 15, by how late in its swing the hit landed, and a press in about its first 13 ticks is dropped. It also held back a slash on the floor, which can never be a counted hit. *Amended:* the numbers in every doc and comment; the delay holds back air swings only; the sweep now asserts its premises and that it binds (smallest gap 20 frames); a coyote jump beside a wall with Down held is pinned. *KEEP:* the 20 real ticks from the hit, local to `player.gd`.
 
 ## Design Notes
 
 - **Values.** −210 px/s is an apex of about 24 px (half of 50); back at the hit's height in 0.47 s of game time instead of 0.76 s (measured: 32 frames, 0.53 s of real time with the hitstop). 330 px/s is the fall speed M1 had before the playtest slowed it to 210 "so a dive reads"; here it is opt-in.
 - **Cost of speed.** The camera trails a faster faller: about 164 px visible below the player at 330 px/s (0.5 s of warning) against 179 px at 210 (0.85 s). Pillar 1: speed is the player's risk to take.
 - **Lurker.** A normal fall (210) already outruns a hunt (95 px/s); the fast fall widens that margin. No rule changes; a feel-check question.
-- **Flash cap.** The cooldown alone allows hits 0.29 s apart; the full bounce keeps them apart by lifting the pogo box out of the row (`fx.gd`). The short bounce does not once Blade Bloom has grown the box, so the cap is held by the re-arm delay (20 real ticks after a Down-held hit before a swing can start; review loop 1). The floor in `test_tuning` only keeps the bounce a real bounce.
-- **Feel-check questions:** (1) Does Down give real control of the descent? (2) Is the short bounce still high enough to steer to the next target? (3) Players who hold ↓ + Attack by habit always get the short bounce: help or trap? (4) Should Down pressed after the hit also cut the rise? (5) Does outrunning a lurker by fast fall feel too safe? (6) A flare thrown in a fast fall is left behind (it caps at 210 px/s): good (it lures upward) or wrong?
+- **Flash cap.** The cooldown alone allows hits 0.29 s apart; the full bounce keeps them apart by lifting the pogo box out of the row (`fx.gd`). The short bounce does not once Blade Bloom has grown the box, so the cap is held by the re-arm delay (20 real ticks after a Down-held hit before the next pogo can start; review loop 1). It runs from the hit and the cooldown from the swing's start, so it adds about 2 ticks after a hit on a swing's first tick and up to about 15 after a hit late in a swing; a press in about the first 13 ticks is not kept (a press waits 0.10 s). A slash on the floor never waits for it. The floor in `test_tuning` only keeps the bounce a real bounce.
+- **Feel-check questions:** (1) Does Down give real control of the descent? (2) Is the short bounce still high enough to steer to the next target? (3) Players who hold ↓ + Attack by habit always get the short bounce: help or trap? (4) Should Down pressed after the hit also cut the rise? (5) Does outrunning a lurker by fast fall feel too safe? (6) A flare thrown in a fast fall is left behind (it caps at 210 px/s): good (it lures upward) or wrong? (7) Does an Attack press right after a short bounce ever feel swallowed by the 20-tick re-arm? The window is widest after a hit that lands late in a swing (Attack already pressed on the way down), at any chain; a high chain (`--chain=15` on the debug build, `?chain=15` on the web debug build) adds the big-box case the delay was made for.
 
 ## Verification
 
@@ -104,10 +106,10 @@ context:
 **The mechanic**
 
 - The fall: Down trades the float for full gravity and a higher cap; a release brakes.
-  [`player.gd:291`](../../game/scripts/actors/player.gd#L291)
+  [`player.gd:295`](../../game/scripts/actors/player.gd#L295)
 
 - The bounce: read on the tick of the hit; the short one arms the re-arm delay.
-  [`player.gd:349`](../../game/scripts/actors/player.gd#L349)
+  [`player.gd:354`](../../game/scripts/actors/player.gd#L354)
 
 - The intent: its own firm threshold, never the 0.2 wall-drop one.
   [`player_input.gd:15`](../../game/scripts/actors/player_input.gd#L15)
@@ -118,24 +120,24 @@ context:
 **The flash cap (review loop 1)**
 
 - Why 20 real ticks, and why it is local and not a tuning key.
-  [`player.gd:30`](../../game/scripts/actors/player.gd#L30)
+  [`player.gd:34`](../../game/scripts/actors/player.gd#L34)
 
 - Where a waiting Attack press is held back.
-  [`player.gd:321`](../../game/scripts/actors/player.gd#L321)
+  [`player.gd:326`](../../game/scripts/actors/player.gd#L326)
 
 - The late, deep hit that measured 18 and 19 frames without the delay.
-  [`smoke_fast_fall.gd:664`](../../game/tests/smoke_fast_fall.gd#L664)
+  [`smoke_fast_fall.gd:792`](../../game/tests/smoke_fast_fall.gd#L792)
 
 - The delay itself, with a normal-bounce control.
-  [`smoke_fast_fall.gd:575`](../../game/tests/smoke_fast_fall.gd#L575)
+  [`smoke_fast_fall.gd:657`](../../game/tests/smoke_fast_fall.gd#L657)
 
 **A fix the mechanic made necessary**
 
 - Down beside a wall no longer starts a cling that ate the waiting Jump.
-  [`player.gd:252`](../../game/scripts/actors/player.gd#L252)
+  [`player.gd:256`](../../game/scripts/actors/player.gd#L256)
 
 - Its test, which fails without the fix.
-  [`smoke_fast_fall.gd:423`](../../game/tests/smoke_fast_fall.gd#L423)
+  [`smoke_fast_fall.gd:443`](../../game/tests/smoke_fast_fall.gd#L443)
 
 **The written rule**
 
@@ -151,7 +153,7 @@ context:
 **Tests and pins**
 
 - Fall speeds and the release brake, tick by tick, against GDD literals.
-  [`smoke_fast_fall.gd:156`](../../game/tests/smoke_fast_fall.gd#L156)
+  [`smoke_fast_fall.gd:173`](../../game/tests/smoke_fast_fall.gd#L173)
 
 - Gear can't push the bounce under its floor or turn Down into a brake.
   [`test_tuning.gd:247`](../../game/tests/test_tuning.gd#L247)

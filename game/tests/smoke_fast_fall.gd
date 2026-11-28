@@ -4,10 +4,11 @@ extends Node
 ## −210 px/s; with ↓ released every M1 number is unchanged. One case per row of the spec's matrix,
 ## on tests/rooms/moves/t_fast_fall.txt, plus the flash cap (NFR8): two counted pogo hits stay at
 ## least Spec.POGO_GAP_MIN of real time apart after a short bounce. Three cases hold it: the re-arm
-## itself (after a hit taken with ↓ held no swing starts for 20 real ticks; a normal bounce re-arms
-## on the cooldown, as M1), the first-contact rebound to a neighbour on the same row, and the
-## review's late, deep hit at a capped chain, where the grown pogo box never leaves the row (a
-## sweep of timings, each on a fresh room).
+## itself (after a hit taken with ↓ held no pogo starts for 20 real ticks; a normal bounce re-arms
+## on the cooldown, as M1, and so does a slash on the floor), the first-contact rebound to a
+## neighbour on the same row, and the review's late, deep hit at a capped chain, where the grown
+## pogo box never leaves the row (a sweep of timings, each on a fresh room, which must bind: its
+## smallest gap is the re-arm's 20 frames).
 ## The numbers are the GDD's, as literals: never the tuning values under test.
 ## The hoverers are held still on their cells: their drift (at most 26 px/s) is not what keeps two
 ## hits apart, the bounce is, and a still pair makes the reach and the gap the same every run.
@@ -28,7 +29,10 @@ const CLING_GRACE := 1.0  ## s: GDD Wall cling: "paused, 1.0 s per chain (a pogo
 const FALL_X := 264.0  ## column 16's centre: open from row 1 to the floor, 48 px clear of every hoverer and 39 px (a dash) clear of the wall
 const TOP_Y := 24.0  ## row 1's centre
 const STAND_Y := 356.0  ## standing on the floor (row 23's top, body centre 12 px above it)
-const REARM_TICKS := 20  ## real ticks: GDD Attack "Short bounce": "the next attack can start 20 ticks, 1/3 s, later at the earliest"
+const REARM_TICKS := 20  ## real ticks: GDD Attack "Short bounce": "the next pogo can start 20 ticks, 1/3 s, later at the earliest"
+const COYOTE := 0.08  ## s: GDD Movement "Coyote time / jump buffer": "0.08 s / 0.10 s"
+const LEDGE_X := 296.0  ## column 18's centre, on the low ledge (row 20, columns 17-19) that ends at x 320, one cell short of the right wall at 336
+const LEDGE_Y := 308.0  ## standing on that ledge (row 20's top, body centre 12 px above it)
 const WALL_X := 330.0  ## the body touching the right wall (column 21), as smoke_player_input places it
 
 var _fail := 0
@@ -67,6 +71,7 @@ func run() -> void:
 	await test_floor()
 	await test_wall()
 	await test_wall_jump()
+	await test_coyote_wall()
 	await test_dash()
 	await test_lock()
 	await test_rearm()
@@ -107,9 +112,15 @@ func _land() -> void:
 			break
 	Game.clock.clear()
 	await frames(4)
+	# A case that ended on a short bounce leaves its re-arm running (20 real ticks). Waited out
+	# here, never zeroed, so the next case's first swing starts when its own press says.
+	for i in REARM_TICKS:
+		if _player._rearm_ticks == 0:
+			break
+		await frames(1)
 
 
-## Sorted by row, then column, never by group order: rows 6 and 12 hold a pair; 8, 14, 16 and 19 a single.
+## Sorted by row, then column, never by group order: rows 6 and 12 hold a pair; 8, 14, 16, 19 and 21 a single.
 func _hold_hoverers() -> void:
 	var all: Array[Crawler] = []
 	for n in _room.get_children():
@@ -119,19 +130,25 @@ func _hold_hoverers() -> void:
 			all.append(n)
 	all.sort_custom(func(a: Crawler, b: Crawler) -> bool:
 		return a.position.y < b.position.y or (a.position.y == b.position.y and a.position.x < b.position.x))
-	var ok := all.size() == 8
+	var ok := all.size() == 9
 	if ok:
 		_pairs = [[all[0], all[1]], [all[3], all[4]]]
-		_singles = [all[2], all[5], all[6], all[7]]
+		_singles = [all[2], all[5], all[6], all[7], all[8]]
 		for pair: Array in _pairs:
 			ok = ok and pair[0].position.y == pair[1].position.y and is_equal_approx(pair[1].position.x - pair[0].position.x, 48.0)
-	check(ok, "setup: eight hoverers held still, two pairs 48 px apart on one row each and four singles (got %d)" % all.size())
+	check(ok, "setup: nine hoverers held still, two pairs 48 px apart on one row each and five singles (got %d)" % all.size())
 
 
 ## 1 while a hoverer is still in the room, 0 once a hit has freed it. Untyped: a freed object passed
 ## to a typed parameter is a script error on 4.7.2.
 func _alive(c) -> int:
 	return int(is_instance_valid(c) and not c.is_queued_for_deletion())
+
+
+## The same by instance id, for a lambda: one that captured the hoverer itself is an engine error
+## once the hoverer is freed.
+func _alive_id(id: int) -> int:
+	return _alive(instance_from_id(id)) if is_instance_id_valid(id) else 0
 
 
 ## The velocity after each of the next `n` ticks.
@@ -392,20 +409,21 @@ func test_wall() -> void:
 
 
 ## A fast fall down `x` with ↓ held and Jump pressed about 3 ticks before the landing, inside the
-## 0.10 s jump buffer (FR1). Returns {landed, jumped, clung}: `jumped` is the −330 px/s launch seen.
+## 0.10 s jump buffer (FR1). Returns {landed, jumped, wall, speed}: `jumped` is the −330 px/s launch
+## seen, `wall` whether a wall was within the cling's 2 px reach on the right when Jump went down.
 func _buffered_jump(x: float) -> Dictionary:
 	_release_all()
 	place(Vector2(x, STAND_Y - 140.0))
 	await frames(8)  # past the coyote time: the press can only wait for the floor
 	Input.action_press("move_down")
-	var out := {landed = false, jumped = false, clung = false, speed = 0.0}
+	var out := {landed = false, jumped = false, wall = false, speed = 0.0}
 	var pressed := false
 	for i in 120:
 		await frames(1)
-		out.clung = out.clung or _player._clinging
 		if not pressed and STAND_Y - _player.global_position.y <= 3.0 * _player.velocity.y / 60.0:
 			pressed = true
 			out.speed = _player.velocity.y
+			out.wall = _player.test_move(_player.global_transform, Vector2(2.0, 0.0))
 			Input.action_press("jump")
 		elif pressed:
 			out.landed = out.landed or _player.is_on_floor()
@@ -420,13 +438,68 @@ func _buffered_jump(x: float) -> Dictionary:
 ## Review of the experiment: ↓ + Jump beside a wall used to start and end a cling on every tick, and
 ## each of those ticks took the waiting Jump press, so a Jump pressed just before landing from a
 ## fast fall along a wall was lost. With ↓ held no cling starts, and the press waits for the floor.
+## The lost press is the only thing a test can see of it: that cling began and ended inside one
+## tick, so `_clinging` read between ticks was false then too (test_wall holds "no cling").
 func test_wall_jump() -> void:
 	var wall := await _buffered_jump(WALL_X)
-	check(wall.jumped and not wall.clung and is_equal_approx(wall.speed, FAST_MAX),
-			"a fast fall along a wall, Jump pressed inside the 0.10 s buffer before the landing: the jump comes at the landing, %.0f px/s, and no cling starts (jumped %s, clung %s, pressed at %.0f px/s)" % [JUMP, wall.jumped, wall.clung, wall.speed])
+	check(wall.wall and is_equal_approx(wall.speed, FAST_MAX), "(premise) the press comes in a fast fall with the wall within the cling's 2 px reach (wall %s, %.0f px/s)" % [wall.wall, wall.speed])
+	check(wall.jumped, "a fast fall along a wall, Jump pressed inside the 0.10 s buffer before the landing: the press is kept and the jump comes at the landing, %.0f px/s (jumped %s)" % [JUMP, wall.jumped])
 	await _land()
 	var open := await _buffered_jump(FALL_X)
-	check(open.jumped and not open.clung, "...and the same press away from any wall jumps too (control; jumped %s)" % open.jumped)
+	check(open.jumped and not open.wall, "...and the same press away from any wall jumps too (control; jumped %s, wall %s)" % [open.jumped, open.wall])
+	await _land()
+
+
+## One walk off the low ledge toward the wall one cell away, ↓ held or not. A press made between
+## two ticks is held on the next tick and read as a press on the one after (probed: the edge comes
+## a tick late), so Jump goes down one tick before the wall comes within the cling's 2 px reach and
+## is read as a press on the first tick that starts with the wall in reach. `coyote_ticks` is how
+## many ticks the coyote time has run when that tick reads it, the tick that left the floor included.
+func _coyote_walk(down: bool) -> Dictionary:
+	_release_all()
+	place(Vector2(LEDGE_X, LEDGE_Y))
+	for i in 30:
+		await frames(1)
+		if _player.is_on_floor():
+			break
+	await frames(4)
+	var out := {stood = _player.is_on_floor(), pressed = false, coyote_ticks = 0, early = false, near = false, jumped = false, clung = false}
+	if down:
+		Input.action_press("move_down")
+	Input.action_press("move_right")
+	var air := 0
+	for i in 90:
+		var in_air := not _player.is_on_floor()
+		if in_air and _player.test_move(_player.global_transform, Vector2(2.0 + _player.velocity.x / 60.0, 0.0)):
+			out.pressed = true
+			out.coyote_ticks = air + 3  # the tick that left the floor, `air` ticks since, this one and the next
+			Input.action_press("jump")
+			await frames(1)  # Jump is held from here; the wall is not in reach yet
+			out.early = _player._clinging or _player.velocity.y < 0.0
+			out.near = not _player.is_on_floor() and _player.test_move(_player.global_transform, Vector2(2.0, 0.0))
+			await frames(1)  # the press is read here
+			out.jumped = is_equal_approx(_player.velocity.y, JUMP)
+			out.clung = _player._clinging
+			break
+		air += int(in_air)
+		await frames(1)
+	return out
+
+
+## Review of the fix: the cling-start rule adds one behaviour. Walking off a floor that ends beside
+## a wall with ↓ held, a Jump pressed while the coyote time still runs used to go into the cling
+## that began and ended on that tick; now no cling starts, so it is the coyote jump (FR1). Without
+## ↓ the same press starts a cling, as in M1: the cling is asked first.
+func test_coyote_wall() -> void:
+	var held := await _coyote_walk(true)
+	var in_time: bool = held.pressed and held.coyote_ticks / 60.0 < COYOTE
+	check(held.stood and in_time and held.near and not held.early,
+			"(premise) off the ledge one cell from the wall, ↓ held: the Jump press is read %d ticks after the floor, inside the 0.08 s coyote time, in the air with the wall within the cling's reach (in reach %s, nothing before it %s)" % [held.coyote_ticks, held.near, not held.early])
+	check(held.jumped and not held.clung, "...and it is the coyote jump, %.0f px/s: with ↓ held no cling starts to take the press (jumped %s, clinging %s)" % [JUMP, held.jumped, held.clung])
+	await _land()
+	var free := await _coyote_walk(false)
+	check(free.stood and free.pressed and free.coyote_ticks == held.coyote_ticks and free.near and not free.early and free.clung and not free.jumped,
+			"...without ↓ the same press on the same tick starts a cling, as in M1 (control; clinging %s, jumped %s, %d ticks after the floor)" % [free.clung, free.jumped, free.coyote_ticks])
 	await _land()
 
 
@@ -540,13 +613,13 @@ func test_flash_gap(links: int) -> void:
 ## the time. Both ends are read the same way, between ticks: the hit by its signal (never
 ## `_swing_hit` alone, which an earlier case's last swing may have left true), the new swing by
 ## `_swing_hit` going false again, so the difference needs no frame convention.
-func _ticks_to_next_swing(target: Crawler, down: bool) -> Dictionary:
+func _ticks_to_next_swing(target: Crawler, down: bool, to_floor := false) -> Dictionary:
 	_release_all()
 	place(target.global_position + Vector2(0.0, -60.0))
 	await frames(2)  # in the air first: on a floor the first swing would be a slash
 	if down:
 		Input.action_press("move_down")
-	var rec := {hit = false, v = 0.0, hit_at = -1, swing_at = -1}
+	var rec := {hit = false, v = 0.0, hit_at = -1, swing_at = -1, slash = false, floor_at = -1}
 	var on_hit := func() -> void:
 		rec.hit = true
 		rec.v = _player.velocity.y
@@ -559,19 +632,28 @@ func _ticks_to_next_swing(target: Crawler, down: bool) -> Dictionary:
 		await frames(1)
 		if rec.hit_at < 0 and rec.hit:
 			rec.hit_at = i
+			if to_floor:  # standing on the floor from the next tick on, inside the re-arm
+				place(Vector2(FALL_X, STAND_Y))
 		elif rec.hit_at >= 0 and not _player._swing_hit:
 			rec.swing_at = i
+			rec.slash = not _player._swing_is_pogo
+			if rec.floor_at < 0 and _player.is_on_floor():
+				rec.floor_at = i
 			break
 		if rec.hit_at >= 0 and _player.is_on_floor():
-			break
+			if not to_floor:
+				break
+			if rec.floor_at < 0:
+				rec.floor_at = i
 	_player.pogo_hit.disconnect(on_hit)
 	return rec
 
 
 ## The re-arm (sonlm, 2026-11-28, after the review): a hit taken with ↓ held starts 20 real ticks in
-## which no swing can start, so the next counted hit is at least Spec.POGO_GAP_MIN later wherever
+## which no pogo can start, so the next counted hit is at least Spec.POGO_GAP_MIN later wherever
 ## the next target is. The hitstop cannot shorten it: ticks are real time. A normal bounce is M1's:
-## the next swing starts when the cooldown allows, sooner than 20 ticks.
+## the next swing starts when the cooldown allows, sooner than 20 ticks. So does a slash: a swing
+## started on the floor can never be a counted hit, so the re-arm leaves it alone (review of the fix).
 func test_rearm() -> void:
 	var rec := await _ticks_to_next_swing(_singles[2], true)
 	var ticks: int = rec.swing_at - rec.hit_at
@@ -584,16 +666,26 @@ func test_rearm() -> void:
 	check(rec.hit_at >= 0 and rec.swing_at >= 0 and is_equal_approx(rec.v, BOUNCE) and ticks > 0 and ticks < REARM_TICKS,
 			"(control) after a normal bounce the next swing starts when the cooldown allows, %d ticks after the hit: under %d, so the re-arm is the short bounce's only (the bounce %.0f px/s)" % [ticks, REARM_TICKS, rec.v])
 	await _land()
+	rec = await _ticks_to_next_swing(_singles[4], true, true)
+	ticks = rec.swing_at - rec.hit_at
+	var stood: int = rec.floor_at - rec.hit_at
+	check(rec.hit_at >= 0 and rec.swing_at >= 0 and rec.floor_at >= 0 and is_equal_approx(rec.v, SHORT_BOUNCE) and rec.slash and ticks > 0 and ticks < REARM_TICKS,
+			"after a short bounce, the player put on the floor inside the re-arm, Attack pressed all the time: a slash starts %d ticks after the hit (standing from tick %d), under %d: the re-arm holds back the next pogo only (a slash %s; the bounce %.0f px/s)" % [ticks, stood, REARM_TICKS, rec.slash, rec.v])
+	await _land()
 
 
 ## One trial of the review's probe, on its own room: a capped chain (19 links before the hit, so
 ## Blade Bloom has the pogo box at ×1.8), ↓ held, the player 14 px toward the neighbour so the first
 ## swing reaches only the first hoverer, the first Attack press held back until the feet are `depth`
 ## px past the line where the grown box first touches the row, and the step to the neighbour
-## starting `steer` ticks after the first hit. Returns the frames between two counted hits when the
-## second one killed the same-row neighbour, else -1 (the neighbour died uncounted inside the first
-## swing, or was never reached).
-func _deep_hit_trial(depth: float, steer: int) -> int:
+## starting `steer` ticks after the first hit.
+## Returns {gap, why, bad}. `why` is "counted" when a second counted hit killed the same-row
+## neighbour (`gap` is then the frames between the two counted hits), "uncounted" when the
+## neighbour died with no counted hit (inside the first swing, which is still armed and takes no
+## second link), "missed" when it was never reached, "other" for anything else. `bad` names a
+## premise that did not hold (the first counted hit killed the first hoverer and only it, the
+## chain was capped by it, no body was touched), or is empty.
+func _deep_hit_trial(depth: float, steer: int) -> Dictionary:
 	var parts := RoomHarness.build_from_path(self, ROOM)
 	var room: Room = parts.room
 	var player: Player = parts.player
@@ -606,6 +698,7 @@ func _deep_hit_trial(depth: float, steer: int) -> int:
 			all.append(n)
 	all.sort_custom(func(a: Crawler, b: Crawler) -> bool:
 		return a.position.y < b.position.y or (a.position.y == b.position.y and a.position.x < b.position.x))
+	var total := all.size()
 	var first: Crawler = all[3]
 	var second: Crawler = all[4]
 	var row_y := first.global_position.y
@@ -616,8 +709,16 @@ func _deep_hit_trial(depth: float, steer: int) -> int:
 	await frames(2)
 	for i in 19:
 		player.chain.add_hit()
+	var low := [player.health.hp]
+	player.health.changed.connect(func(hp: int) -> void: low[0] = mini(low[0], hp))
 	var hits: Array[int] = []
-	var on_hit := func() -> void: hits.append(Engine.get_physics_frames())
+	var snaps: Array = []  # on each counted hit, as the signal fires: [the first alive, the neighbour alive]
+	# By id: a lambda that captured the hoverers themselves is an engine error once one is freed.
+	var first_id := first.get_instance_id()
+	var second_id := second.get_instance_id()
+	var on_hit := func() -> void:
+		hits.append(Engine.get_physics_frames())
+		snaps.append([_alive_id(first_id), _alive_id(second_id)])
 	player.pogo_hit.connect(on_hit)
 	Input.action_press("move_down")
 	# The probe's reference line: the feet's y where a box reaching 30 px × 1.785 under the body's
@@ -625,6 +726,8 @@ func _deep_hit_trial(depth: float, steer: int) -> int:
 	var line := (row_y - 8.0) - 30.0 * 1.785 + 12.0
 	var pressed := false
 	var since := 0
+	var chain_after_first := -1
+	var neighbour_before := 1  # the neighbour, as the tick of the second counted hit began
 	for i in 300:
 		if not pressed and player.global_position.y + 12.0 >= line + depth:
 			pressed = true
@@ -640,47 +743,78 @@ func _deep_hit_trial(depth: float, steer: int) -> int:
 					Input.action_press("move_right")
 				else:
 					Input.action_release("move_right")
+		neighbour_before = _alive(second)
+		var had := hits.size()
 		await frames(1)
+		if had == 0 and hits.size() >= 1:
+			chain_after_first = player.chain.count
 		if hits.size() >= 2 or player.is_on_floor() or player.is_dead:
 			break
 	_release_all()
 	player.pogo_hit.disconnect(on_hit)
-	var gap := (hits[1] - hits[0]) if hits.size() >= 2 else -1
-	if gap > 0 and _alive(second) == 1:
-		gap = -1  # the second hit was on another row
+	await frames(2)  # a hit hoverer frees itself at the end of its frame
+	var left := 0
+	for c in all:
+		left += _alive(c)
+	var out := {gap = -1, why = "other", bad = ""}
+	if hits.is_empty():
+		out.bad = "no counted hit at all"
+	elif snaps[0] != [0, 1]:
+		out.bad = "the first counted hit did not kill the first hoverer alone (first alive %d, neighbour alive %d)" % [snaps[0][0], snaps[0][1]]
+	elif chain_after_first != ChainState.MAX_CHAIN:
+		out.bad = "the chain was %d after the first hit, not capped" % chain_after_first
+	elif low[0] != Spec.MAX_HP or player.is_dead:
+		out.bad = "a body was touched (lowest hp %d)" % low[0]
+	if hits.size() >= 2 and neighbour_before == 1 and snaps[1][1] == 0 and left == total - 2:
+		out.why = "counted"  # the neighbour was there as that tick began and the counted hit freed it; nothing else died
+		out.gap = hits[1] - hits[0]
+	elif hits.size() == 1 and _alive(second) == 0:
+		out.why = "uncounted"
+	elif hits.size() == 1 and _alive(second) == 1:
+		out.why = "missed"
 	Game.clock.clear()
 	Game.reset_for_tests()
 	RoomHarness.free_all(parts)
 	await frames(2)
-	return gap
+	return out
 
 
 ## NFR8 at its worst (the review of the experiment): a late press hits with the grown box deep in
 ## the row, the 24 px bounce never lifts it out, and a step to the neighbour timed for the end of
-## the first swing brought two counted hits 19 frames apart before the re-arm (the full bounce: 25
-## or more; this sweep with the re-arm switched off: 18 and 19). The sweep goes around the two
-## timings that measured 19 (depth 22 and 34, steering from tick 15) and one shallower hit; every trial that reaches the neighbour with a counted hit must
-## keep Spec.POGO_GAP_MIN, and at least one must reach it, so the case never passes empty.
+## the first swing brought two counted hits 19 frames apart before the re-arm (this sweep with the
+## re-arm switched off: 18 and 19). The sweep goes around the two timings that measured 19 (depth
+## 22 and 34, steering from tick 15) and one shallower hit. Every trial that reaches the neighbour
+## with a counted hit must keep Spec.POGO_GAP_MIN, and at least one must reach it, so the case
+## never passes empty. It must also bind: with the re-arm in place any counted second hit is 20
+## frames or more by construction, so only a smallest gap of exactly 20 shows that some trial still
+## has its second hit ready before the delay ends. A later change (air steering, the bloom, the
+## spacing) that leaves only slower trials fails here instead of passing while testing nothing.
 func test_deep_hit_sweep() -> void:
 	var trials: Array = [[10.0, 15]]
 	for depth: float in [22.0, 34.0]:
 		for steer: int in [13, 14, 15, 16, 17]:
 			trials.append([depth, steer])
-	var counted := 0
+	var tally := {"counted": 0, "uncounted": 0, "missed": 0, "other": 0}
 	var smallest := 9999
 	var at := ""
 	var under: Array[String] = []
+	var bad: Array[String] = []
 	for trial: Array in trials:
-		var gap: int = await _deep_hit_trial(trial[0], trial[1])
-		if gap < 0:
+		var res: Dictionary = await _deep_hit_trial(trial[0], trial[1])
+		var name := "depth %.0f steer %d" % [trial[0], trial[1]]
+		if res.bad != "":
+			bad.append("%s: %s" % [name, res.bad])
+		tally[res.why] += 1
+		if res.why != "counted":
 			continue
-		counted += 1
-		if gap < smallest:
-			smallest = gap
+		if res.gap < smallest:
+			smallest = res.gap
 			at = "depth %.0f px, steering from tick %d" % [trial[0], trial[1]]
-		if gap / 60.0 < Spec.POGO_GAP_MIN:
-			under.append("depth %.0f steer %d: %d frames" % [trial[0], trial[1], gap])
-	check(counted >= 1, "a capped chain, ↓ held, a late first press and a timed step to the neighbour: %d of %d trials end in a second counted hit on the same row" % [counted, trials.size()])
+		if res.gap / 60.0 < Spec.POGO_GAP_MIN:
+			under.append("%s: %d frames" % [name, res.gap])
+	var counted: int = tally["counted"]
+	check(bad.is_empty(), "(premise) a capped chain, ↓ held, a late first press: in each of the %d trials the first counted hit kills the first hoverer and only it, caps the chain, and no body is touched (not so: %s)" % [trials.size(), bad])
+	check(counted >= 1, "...and after a timed step to the neighbour, %d of %d trials end in a second counted hit that kills the same-row neighbour (the rest: %d killed uncounted inside the first swing, %d never reached, %d other)" % [counted, trials.size(), tally["uncounted"], tally["missed"], tally["other"]])
 	check(counted >= 1 and under.is_empty(),
-			"...and none is under Spec.POGO_GAP_MIN %.3f s of real time: the smallest gap is %d frames (%.3f s), at %s; the re-arm holds it; without it this sweep measures 18 and 19 frames (under: %s)" % [Spec.POGO_GAP_MIN, smallest, smallest / 60.0, at, under])
-
+			"...and none is under Spec.POGO_GAP_MIN %.3f s of real time: the smallest gap is %d frames (%.3f s), at %s (under: %s)" % [Spec.POGO_GAP_MIN, smallest, smallest / 60.0, at, under])
+	check(smallest == REARM_TICKS, "...and the sweep binds: its smallest gap is the re-arm's %d frames exactly (got %d), so a trial has its second hit ready before the delay ends; with the re-arm switched off the review measured 18 and 19 frames here" % [REARM_TICKS, smallest])
