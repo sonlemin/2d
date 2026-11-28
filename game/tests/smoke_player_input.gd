@@ -53,6 +53,7 @@ func run() -> void:
 	await test_buffers_on_real_time()
 	await test_attack_buffer()
 	await test_interact()
+	await test_fast_fall_tilt()
 	await test_cling_uses_the_press()
 	await test_lock()
 	test_sources()
@@ -611,6 +612,37 @@ func test_interact() -> void:
 	await frames(2)
 
 
+## Experiment 2026-11-28, "Down in the air means down": fast_fall_held needs a firm ↓, 0.6 like
+## interact's, so a stick drifting a little down while it steers (a tilt down_held already counts,
+## for the wall drop) does not fast-fall: it must lean past about 37° below level. A full diagonal
+## reads 0.71 and counts as Down (sonlm, 2026-11-28); the pad rule is tuned in Story 1.37. It is a
+## held intent: on the floor or in the air, it follows the key.
+func test_fast_fall_tilt() -> void:
+	var input: PlayerInput = _player.input
+	await _settle_on_floor()
+	var idle := not input.fast_fall_held
+	Input.action_press("move_down", 0.59)
+	await frames(2)
+	var under := input.fast_fall_held
+	var drop := input.down_held
+	Input.action_press("move_down", 0.6)
+	await frames(2)
+	var at := input.fast_fall_held
+	check(idle and not under and drop and at, "↓ at 0.59 tilt is down_held but not fast_fall_held; at 0.6 it is (idle %s, 0.59 %s with down_held %s, 0.6 %s)" % [not idle, under, drop, at])
+	_release_all()
+	place(_room.cell_centre(AIR_CELL))
+	await frames(2)
+	Input.action_press("move_down")
+	await frames(2)
+	var air := input.fast_fall_held
+	Input.action_release("move_down")
+	await frames(2)
+	check(air and not input.fast_fall_held, "...it follows the key in the air too, and goes off with it (held %s, released %s)" % [air, input.fast_fall_held])
+	_release_all()
+	await _wait_floor()
+	await frames(2)
+
+
 ## The Jump press that starts a cling is used by it, as in M1 (where it was never buffered): it
 ## is not left waiting to turn the kick into a coyote jump.
 func test_cling_uses_the_press() -> void:
@@ -643,16 +675,18 @@ func test_lock() -> void:
 	Input.action_press("light")
 	await frames(12)
 	Input.action_press("jump")
+	Input.action_press("move_down")
 	await frames(2)
-	var before := input.move.x > 0.9 and input.snuff_active and input.jump_held
+	var before := input.move.x > 0.9 and input.snuff_active and input.jump_held and input.down_held and input.fast_fall_held
 	input.lock()
 	await frames(1)
+	Input.action_release("move_down")  # held only into the lock: the rest of the case is M1's
 	var all_off := (input.move == Vector2.ZERO and not input.jump_held and not input.jump_released
-			and not input.dash_held and not input.cling_held and not input.down_held and not input.snuff_active
+			and not input.dash_held and not input.cling_held and not input.down_held and not input.fast_fall_held and not input.snuff_active
 			and not input.jump_pressed and not input.attack_pressed and not input.dash_pressed
 			and not input.light_tap and not input.interact)
 	check(before and input.is_locked() and all_off,
-			"lock() turns every intent off, including what was sampled: move, Jump held and waiting, the Snuff (before %s; move %s, held %s, waiting %s, snuff %s)" % [before, input.move, input.jump_held, input.jump_pressed, input.snuff_active])
+			"lock() turns every intent off, including what was sampled: move, ↓ and the fast fall, Jump held and waiting, the Snuff (before %s; move %s, held %s, waiting %s, snuff %s, fast fall %s)" % [before, input.move, input.jump_held, input.jump_pressed, input.snuff_active, input.fast_fall_held])
 	await _wait_floor()
 	var jumped := false
 	for i in 6:

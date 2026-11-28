@@ -12,6 +12,7 @@ extends Node
 const MOVE_DEADZONE := 0.2  ## stick tilt below this is no movement, and "standing still" for interact (UX-DR118, UX D7). Applied here: Input.action_press(strength) skips the action deadzone.
 const INTERACT_FIRE := 0.6  ## ↓ tilt that fires interact, so a stick drifting down never rests you by accident (UX-DR118).
 const INTERACT_REARM := 0.3  ## ↓ tilt it must fall below before it can fire again: one press, one interact (UX-DR118).
+const FAST_FALL_TILT := 0.6  ## ↓ tilt that means "down" in the air (fast fall, short pogo bounce): as firm as interact's, never MOVE_DEADZONE, so a stick drifting a little down while it steers doesn't fast-fall: it must lean past about 37° below level. A full diagonal reads 0.71 and counts as Down (sonlm, 2026-11-28); the pad rule is tuned in Story 1.37 (experiment 2026-11-28, sonlm).
 const ATTACK_BUFFER := 0.10  ## s real time an Attack press waits for the cooldown, so a press just before it ends still swings (Story 1.8 D9; same length as the jump buffer, FR1). A press in a pogo's hitstop is still lost, as in M1: the cooldown runs on game time and barely moves in the freeze (code review 2026-11-18, sonlm: keep M1).
 ## Lets a window that is a whole number of ticks (0.2 s = 12) start on that tick, not one later:
 ## twelve sums of 1/60 come to 0.19999…, eighteen to exactly 0.3.
@@ -32,6 +33,9 @@ var cling_held := false
 ## ↓ at or past the deadzone on its own, for the wall drop (FR7). Not move.y: ↑ is bound to Jump
 ## too, so clinging on ↑ and pressing ↓ would cancel to 0, and M1 dropped there.
 var down_held := false
+## ↓ at or past FAST_FALL_TILT: "Down in the air means down" (experiment 2026-11-28, sonlm). The
+## Player reads it for the fall and on the tick a pogo hits; on the floor it changes nothing.
+var fast_fall_held := false
 ## Light held past Settings.light_tap_window: Snuff (FR9).
 var snuff_active := false
 ## A Jump press waiting for the ground: kept Game.tuning jump_buffer (0.10 s) of real time.
@@ -74,7 +78,9 @@ func sample() -> void:
 	jump_held = Input.is_action_pressed("jump")
 	dash_held = Input.is_action_pressed("dash")
 	cling_held = jump_held
-	down_held = Input.get_action_raw_strength("move_down") >= MOVE_DEADZONE
+	var down := Input.get_action_raw_strength("move_down")
+	down_held = down >= MOVE_DEADZONE
+	fast_fall_held = down >= FAST_FALL_TILT
 	jump_released = Input.is_action_just_released("jump")
 	_jump_left = maxf(_jump_left - tick, 0.0)
 	_attack_left = maxf(_attack_left - tick, 0.0)
@@ -133,6 +139,7 @@ func _clear() -> void:
 	dash_held = false
 	cling_held = false
 	down_held = false
+	fast_fall_held = false
 	snuff_active = false
 	jump_pressed = false
 	attack_pressed = false

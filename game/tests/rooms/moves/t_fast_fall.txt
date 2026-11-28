@@ -1,0 +1,32 @@
+; "Down in the air means down" test room (smoke_fast_fall.gd; experiment 2026-11-28). Not a level.
+; P on a ledge; two pairs of hoverers three cells apart on one row each (rows 6 and 12: the
+; flash-gap cases), two single hoverers on the left (rows 8 and 14: the bounce cases), two more
+; at column 7 (rows 16 and 19: the re-arm cases), an empty
+; column on the right (columns 15-20: the fall, decay, dash and wall cases) and a long floor.
+id=t_fast_fall
+zone=violet
+---
+######################
+#....................#
+#.P..................#
+####.................#
+#....................#
+#....................#
+#.........h..h.......#
+#....................#
+#...h................#
+#....................#
+#....................#
+#....................#
+#.........h..h.......#
+#....................#
+#...h................#
+#....................#
+#......h.............#
+#....................#
+#....................#
+#......h.............#
+#....................#
+#....................#
+#....................#
+######################
