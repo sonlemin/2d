@@ -73,6 +73,7 @@ context:
 - [x] code comments, GDD, decision log, `epics.md`, `docs/`, `project-context.md` -- the re-arm rule and the corrected stick wording -- review loop 1
 - [x] `tuning.gd`, `player.gd`, `player_input.gd`, `test_tuning.gd`, `smoke_fast_fall.gd`, GDD, decision log, `epics.md`, UX, `docs/`, `project-context.md` -- the feel check's tune (sonlm, 2026-11-29): `SHORT_POGO_VELOCITY`, the re-arm and the rebound floor removed, `FAST_FALL_MAX` 270; the test compares the rise tick for tick with and without Down and the next swing's start -- feel check 1
 - [x] `tools/export.sh` -- build from the branch for the laptop -- the feel check needs a build (done: `builds/20261128-5e95664`, BUILD OK, from commit 5e95664, the build for the feel check; `builds/20261128-c84c458` was the build before the review of the fix)
+- [x] `tools/export.sh` -- the build for the second feel check, after the 2026-11-29 tune (done: `builds/20261129-4ed97c2`, BUILD OK, from commit 4ed97c2; the suite ran `== ALL GREEN (39 tests)`, 3252 ok, on e32e9a4, and the merge after it changed only the ledger)
 
 **Acceptance Criteria:**
 - Given the full suite, when `./run_tests.sh` runs, then it ends `== ALL GREEN` with no existing test edited except the key count and the all-off list.
