@@ -2,7 +2,7 @@
 
 Every room is a text file, `game/rooms/<layer>/<room_id>.txt`: a header, a `---` line, then the grid, one char per 16 px tile (Architecture → Level Authoring, AR21). `RoomLoader` (`scripts/world/room_loader.gd`) parses it, checks it with a pure validator and builds a `Room` node (`scripts/world/room.gd`). The chars are defined only in `scripts/world/room_legend.gd` and in this doc.
 
-The first room is `rooms/l1/m1_shaft.txt`, the M1 shaft at spine width (Story 1.5). Since Story 1.24 it holds a Lift Station on the start ledge (`station_m1_top` at (5, 5)) and two lantern anchors on the right-hand wall ledges (`anchor_m1_1` at (20, 23), `anchor_m1_2` at (20, 71)); the cells are approved or moved after sonlm's laptop look.
+The first room is `rooms/l1/m1_shaft.txt`, the M1 shaft at spine width (Story 1.5). Since Story 1.24 it holds a Lift Station on the start ledge (`station_m1_top` at (5, 5)) and two lantern anchors on the right-hand wall ledges (`anchor_m1_1` at (20, 23), `anchor_m1_2` at (20, 71)); sonlm approved the cells at the laptop look (2026-11-29).
 
 ## File format
 
