@@ -4,7 +4,7 @@ baseline_commit: 421513a
 
 # Story 1.24: Interact, lantern anchors and Lift Station rest
 
-Status: in-progress
+Status: review
 
 **Type:** dev, with a laptop look (Task 13): the first story that saves in play, and the first run of a save on Windows and in the browser · **Epic:** 1, Kit v2: Fair Deaths, Full Move Set · **Checkpoint:** CP2 Kit (1.16–1.30) · **Branch:** `feat/m2-e1`
 
@@ -192,12 +192,12 @@ so that deaths cost distance, not the whole descent.
   - [x] the changed tests of AC16; red-checks in a scratch copy of `game/`, recorded
   - [x] `deferred-work.md` (AC17), the docs of AC18
   - [x] `./run_tests.sh` → `== ALL GREEN`; `tools/export.sh` → `BUILD OK`
-- [ ] Task 13: **laptop look (sonlm)**, recorded in the Debug Log with the date and the build
-  - [ ] in a debug run with overlay 2 (backquote) and no `--room` / `--chain` / `--hp` (they detach the slot): walk over the station (cold → amber), bank some embers, land on the first anchor's ledge (right wall, about 1.4 screens down), die: the respawn is at that anchor with full HP; reach the second anchor (about 4.3 screens down) the same way
-  - [ ] fall through the floor hole, walk to the station, press ↓: `carried` goes to 0 and `deposited` up, HP is full, the enemies are back; touch the first anchor again and die: the respawn is at the anchor
-  - [ ] quit and start again: the player wakes at the station, `deposited` is kept, the lit lanterns are lit
-  - [ ] **Windows** (the exported build): rest twice, then look in `%APPDATA%\Godot\app_userdata\The Unbroken Chain (M1 prototype)\`: `slot_1.json` and `slot_1.json.bak` are there and no `.tmp` is left. **Browser** (the web build): rest twice, reload the page, and note whether the player wakes at the station (a look only: web persistence is Story 1.39's)
-  - [ ] verdicts: the three cells (Q1: keep, or name the cells to move); the look of a lit and an unlit lantern (Q2); whether the small snap onto the station's cell at a rest bothers (a note for 1.32)
+- [x] Task 13: **laptop look (sonlm)**, recorded in the Debug Log with the date and the build
+  - [x] in a debug run with overlay 2 (backquote) and no `--room` / `--chain` / `--hp` (they detach the slot): walk over the station (cold → amber), bank some embers, land on the first anchor's ledge (right wall, about 1.4 screens down), die: the respawn is at that anchor with full HP; reach the second anchor (about 4.3 screens down) the same way
+  - [x] fall through the floor hole, walk to the station, press ↓: `carried` goes to 0 and `deposited` up, HP is full, the enemies are back; touch the first anchor again and die: the respawn is at the anchor
+  - [x] quit and start again: the player wakes at the station, `deposited` is kept, the lit lanterns are lit
+  - [x] **Windows** (the exported build): rest twice, then look in `%APPDATA%\Godot\app_userdata\The Unbroken Chain (M1 prototype)\`: `slot_1.json` and `slot_1.json.bak` are there and no `.tmp` is left. **Browser** (the web build): rest twice, reload the page, and note whether the player wakes at the station (a look only: web persistence is Story 1.39's)
+  - [x] verdicts: the three cells (Q1: keep, or name the cells to move); the look of a lit and an unlit lantern (Q2); whether the small snap onto the station's cell at a rest bothers (a note for 1.32)
 
 ## Dev Notes
 
@@ -352,6 +352,7 @@ Claude Fable 5.2 (claude-fable-5-2), gds-dev-story, 2026-11-27.
 - **The rest's log line** goes through `Log.info(Log.SAVE, …)` as AC9 says: `rest at <station>: <n> deposited, <total> in all, save <result>`. `Log.info` prints in every debug build, so the tests' output shows it; `--log=save` adds the save store's own lines.
 - **Art:** `lantern_anchor.png` is 20 × 16 (two frames of 10 × 16: a lantern on a post), `lift_station.png` 32 × 24 (two frames of 16 × 24: a frame with a hanging lantern, drawn 4 px up so its bottom is on the floor). Cold uses palette `1`–`3`, lit swaps the lantern's inside for `L`. `build_sprites.py` rewrote no other PNG (`git status` shows only the two new ones).
 - **Full run (Task 12):** `./run_tests.sh` → `== ALL GREEN (38 tests)`, 3203 `ok` lines (1.23's review: 37 tests, 2950), plus `test_chain_state`'s `ALL PASS`, which prints no `ok` lines; no `SCRIPT ERROR` / `ERROR:` line. Per changed test: `smoke_anchors` 144 (new; 128 at the export, 16 added after it with no game code changed), `test_room_loader` 188, `test_room_sweep` 88, `test_state` 264, `test_saves` 267, `test_dev_args` 151, `smoke_world` 106, `smoke_dev_tools` 165, `smoke_embers` 66, `smoke_rooms` 103. `tools/export.sh` (Node 24.22.3 from nvm) at commit `673dc56` → `== BUILD OK builds/20261127-673dc56, web download 11.1 MB (gzip; raw 40.8 MB), licences in 4 folders, PCK files windows 120 / linux 120 / web 120 / web_debug 128, 97 s` (1.23: 108 / 108 / 108 / 116: the two scenes, two scripts and two sprites with their imports). The web smoke passed on both web builds: its single key taps beside `P` do not reach the station's cell, as the story's Risks said.
+- **Laptop look (Task 13), sonlm, 2026-11-29, build `20261127-673dc56`** (web debug build through the tunnel with overlay 2, then the Windows release build). The guide's six browser steps and three Windows steps were the task's subtasks. sonlm's report: "Everything in part 1 seems fine". Asked which save checks were actually looked at, sonlm chose "Both were as expected": the Windows folder (`%APPDATA%\Godot\app_userdata\The Unbroken Chain (M1 prototype)\`) held `slot_1.json` and `slot_1.json.bak` with no `.tmp` left after two rests, and the browser woke the player at the station after a reload. Verdicts, from "seems fine": the three cells are kept (Q1), the lit and unlit lanterns read (Q2), and the small snap onto the station's cell at a rest does not bother (no note for 1.32). No fault was reported in any step. The server ran nothing new for this: no game code changed since the build.
 
 ### Completion Notes List
 
@@ -369,6 +370,7 @@ Claude Fable 5.2 (claude-fable-5-2), gds-dev-story, 2026-11-27.
   - *A cache beside the anchor.* A life that respawns on an anchor and dies before it lands anywhere else drops its cache on the anchor's own ledge (the last floor it stood on is the respawn spot), so the next life wakes on it and takes it at once. This is Story 1.22's closed item ("A cache on the respawn spot comes back at once", kept by sonlm as rare and small) with a new place to happen: every anchor, not only `P`. The amount is still the embers of one fall, since a Normal death leaves nothing carried. `smoke_embers`' old `SPOT_A` showed it by accident (AC16). No change made: it is the decided rule; say at the look whether it still reads as rare.
   - *The hoverer on `anchor_m1_2`'s row.* The hoverer at (15, 71) is on the anchor's own row, 5 cells away; the static sweep cannot see drift. Its drift is `crawler_hover_drift` 10 px each side of x 248, and the respawned body's left edge is at x 323: it cannot reach. The nearest to `anchor_m1_1` is (16, 21), two rows up.
 - **Status:** Tasks 1–12 done; **Task 13 (the laptop look) is sonlm's**, so the story stays `in-progress` until it is done, on build `20261127-673dc56`: the three cells (Q1), the look of a cold and a lit lantern (Q2), the snap onto the station's cell at a rest (a note for 1.32), and the first save on Windows and in the browser. Tests green; needs a laptop look.
+- **Task 13 (2026-11-29):** sonlm's laptop look passed on build `20261127-673dc56`. The room file's comment now carries the approval of the three cells; the ledger item "Windows and the browser have never run a save" is closed on what the laptop showed. Status → `review`.
 
 ### File List
 
@@ -403,5 +405,6 @@ Claude Fable 5.2 (claude-fable-5-2), gds-dev-story, 2026-11-27.
 
 ### Change Log
 
+- 2026-11-29: Task 13 done: sonlm's laptop look passed on build `20261127-673dc56` (cells kept, lanterns read, the rest's snap is fine, the save files on Windows and the reload in the browser as expected). `m1_shaft.txt`'s comment carries the approval; the ledger's Windows-and-browser save item is closed; no game code changed. Status → review.
 - 2026-11-27: Tests only, after the export: `smoke_anchors` gained three cases (the Player's pick among several interactables, a live chain banked by a rest, a respawn point in another room or one the room does not list), each red-checked; no game code changed.
 - 2026-11-27: Story 1.24 implemented (Tasks 1–12): the legend's `A` and `S` with the validator's obj rules, entry objects in the room build, `LanternAnchor` and `LiftStation` with their placeholder sprites, the interact path (`Player._handle_interact()`, group `interactable`), `DiveState.is_deeper()` with `World.offer_respawn()`, `World.rest()` and `rested` (the first save made in play), `deposited` as a resume key, the station and two anchors in `m1_shaft`, the respawn sweep, DevTools' entry objects and ember line, `smoke_anchors` and the changed tests, the ledger and the docs. Task 13 (the laptop look) is open.
