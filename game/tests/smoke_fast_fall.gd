@@ -143,12 +143,6 @@ func _alive(c) -> int:
 	return int(is_instance_valid(c) and not c.is_queued_for_deletion())
 
 
-## The same by instance id, for a lambda: one that captured the hoverer itself is an engine error
-## once the hoverer is freed.
-func _alive_id(id: int) -> int:
-	return _alive(instance_from_id(id)) if is_instance_id_valid(id) else 0
-
-
 ## The velocity after each of the next `n` ticks.
 func _fall(n: int) -> Array[float]:
 	var out: Array[float] = []
