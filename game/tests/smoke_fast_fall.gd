@@ -9,11 +9,10 @@ extends Node
 ## tick, the same heights and speeds), and that rise alone is longer than the gap; the next swing
 ## after a hit starts when the cooldown allows, as without ↓; and the first-contact rebound to a
 ## neighbour on the same row keeps the gap at a fresh and at a capped chain.
-## Not held here, and not ↓'s: a late press that hits with the grown box deep in the row, then a
-## step to the neighbour, gives two counted hits 18 frames apart at a capped chain with ↓ never
-## pressed (measured 2026-11-29 while this file was rewritten; deferred-work.md, "Two counted pogo
-## hits 18 frames apart"). ↓ makes that press easier to get, since the same late press lands
-## deeper at 270 px/s; it adds no closer hit.
+## Not this file's: a late press that hits with the grown box deep in the row, then a step to the
+## neighbour, gives two counted hits 18 frames apart at a capped chain with ↓ never pressed
+## (measured 2026-11-29 while this file was rewritten). The hit burst's rate cap closed that
+## (Fx.burst_allowed(), held by smoke_burst); ↓ only makes that press easier to get.
 ## The numbers are the GDD's, as literals or from tests/spec.gd: never the tuning values under test.
 ## The hoverers are held still on their cells: their drift (at most 26 px/s) is not what keeps two
 ## hits apart, the bounce is, and a still pair makes the reach and the gap the same every run.
