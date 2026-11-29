@@ -14,7 +14,7 @@ extends Node
 ## pressed (measured 2026-11-29 while this file was rewritten; deferred-work.md, "Two counted pogo
 ## hits 18 frames apart"). ↓ makes that press easier to get, since the same late press lands
 ## deeper at 270 px/s; it adds no closer hit.
-## The numbers are the GDD's, as literals: never the tuning values under test.
+## The numbers are the GDD's, as literals or from tests/spec.gd: never the tuning values under test.
 ## The hoverers are held still on their cells: their drift (at most 26 px/s) is not what keeps two
 ## hits apart, the bounce is, and a still pair makes the reach and the gap the same every run.
 ## Run: godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_fast_fall.gd
@@ -23,7 +23,6 @@ const RoomHarness := preload("res://tests/room_harness.gd")
 const Spec := preload("res://tests/spec.gd")
 const ROOM := "res://tests/rooms/moves/t_fast_fall.txt"
 const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"attack", &"dash", &"light"]
-const FAST_MAX := 270.0  ## px/s: GDD Movement "Fast fall": "max 270 px/s"
 const FAST_TOP_TICK := 18  ## the tick a fall from rest reaches it: 270 / 15
 const BRAKE_TICKS := 4  ## ticks from 270 down to 210 after ↓ is released: GDD Movement "Fast fall": "−15 px/s each tick"
 const FALL_MAX := 210.0  ## px/s: GDD Movement "Gravity": "max fall 210 px/s"
@@ -173,8 +172,8 @@ func test_fall_speeds() -> void:
 	await frames(2)
 	place(Vector2(FALL_X, TOP_Y))
 	var fast := await _fall(30)
-	check(_follows(fast, G_TICK, G_TICK, FAST_MAX) == 30 and is_equal_approx(fast[FAST_TOP_TICK - 1], FAST_MAX) and fast[FAST_TOP_TICK - 2] < FAST_MAX,
-			"↓ held: the fall is at full gravity (+%.0f px/s a tick) and tops at %.0f px/s on tick %d (ends %.1f)" % [G_TICK, FAST_MAX, FAST_TOP_TICK, fast[29]])
+	check(_follows(fast, G_TICK, G_TICK, Spec.FAST_FALL_MAX) == 30 and is_equal_approx(fast[FAST_TOP_TICK - 1], Spec.FAST_FALL_MAX) and fast[FAST_TOP_TICK - 2] < Spec.FAST_FALL_MAX,
+			"↓ held: the fall is at full gravity (+%.0f px/s a tick) and tops at %.0f px/s on tick %d (ends %.1f)" % [G_TICK, Spec.FAST_FALL_MAX, FAST_TOP_TICK, fast[29]])
 	Input.action_press("move_down", 0.59)
 	await frames(2)
 	place(Vector2(FALL_X, TOP_Y))
@@ -198,7 +197,7 @@ func test_release_decay() -> void:
 	Input.action_release("move_down")
 	var got := await _fall(16)
 	var first := 0
-	while first < got.size() and is_equal_approx(got[first], FAST_MAX):
+	while first < got.size() and is_equal_approx(got[first], Spec.FAST_FALL_MAX):
 		first += 1
 	var tail: Array[float] = got.slice(first)
 	var steps := 0  # ticks from the first drop until it is at 210
@@ -207,8 +206,8 @@ func test_release_decay() -> void:
 	var low: float = got.min()
 	var even := true  # every drop is one tick of gravity
 	for i in steps:
-		even = even and is_equal_approx(tail[i], FAST_MAX - G_TICK * (i + 1))
-	check(is_equal_approx(top, FAST_MAX) and first <= 2 and tail.size() >= 12 and even
+		even = even and is_equal_approx(tail[i], Spec.FAST_FALL_MAX - G_TICK * (i + 1))
+	check(is_equal_approx(top, Spec.FAST_FALL_MAX) and first <= 2 and tail.size() >= 12 and even
 			and steps + 1 == BRAKE_TICKS and tail.slice(steps).all(func(v: float) -> bool: return is_equal_approx(v, FALL_MAX)),
 			"↓ released at %.0f px/s: the speed drops %.0f px/s a tick and is at %.0f on tick %d, never in one (first drop after %d ticks; on tick %d)" % [top, G_TICK, FALL_MAX, BRAKE_TICKS, first, steps + 1])
 	check(is_equal_approx(low, FALL_MAX), "...and never goes under %.0f px/s (lowest %.1f)" % [FALL_MAX, low])
@@ -309,7 +308,7 @@ func test_bounce_and_rise() -> void:
 	var odd_up := 0  # rising ticks whose step is not one tick of full gravity
 	var odd_down := 0  # the same for falling ticks
 	for i in range(2, vs.size()):
-		if scales[i] != 1.0 or scales[i - 1] != 1.0 or scales[i - 2] != 1.0 or vs[i] >= FAST_MAX:
+		if scales[i] != 1.0 or scales[i - 1] != 1.0 or scales[i - 2] != 1.0 or vs[i] >= Spec.FAST_FALL_MAX:
 			continue
 		var full := is_equal_approx(vs[i] - vs[i - 1], G_TICK)
 		if vs[i] <= 0.0:
@@ -358,7 +357,7 @@ func test_jump_rise() -> void:
 			break
 	var peak := start_y - top
 	check(peak >= 55.0 and peak <= 66.0, "a jump with ↓ held peaks about 60 px up, as without it (got %.1f)" % peak)
-	check(fastest > FALL_MAX + 1.0 and fastest <= FAST_MAX + 0.01, "...and comes down fast (up to %.1f px/s, over the float's %.0f)" % [fastest, FALL_MAX])
+	check(fastest > FALL_MAX + 1.0 and fastest <= Spec.FAST_FALL_MAX + 0.01, "...and comes down fast (up to %.1f px/s, over the float's %.0f)" % [fastest, FALL_MAX])
 	await _land()
 
 
@@ -400,7 +399,7 @@ func test_floor() -> void:
 			landed = true
 			break
 	fired += await _interacts(10)
-	check(landed and is_equal_approx(fastest, FAST_MAX) and fired == 0, "a fast fall landed with ↓ still held never interacts (landed %s, fell at %.0f px/s, interacts %d)" % [landed, fastest, fired])
+	check(landed and is_equal_approx(fastest, Spec.FAST_FALL_MAX) and fired == 0, "a fast fall landed with ↓ still held never interacts (landed %s, fell at %.0f px/s, interacts %d)" % [landed, fastest, fired])
 	Input.action_release("move_down")
 	await frames(3)
 	Input.action_press("move_down")
@@ -464,7 +463,7 @@ func _buffered_jump(x: float) -> Dictionary:
 ## tick, so `_clinging` read between ticks was false then too (test_wall holds "no cling").
 func test_wall_jump() -> void:
 	var wall := await _buffered_jump(WALL_X)
-	check(wall.wall and is_equal_approx(wall.speed, FAST_MAX), "(premise) the press comes in a fast fall with the wall within the cling's 2 px reach (wall %s, %.0f px/s)" % [wall.wall, wall.speed])
+	check(wall.wall and is_equal_approx(wall.speed, Spec.FAST_FALL_MAX), "(premise) the press comes in a fast fall with the wall within the cling's 2 px reach (wall %s, %.0f px/s)" % [wall.wall, wall.speed])
 	check(wall.jumped, "a fast fall along a wall, Jump pressed inside the 0.10 s buffer before the landing: the press is kept and the jump comes at the landing, %.0f px/s (jumped %s)" % [JUMP, wall.jumped])
 	await _land()
 	var open := await _buffered_jump(FALL_X)

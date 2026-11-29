@@ -120,7 +120,7 @@ func _test_base() -> void:
 	check(Tuning.BASE.size() == 41, "BASE has 41 keys: the 34 from the M1 exports, and bank_heal_min, cache_radius, flare_burn, flare_throw_x, flare_throw_y, flare_max and fast_fall_max, new in M2 (Stories 1.19, 1.22, 1.23, the 2026-11-28 experiment; got %d)" % Tuning.BASE.size())
 	# Experiment 2026-11-28, "Down in the air means down" (GDD Movement "Fast fall"): the number as
 	# the GDD has it, and over the M1 fall it stands beside: a fast fall that is slower is no choice.
-	check(Tuning.FAST_FALL_MAX == 270.0 and Tuning.FAST_FALL_MAX > Tuning.MAX_FALL, "Tuning.FAST_FALL_MAX is the GDD's 270 px/s, over MAX_FALL (got %s, over %s)" % [Tuning.FAST_FALL_MAX, Tuning.MAX_FALL])
+	check(Tuning.FAST_FALL_MAX == Spec.FAST_FALL_MAX and Tuning.FAST_FALL_MAX > Tuning.MAX_FALL, "Tuning.FAST_FALL_MAX is Spec.FAST_FALL_MAX, the GDD's %.0f px/s, over MAX_FALL (got %s, over %s)" % [Spec.FAST_FALL_MAX, Tuning.FAST_FALL_MAX, Tuning.MAX_FALL])
 	check(Tuning.BANK_HEAL_MIN == Spec.BANK_HEAL_MIN, "Tuning.BANK_HEAL_MIN is Spec.BANK_HEAL_MIN, %d links (GDD Health; got %s)" % [Spec.BANK_HEAL_MIN, Tuning.BANK_HEAL_MIN])
 	# FR24, GDD Economy "Ember Cache glow": the cache lures, so its radius is never under the notice
 	# floor. smoke_lurker's cache case overrides the radius, so only this holds the shipped value.

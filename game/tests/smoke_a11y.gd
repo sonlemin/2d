@@ -37,7 +37,7 @@ func run() -> void:
 	_room = _parts.room
 	_player = _parts.player
 	_camera = _parts.camera
-	_player.pogo_hit.connect(_camera.kick.bind(CameraRig.POGO_SHAKE))  # as world.gd wires it
+	_player.hit_burst.connect(_camera.kick.bind(CameraRig.POGO_SHAKE))  # as world.gd wires it: the burst, not every hit
 	for n in _room.get_children():
 		if n is Lurker:
 			n.set_physics_process(false)  # no lurker may notice the chain-light here

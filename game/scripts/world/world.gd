@@ -57,6 +57,7 @@ var _player: Player
 var _swap_pending := false
 var _safe_pos := Vector2.ZERO  # room-local (the room and World both sit at the origin, so it is the player's `position`); see last_safe_position()
 var _last_white_frame := -1  # the retired Player's last_white_frame, for the next life (Q1)
+var _last_burst_frame := -1  # ...and its last_burst_frame: the hit burst's gap holds across a death too (NFR8)
 var _play_clock_usec := 0  # Time.get_ticks_usec() at the last frame counted as play; 0 = none since the start or a pause
 var _last_death := {}  # the last death's SlotState.apply_death() report; see last_death_cost()
 
@@ -381,9 +382,11 @@ func _check_cache_room() -> void:
 ## The old Player leaves: out of groups `player` / `light_source` now, not at the end of the frame.
 ## Its last white hit flash goes to the next life, so "white at most once per second" (Q1) holds
 ## across a death: per life, a lethal white and a hit just after the respawn were 37 ticks apart
-## (review of Story 1.19).
+## (review of Story 1.19). Its last hit burst goes too (NFR8): RESPAWN_DELAY is 36 ticks today, past
+## the burst's 20, so this only matters if the delay is ever made shorter than the gap.
 func _retire_player() -> void:
 	_last_white_frame = _player.last_white_frame
+	_last_burst_frame = _player.last_burst_frame
 	remove_child(_player)
 	_player.queue_free()
 	_player = null
@@ -395,6 +398,7 @@ func _spawn_player(entry: StringName) -> void:
 		_retire_player()
 	_player = PlayerScene.instantiate()
 	_player.last_white_frame = _last_white_frame
+	_player.last_burst_frame = _last_burst_frame
 	_player.position = _room.entry_position(entry)
 	add_child(_player)
 	move_child(_player, _room_holder.get_index() + 1)  # the player draws on top of the room
@@ -403,7 +407,7 @@ func _spawn_player(entry: StringName) -> void:
 	_player.died.connect(_on_player_died)
 	_player.chain.banked.connect(Game.dive.add_carried)  # M1's banked embers are M2's carried ones
 	_player.chain.changed.connect(Game.slot.record_chain)
-	_player.pogo_hit.connect(_camera.kick.bind(CameraRig.POGO_SHAKE))
+	_player.hit_burst.connect(_camera.kick.bind(CameraRig.POGO_SHAKE))  # the burst, not every hit: it is rate-capped (NFR8)
 	_camera.follow(_player)
 
 

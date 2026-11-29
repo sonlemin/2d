@@ -498,7 +498,7 @@ const SAMPLES: Array = [
 	[&"a11y_gate", "ui/gutters.gd", "\tvar t := 0.0 if Fx.reduced_motion() else 0.2", false],
 	[&"a11y_gate", "world/camera_rig.gd", "\tif not Fx.shake_on():", false],
 	[&"a11y_gate", "world/camera_rig.gd", "\tvar _shake := 0.0", false],
-	[&"a11y_gate", "world/world.gd", "\t_player.pogo_hit.connect(_camera.kick.bind(CameraRig.POGO_SHAKE))", false],
+	[&"a11y_gate", "world/world.gd", "\t_player.hit_burst.connect(_camera.kick.bind(CameraRig.POGO_SHAKE))", false],
 	[&"a11y_gate", "actors/player.gd", "\t# steady under reduce_flashing (Fx decides)", false],
 	[&"a11y_gate", "actors/player.gd", "\tvar s := \"shake it\"", false],
 	# Story 1.17 D12: raw player text after a sink, and the near-misses that must stay quiet.

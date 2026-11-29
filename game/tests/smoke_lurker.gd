@@ -228,7 +228,7 @@ func test_light_source() -> void:
 	_chain(CHAIN_MID)
 	await frames(30)
 	var before := ls.shown_radius()
-	_p._on_pogo_hit()  # the chain's hit and the light's kick, as a landed pogo makes them
+	_p._on_pogo_hit(true)  # the chain's hit and the light's kick, as a landed pogo that plays its burst makes them
 	Game.clock.clear()  # its hitstop would slow the easing below
 	await frames(1)
 	check(ls.radius() == _p.chain.light_radius() and ls.radius() == ChainState.radius_for(CHAIN_MID + 1),

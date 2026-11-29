@@ -363,6 +363,10 @@ func test_death_and_respawn() -> void:
 		old.chain.add_hit()
 	var held := old.chain.held
 	old.global_position += Vector2(0, 160)  # die away from P
+	# The gaps of the white hit flash and of the hit burst belong to the screen, not to a life
+	# (NFR8): World hands both ticks to the next player. Marker values: no hit set them.
+	old.last_white_frame = 4321
+	old.last_burst_frame = 8765
 	old.die()
 	check(Game.slot.deaths == 1, "a death records one death on the slot (got %d)" % Game.slot.deaths)
 	# Story 1.22: on Normal the held embers are lost and the carried ones drop as the Ember Cache.
@@ -383,6 +387,7 @@ func test_death_and_respawn() -> void:
 	check(_spawned.size() == 1 and _spawned[0] == p, "player_spawned fired once, with the new player (fired %d)" % _spawned.size())
 	check(_spawned_at.size() == 1 and _spawned_at[0] == spawn, "...spawned at P, not where it died (got %s, P is %s)" % [_spawned_at, spawn])
 	check(_camera().target == p, "the camera follows the new player")
+	check(p != null and p.last_white_frame == 4321 and p.last_burst_frame == 8765, "the new player starts with the old one's last white flash and last hit burst ticks, so both gaps hold across a death (got %d, %d)" % [p.last_white_frame if p != null else -1, p.last_burst_frame if p != null else -1])
 	var back := Game.dive.carried
 	for i in 4:
 		p.chain.add_hit()
@@ -422,19 +427,26 @@ func _gutter_row() -> int:
 
 
 ## Code review 1.16: World makes the pogo → shake wire on every spawn (_swap_room), and no test
-## failed without it (smoke_a11y wires its own harness). The signal a real pogo emits, on the
-## player World respawned, must reach the rig.
+## failed without it (smoke_a11y wires its own harness). The signal a real pogo's burst emits, on
+## the player World respawned, must reach the rig. Since 2026-11-29 that is hit_burst, never
+## pogo_hit: a counted hit inside the burst's gap shakes nothing (NFR8).
 func test_pogo_wire() -> void:
 	var p := _player()
 	_camera().snap()
 	await frames(1)
 	check(_camera().offset == Vector2.ZERO, "setup: the camera is still before the hit (offset %s)" % _camera().offset)
 	p.pogo_hit.emit()
+	var early := false
+	for i in 3:
+		await frames(1)
+		early = early or _camera().offset != Vector2.ZERO
+	check(not early, "pogo_hit alone shakes nothing: a counted hit is not always a burst (NFR8)")
+	p.hit_burst.emit()
 	var moved := false
 	for i in 3:
 		await frames(1)
 		moved = moved or _camera().offset != Vector2.ZERO
-	check(moved, "World wires pogo_hit to the camera's kick on the respawned player: the hit shakes the view")
+	check(moved, "World wires hit_burst to the camera's kick on the respawned player: the burst shakes the view")
 	_camera().snap()
 
 

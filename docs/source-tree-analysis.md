@@ -114,11 +114,12 @@ pixel_art_game/
 │   │   ├── smoke_rooms.gd        # Every room file: validation, cross-file checks, sweeps, lurker guarantees
 │   │   ├── smoke_bot.gd          # The descent bot in every spine room: chain ≥ 5, no live chain at an exit
 │   │   ├── smoke_moves.gd        # The M1 move checks on m1_shaft: pogo, landing, jump, cling, Snuff release
-│   │   ├── smoke_fast_fall.gd    # ↓ in the air on tests/rooms/moves/t_fast_fall.txt: fast fall, release, the same pogo bounce, the flash gap (experiment 2026-11-28, tuned 2026-11-29)
+│   │   ├── smoke_fast_fall.gd    # ↓ in the air on tests/rooms/moves/t_fast_fall.txt: fast fall, release, the same pogo bounce, the flash gap
 │   │   ├── smoke_world.gd        # World: tree, framing, state wiring, respawn without a reload, play rect, R16 loop
 │   │   ├── smoke_room_swap.gd    # Room swaps on tests/rooms/swap/ (t_swap_a, t_swap_b): backstop, arrival, killed cells
 │   │   ├── smoke_embers.gd       # The Ember Cache on world.tscn: drop, rebuild, recovery, drop spots, tiers, saves, a harmless hunt
 │   │   ├── smoke_anchors.gd      # Anchors, ↓ interact and the Lift Station rest on world.tscn (tests/rooms/anchors/), the real and failed save, the loop on m1_shaft (Story 1.24)
+│   │   ├── smoke_burst.gd        # The hit burst's cap (NFR8, 2026-11-29): a hit inside 20 ticks of the last burst is whole and quiet
 │   │   ├── smoke_flare.gd        # Flare Toss with a real tap and a real flare: toss, flight, burn, lure, cling toss, cap, a real World (Story 1.23)
 │   │   ├── smoke_player_input.gd # Movement pinned from M1 + PlayerInput intents on tests/rooms/input/t_input.txt
 │   │   ├── smoke_lurker.gd       # Light sensing on tests/rooms/sensing/: the M1 trace, LightSource, retargeting, stirring, Q1/Q2 (Story 1.20)

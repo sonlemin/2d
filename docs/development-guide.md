@@ -97,7 +97,7 @@ godot --headless --path game res://tests/runner.tscn -- res://tests/test_theme.g
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_rooms.gd           # every room file: validation, cross-file links, sweeps, lurker guarantees
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_bot.gd             # the descent bot in every spine room
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_moves.gd           # the M1 move checks on m1_shaft
-godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_fast_fall.gd       # ↓ in the air (experiment 2026-11-28, tuned 2026-11-29): the fast fall and its release, the same pogo bounce, the flash gap on one row
+godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_fast_fall.gd       # ↓ in the air: the fast fall and its release, the same pogo bounce, the flash gap on one row
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_world.gd           # World: tree, framing, state wiring, respawn without a reload, R16 loop
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_room_swap.gd       # room swaps on the test rooms in tests/rooms/swap/
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_lurker.gd          # light sensing on tests/rooms/sensing/: the M1 trace, LightSource, retargeting with a stand-in flare, stirring and its pacing, Q1/Q2
@@ -108,6 +108,7 @@ godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_palett
 godot --headless --path game res://tests/runner.tscn -- res://tests/test_embers.gd           # the ember stages, pure: take_carried(), deposit_from(), apply_death() per tier, recover_cache(), the emit order, the cache's save shape, FR25 by source
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_embers.gd          # the Ember Cache in World: the drop spot (ground, mid-air, hazard, the up fallback), Easy and Hard, a second death, saves, a cache in an unknown room, a cache hunt
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_anchors.gd         # anchors and the rest on tests/rooms/anchors/: a touch lights, the respawn point, a death, ↓, the rest and its tick, the cache, the real and the failed save, a standalone room, the loop on m1_shaft
+godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_burst.gd           # the hit burst's cap (NFR8): quiet hits inside 20 ticks of the last burst, on pogo hits, an uncounted kill, slashes and the late press at a capped chain
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_flare.gd           # Flare Toss with a real tap and a real flare: the toss, the flight and the surfaces, the burn and fade, no damage, the lure, the cling toss, the cap, a real World
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_perf.gd            # the perf kit in World: --perf=3 in perf_worst holds the chain and the budget every tick, the summary; --glow, bad --perf, the view rect, m1_shaft unchanged
 ```

@@ -4,10 +4,12 @@ extends Node
 ## reach a chain of Spec.BOT_MIN_CHAIN (GDD Level Progression: "an automated bot must reach a chain
 ## of ≥ 5 in every spine shaft"), never cross an exit with a live chain (the World backstop would
 ## fire on its line), and reach the down exit alive. This checks the layout, not survival or feel.
-## Code review 1.16: it also times its pogo hits. Each hit plays its sparks, light swell, popup and
-## shake once, so two hits closer than Spec.POGO_GAP_MIN would pass the flash cap (NFR8). The
-## attack cooldown alone allows about 0.29 s; the bounce between targets is what keeps hits apart,
-## and that is the layout's doing. This is the bot's line, not every line a player can find.
+## Code review 1.16: it also times its pogo hits. A hit's burst (sparks, light swell, popup, shake)
+## plays at most once per Spec.POGO_GAP_MIN (NFR8; Fx.BURST_GAP_TICKS since 2026-11-29, held by
+## smoke_burst), so two hits closer than that would leave the second one quiet. The attack
+## cooldown alone allows about 0.29 s; the bounce between targets is what keeps hits apart, and
+## that is the layout's doing: on the bot's line no hit loses its burst. This is the bot's line,
+## not every line a player can find (a late press at a capped chain measured 18 frames).
 ## Run: godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_bot.gd
 
 const RoomHarness := preload("res://tests/room_harness.gd")

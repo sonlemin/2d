@@ -13,7 +13,7 @@ const POPUP_RISE_AC8 := 14.0  ## px, AC8: M1's popup rise, kept (the design docs
 ## combined modulate alpha is < 0.007, so a warm-up drawn below it draws nothing.
 const CANVAS_CULL_ALPHA := 0.007
 ## Public static functions on Fx that are not effects: the materials, the gate readers, warm-up.
-const NOT_EFFECTS := ["unshaded", "additive", "flash_material", "white_flash_allowed", "reduce_flashing", "shake_on", "reduced_motion", "warm_up"]
+const NOT_EFFECTS := ["unshaded", "additive", "flash_material", "white_flash_allowed", "burst_allowed", "reduce_flashing", "shake_on", "reduced_motion", "warm_up"]
 ## Story 1.19's hit flash, from its ACs (epics 1.19, UX-DR126), never read from Fx:
 const FLASH_TICKS_AC8 := 4  ## 67 ms of white from the hit tick
 const DIM_TICKS_AC8 := 6  ## 100 ms of dim under reduce flashing
@@ -44,6 +44,7 @@ func run() -> void:
 	_test_hit_flash_reduced()
 	_test_hit_flash_flip()
 	_test_flash_cap()
+	_test_burst_gate()
 	await _test_popup_motion()
 	await _test_warm_up()
 	Game.reset_for_tests()
@@ -353,6 +354,48 @@ func _test_flash_cap() -> void:
 	for k in FLASH_TICKS_AC8:
 		alphas.append(Fx.blink_alpha(Spec.INVULN_S - k * TICK))
 	check(alphas.all(func(a: float) -> bool: return a == 1.0), "the blink is lit (alpha 1) on the white flash's %d ticks (got %s)" % [FLASH_TICKS_AC8, alphas])
+
+
+## The hit bursts that play when hits come every `every` ticks and the caller keeps the Player's
+## protocol: ask once per hit tick, record the tick only when the burst plays. `record_all` is the
+## wrong protocol (a quiet hit recorded too), for the firing sample.
+func burst_sim(every: int, total := 600, record_all := false) -> Array[int]:
+	var bursts: Array[int] = []
+	var last := -1
+	for t in range(0, total, every):
+		var loud := Fx.burst_allowed(last, t)
+		if loud:
+			bursts.append(t)
+		if loud or record_all:
+			last = t
+	return bursts
+
+
+## NFR8 (sonlm, 2026-11-29): the hit burst plays at most once per Fx.BURST_GAP_TICKS, which is
+## Spec.POGO_GAP_MIN, whatever the rate of the hits themselves.
+func _test_burst_gate() -> void:
+	var gap := Fx.BURST_GAP_TICKS
+	check(gap / float(Engine.physics_ticks_per_second) >= Spec.POGO_GAP_MIN and (gap - 1) / float(Engine.physics_ticks_per_second) < Spec.POGO_GAP_MIN,
+			"Fx.BURST_GAP_TICKS (%d) is the fewest ticks that make Spec.POGO_GAP_MIN (%.3f s): 3 bursts a second at most, and not one tick more of quiet than the cap needs" % [gap, Spec.POGO_GAP_MIN])
+	check(Fx.burst_allowed(-1, 0) and Fx.burst_allowed(-1, 5), "burst_allowed(): never played before (-1) is allowed, at any tick")
+	check(not Fx.burst_allowed(100, 100 + gap - 1) and not Fx.burst_allowed(100, 101) and not Fx.burst_allowed(100, 100),
+			"...a burst %d ticks ago, 1 tick ago or on this tick is not (the caller asks once per tick, so a second ask on a tick would be a second burst)" % (gap - 1))
+	check(Fx.burst_allowed(100, 100 + gap) and Fx.burst_allowed(100, 400), "...and %d ticks ago, or long ago, is (the near-miss)" % gap)
+	var worst := 9999
+	var worst_at := 0
+	var most := 0
+	for every in range(1, 61):
+		var bursts := burst_sim(every)
+		for i in range(1, bursts.size()):
+			if bursts[i] - bursts[i - 1] < worst:
+				worst = bursts[i] - bursts[i - 1]
+				worst_at = every
+		for b in bursts:  # the most bursts in any 60-tick window that starts at a burst
+			most = maxi(most, bursts.filter(func(x: int) -> bool: return x >= b and x < b + 60).size())
+	check(worst >= gap and most <= int(Spec.FLASH_HZ_MAX), "hits every 1 to 60 ticks, the burst recorded only when it plays: two bursts are never under %d ticks apart (closest %d, at a hit every %d ticks) and at most %d start in any second (cap %s)" % [gap, worst, worst_at, most, Spec.FLASH_HZ_MAX])
+	var every_18 := burst_sim(18)
+	check(every_18.size() >= 10 and every_18[1] - every_18[0] == 36, "...hits every 18 ticks: every second hit plays its burst (%d bursts in 600 ticks, the first two %d apart)" % [every_18.size(), every_18[1] - every_18[0]])
+	check(burst_sim(18, 600, true).size() == 1, "...and the wrong protocol is told apart: a quiet hit recorded as a burst would leave hits every 18 ticks silent after the first (the firing sample)")
 
 
 func _sparks(parent: Node) -> CPUParticles2D:

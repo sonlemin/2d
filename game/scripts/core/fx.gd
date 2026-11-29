@@ -5,8 +5,9 @@ class_name Fx
 ## Also the accessibility gate (AR57, Story 1.16 D1): the only script that reads reduce flashing,
 ## screen shake and reduced motion (lint a11y_gate). Camera shake, the invulnerability blink and the
 ## UI kit's easing ask the readers below; there are no per-effect toggles. EFFECTS declares each
-## effect with its rate: test_fx holds the periodic ones to the caps and smoke_bot holds the pogo-hit
-## one-shots apart (NFR8, UX-DR125).
+## effect with its rate: test_fx holds the periodic ones to the caps, and the hit burst (sparks,
+## chain popup, light swell, camera kick) plays at most once per BURST_GAP_TICKS, by
+## burst_allowed() (NFR8, UX-DR125).
 
 const SPARK := Palettes.AMBER  ## the reserved chain-amber, one home (Story 1.18 D8; was Color(1.0, 0.82, 0.48), #ffd17a)
 const SPARK_COUNT := 14  ## particles per pogo spark burst; presentation (M1 value, was pop()'s default).
@@ -34,27 +35,42 @@ const HIT_DIM := 0.6  ## self_modulate brightness of that dim (epics 1.19 "60%";
 ## without it, and 3.0 with it (NFR8; simulated in test_fx). The dim and the blink always run.
 ## Reviewed at 1.30.
 const HIT_FLASH_GAP_TICKS := 60
+## Ticks from one hit burst to the next (NFR8: 3 flashes a second is one per 20 ticks, the number
+## tests/spec.gd holds as POGO_GAP_MIN). The burst is what a swing's hit plays at the player: the
+## sparks on each body it reaches, and for a counted pogo hit the chain popup, the light swell and
+## the camera kick. The attack cooldown allows a swing every 0.22 s, and the bounce does not always
+## lift the pogo box out of a row: at a capped chain a late press and a step to a neighbour
+## measured two counted hits 18 frames apart, and two ground slashes come 14 apart (2026-11-29).
+## So the cap is on the burst, never on the hit (sonlm, 2026-11-29): a hit inside the gap counts in
+## full (link, bounce, hitstop, the kill) and plays no burst. Ticks, so a hitstop cannot stretch it.
+const BURST_GAP_TICKS := 20
 
 enum Kind { ONCE, PULSE, BLINK, MOTION }
 
 ## Everything in the game that flashes, blinks, pulses, shakes or eases (NFR8, UX-DR125, Story 1.16
 ## D3). A new effect adds its row here and draws through this gate.
 ## - hz is 0 for ONCE: a one-shot's rate is its trigger's. The cooldown alone does not hold the cap
-##   (0.22 s apart is 4.5 per second), so the pogo-hit ones (sparks, chain popup, shake, light kick,
-##   and the bank popup, at most one per chain) are held by smoke_bot, which measures the smallest
-##   real-time gap between two pogo hits in every spine room against Spec.POGO_GAP_MIN.
+##   (0.22 s apart is 4.5 per second), so the hit burst (sparks, chain popup, camera kick, light
+##   kick) is gated: the Player asks burst_allowed() once per tick and plays it at most once per
+##   BURST_GAP_TICKS (smoke_burst holds it on a late press, an uncounted kill and two slashes).
+##   smoke_bot still measures the smallest gap between two pogo hits in every spine room against
+##   Spec.POGO_GAP_MIN: on the bot's line no hit loses its burst.
 ## - MOTION moves or scales a sprite without changing its brightness: declared here, not rate-capped
 ##   (the cap is on flashes). Its hz is the rate it runs at, for the record.
 ## - `reduced` names the reduced variant in words; a row without one says why in `why`.
 ## - `fn` names the Fx function that draws it ("" when it lives elsewhere). test_fx checks that every
 ##   public effect function on Fx has a row; an effect drawn elsewhere is declared by hand.
 const EFFECTS := {
-	&"pogo_sparks": {kind = Kind.ONCE, hz = 0.0, fn = "pop", reduced = "reduce flashing: half the count, max size 2 -> 1 px (the 1 px floor, D5)"},
-	&"popup": {kind = Kind.ONCE, hz = 0.0, fn = "popup", reduced = "reduced motion: fades in place, no rise"},
-	&"chain_popup": {kind = Kind.ONCE, hz = 0.0, fn = "chain_popup", reduced = "reduced motion: as popup, which draws it"},
-	&"camera_shake": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "shake off: none (CameraRig asks shake_on())"},
+	&"pogo_sparks": {kind = Kind.ONCE, hz = 0.0, fn = "pop", reduced = "reduce flashing: half the count, max size 2 -> 1 px (the 1 px floor, D5)",
+			why = "part of the hit burst: the Player plays them on each body a swing reaches, at most once per BURST_GAP_TICKS (burst_allowed())"},
+	&"popup": {kind = Kind.ONCE, hz = 0.0, fn = "popup", reduced = "reduced motion: fades in place, no rise",
+			why = "the bank and loss popups (player.gd) are not part of the hit burst and have no gate: a Flare Toss banks with one on every tap; whether a small fading label is a flash is open until the gutter HUD replaces them (Stories 1.25 to 1.27)"},
+	&"chain_popup": {kind = Kind.ONCE, hz = 0.0, fn = "chain_popup", reduced = "reduced motion: as popup, which draws it",
+			why = "part of the hit burst: one per counted pogo hit that plays its burst (burst_allowed())"},
+	&"camera_shake": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "shake off: none (CameraRig asks shake_on())",
+			why = "part of the hit burst: World kicks the rig on Player.hit_burst, never on pogo_hit (burst_allowed())"},
 	&"light_kick": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
-			why = "one 18 px swell of the player's light, eased back, per pogo hit (LightSource.kick(), from player.gd): a change of radius, never an on/off flash"},
+			why = "one 18 px swell of the player's light, eased back, per counted pogo hit that plays its burst (LightSource.kick(), from player.gd; burst_allowed()): a change of radius, never an on/off flash"},
 	&"swing_arcs": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
 			why = "the slash and pogo arcs (player.gd) show for the 0.12 s or 0.22 s a swing can hit, once per Attack press: the player's own action at their own pace, not a flash the game plays at them (sonlm's laptop look, 2026-11-21: reads as a normal attack)"},
 	&"invuln_blink": {kind = Kind.BLINK, hz = INVULN_BLINK_HZ, fn = "blink_alpha", reduced = "reduce flashing: steady transparency (STEADY_ALPHA)"},
@@ -120,6 +136,14 @@ static func white_flash_allowed(last: int, now: int) -> bool:
 	return last < 0 or now - last >= HIT_FLASH_GAP_TICKS
 
 
+## NFR8 (sonlm, 2026-11-29): a new hit burst only when the last one played at least
+## BURST_GAP_TICKS ago. Ticks are Engine.get_physics_frames() values; `last` < 0 is never. The
+## caller asks once per tick and records `now` only when the burst plays: a hit that stayed quiet
+## must not push the next burst back.
+static func burst_allowed(last: int, now: int) -> bool:
+	return last < 0 or now - last >= BURST_GAP_TICKS
+
+
 ## Draws the hit flash on `item` at `tick` ticks after the hit (0 = the hit tick), and restores it
 ## once it is over (`material` null, `self_modulate` white). Returns true while it still draws, so the
 ## caller keeps ticking it, and false once it has restored. White for HIT_FLASH_TICKS when `white`
@@ -175,7 +199,8 @@ static func pulse(t: float, hz: float) -> float:
 	return 0.5 + 0.5 * sin(t * TAU * hz)
 
 
-## The pogo spark (Story 1.16 D6): every pogo hit kills a crawler today and this is its burst. Under
+## The hit spark (Story 1.16 D6): the Player plays it on each body a swing reaches, when the hit
+## burst is allowed (burst_allowed(); this function itself never asks, so the caller must). Under
 ## reduce flashing, half the count and a 1 px max size (UX-DR126). "Half the size" keeps the 1 px
 ## floor (D5): a 0.5 px quad at nearest filter drops in and out between pixel centres, a flicker of
 ## its own.

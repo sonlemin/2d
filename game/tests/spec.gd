@@ -14,11 +14,12 @@ const STIR_STEP := 0.35  ## GDD Predators: Lurker: "The eye is half-open at once
 const STIR_REACH := 96.0  ## GDD Predators: Lurker: "Stirs (off screen): if it would wake but sits just off screen (within 96 px of the edge)"; exact: how far past the play area a lurker still warns.
 const LEDGE_FALL_TIME := 1.5  ## GDD Level Types: spine shaft "ledges every ≤ 1.5 s of fall"; Sequence Breaking: "a ledge or wall to cling to within a 210 px/s fall of 1.5 s".
 const LEDGE_FALL_MAX := 315.0  ## GDD Level Types / Sequence Breaking: 1.5 s at 210 px/s = 315 px; spine ledges and hazard pits are measured in rows against it.
+const FAST_FALL_MAX := 270.0  ## GDD Movement: Fast fall (↓ held in the air) "full gravity while falling (no ×0.6 float); max 270 px/s": the fall's top speed with ↓ held, above the 210 px/s normal fall.
 const NARROW_MIN := 6  ## GDD Level Types: Narrow stretch "6–10 tiles wide; no ledges; walls always within reach": the narrowest open run in a cling= stretch row.
 const NARROW_MAX := 10  ## GDD Level Types: Narrow stretch "6–10 tiles wide": the widest open run in a cling= stretch row, so both walls stay in reach.
 const LIGHTS_ON_SCREEN_MAX := 6  ## GDD Open Questions: "The light budget is ≤ 6 `PointLight2D` on screen and flares always keep theirs" (architecture AR46), confirmed at the CP1 gate (1.15); a ceiling: never loosen it without the GDD.
 const FLASH_HZ_MAX := 3.0  ## GDD Accessibility: "Flash safety: no more than 3 flashes per second anywhere" (NFR8, UX-DR125); a ceiling for every effect.
-const POGO_GAP_MIN := 1.0 / FLASH_HZ_MAX  ## GDD Accessibility: "Flash safety: no more than 3 flashes per second anywhere" (NFR8): s of real time between two pogo hits, since each hit plays its sparks, light swell, popup and shake once; a floor on the bot's line in every spine room.
+const POGO_GAP_MIN := 1.0 / FLASH_HZ_MAX  ## GDD Accessibility: "Flash safety: no more than 3 flashes per second anywhere" (NFR8): s of real time between two hit bursts (sparks, chain popup, light swell, camera kick). Fx.BURST_GAP_TICKS holds it for every hit (smoke_burst, test_fx); on the bot's line in every spine room the hits themselves are this far apart, so no hit there loses its burst (smoke_bot).
 const PULSE_HZ_MAX := 2.0  ## GDD Predators: Lurker: eyes "pulse at 2 Hz", the gutter frame "pulsing … (≤ 2 Hz)" (UX-DR125: pulses ≤ 2 Hz).
 const BLINK_HZ := 2.5  ## GDD Combat damage table: crawler contact "0.6 s invulnerable (blinking at 2.5 Hz)" (UX-DR125: blinks 2.5 Hz).
 const MAX_HP := 4  ## GDD Health and damage (M2): "Health: 4 HP"; the respawn's HP (FR13).

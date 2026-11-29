@@ -124,7 +124,7 @@ func _test_pogo_requests_hitstop() -> void:
 	add_child(player)
 	await get_tree().physics_frame
 	var early := probe(0.03)
-	player._on_pogo_hit()
+	player._on_pogo_hit(true)  # a hit that plays its burst
 	await early.timeout
 	check(Game.clock.is_active(&"hitstop") and absf(Engine.time_scale - 0.05) < EPS, "a pogo hit requests the hitstop through Game.clock, scale 0.05 (got %.4f)" % Engine.time_scale)
 	await wait(0.12)

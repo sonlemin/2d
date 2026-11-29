@@ -56,5 +56,6 @@ func contact_cause() -> StringName:
 func take_hit() -> void:
 	if cell != Vector2i(-1, -1):
 		Game.dive.mark_killed(room_id, cell)  # stays dead this dive, across deaths and room swaps
-	Fx.pop(get_parent(), global_position)
+	# No sparks here: the hit's burst is the hitter's to play, since it is rate-capped (NFR8;
+	# Player._process_swing(), Fx.burst_allowed()).
 	queue_free()

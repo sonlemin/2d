@@ -2,7 +2,7 @@
 title: 'Experiment: Down in the air means down (fast fall; the short pogo bounce removed 2026-11-29)'
 type: 'feature'
 created: '2026-11-28'
-status: 'in-review'
+status: 'done'
 baseline_commit: '49b12522a731a83e4834ad5fd5afa1e3de2fc839'
 context:
   - '{project-root}/_bmad-output/project-context.md'
@@ -86,6 +86,8 @@ context:
 - **2026-11-28, review of the fix.** *Finding (one fresh reviewer on the loop-1 delta):* the docs said the re-arm costs "about 3 ticks more than the cooldown already allows"; it costs about 2 to 15, by how late in its swing the hit landed, and a press in about its first 13 ticks is dropped. It also held back a slash on the floor, which can never be a counted hit. *Amended:* the numbers in every doc and comment; the delay holds back air swings only; the sweep now asserts its premises and that it binds (smallest gap 20 frames); a coyote jump beside a wall with Down held is pinned. *KEEP:* the 20 real ticks from the hit, local to `player.gd`.
 
 - **2026-11-29, sonlm's feel check (build `20261128-5e95664`), the intent renegotiated.** *Answers:* Down gives the control asked for; the short bounce is too short to steer and gets in the way of a Down held by habit; Down after the hit not cutting the rise is fine; at 330 px/s what comes up from below is hard to dodge (sonlm confirmed the reading); the flare left behind is not a problem; the question about a swallowed press was not understood. *Chosen by sonlm from option lists:* remove the short bounce; fast fall 270 px/s. *Amended:* the frozen block's Approach, key count, pogo, flash-cap and matrix lines, each marked 2026-11-29; `short_pogo_velocity`, `Player.SHORT_BOUNCE_REARM_TICKS` and `rebound_errors()` are gone; `smoke_fast_fall` lost the re-arm and short-bounce cases and the deep-hit sweep, and gained the tick-for-tick rise comparison and the swing-to-swing check. *Found on the way, deferred with an owner:* the deep-hit sweep with the full bounce and Down never pressed gives two counted hits 18 frames apart at a capped chain, so the hole is the base game's (ledger, Story 1.30); Down makes the late press that reaches it easier to get and adds no closer hit. *KEEP:* the firm 0.6 threshold, the brake on release, no cling with Down held, `fall_cap_errors()`, the experiment marks in the docs until the second feel check.
+
+- **2026-11-29, sonlm's second feel check (build `20261129-4ed97c2`): kept.** 270 px/s is fast enough to hold Down for, what comes up can be dodged, and the full bounce feels right with Down held by habit. Merged into `feat/m2-e1` (299eab4); the ledger's merge item is done in the commit after it (`Spec.FAST_FALL_MAX`, the comments, the marks). The flash cap's hole is closed on the base game by the hit burst's rate cap (sonlm chose to limit the effects; decision log 2026-11-29, `smoke_burst`), which also makes this spec's flash-cap line hold for every hit. Status `done`.
 
 ## Design Notes
 

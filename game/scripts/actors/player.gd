@@ -12,8 +12,12 @@ extends CharacterBody2D
 
 signal died
 signal chain_changed(count: int)
-## A pogo landed: World kicks its CameraRig, which owns the shake (AR27).
+## A pogo landed and counted: a link, the bounce. Emitted for every counted hit, burst or not.
 signal pogo_hit
+## A counted pogo hit played its part of the hit burst (the light swell, the chain popup): World
+## kicks its CameraRig, which owns the shake (AR27). Not every counted hit does: the burst is
+## rate-capped (NFR8, Fx.burst_allowed()). A slash kill's sparks are a burst too and emit nothing.
+signal hit_burst
 
 # Gameplay numbers live in rules/tuning.gd and are read through Game.tuning each tick (AR15).
 # These stay local because no system bends them (Story 1.3 D1).
@@ -51,6 +55,10 @@ var _flash_white := false  # that flash may draw white (the Q1 gap allowed it)
 ## (Q1); -1 never. Public: World hands it to the next life at a respawn, so the gap holds across a
 ## death (review of Story 1.19).
 var last_white_frame := -1
+## The physics frame the last hit burst played (sparks, chain popup, light swell, camera kick), -1
+## for never: a burst plays at most once per Fx.BURST_GAP_TICKS (NFR8; sonlm, 2026-11-29). Public
+## for the same reason as last_white_frame: World carries it to the next life.
+var last_burst_frame := -1
 
 @onready var _sprite: Sprite2D = $Sprite
 @onready var _slash: Area2D = $Slash
@@ -326,18 +334,28 @@ func _process_swing() -> void:
 	var box := _pogo if _swing_is_pogo else _slash
 	# A pogo that reaches the ground (landing frame) is just a downward slash: no bounce, no link.
 	var counts := _swing_is_pogo and not is_on_floor()
+	# The hit's burst is rate-capped (NFR8): asked once per tick, before the bodies, so every body
+	# this tick reaches gets the same answer, and recorded only when a burst plays, so a quiet hit
+	# never pushes the next burst back. Quiet or not, the hit itself is whole.
+	var now := Engine.get_physics_frames()
+	var loud := Fx.burst_allowed(last_burst_frame, now)
 	for body in box.get_overlapping_bodies():
 		if not body.has_method("take_hit") or body.is_queued_for_deletion():
 			continue
 		body.take_hit()
+		if loud:
+			Fx.pop(_fx_parent(), body.global_position)
+			last_burst_frame = now
 		if counts and not _swing_hit:
 			_swing_hit = true
-			_on_pogo_hit()
+			_on_pogo_hit(loud)
 	if _swing_left <= 0.0:
 		_set_swing_visible(false)
 
 
-func _on_pogo_hit() -> void:
+## `loud`: this hit plays its burst (the light swell, the camera kick, the chain popup). A hit
+## inside Fx.BURST_GAP_TICKS of the last burst is quiet: everything else here still happens.
+func _on_pogo_hit(loud: bool) -> void:
 	# The same bounce with Down held or not (feel check 2026-11-29, sonlm: a shorter bounce with
 	# Down held was too short to steer and got in the way of a Down held by habit).
 	velocity.y = Game.tuning.f(&"pogo_velocity")
@@ -346,10 +364,12 @@ func _on_pogo_hit() -> void:
 	_can_dash = true  # pogo refreshes the air dash: keeps the chain steerable
 	_cling_left = Game.tuning.f(&"cling_grace")
 	chain.add_hit()
-	light_source.kick(LIGHT_KICK)
 	_sprite.scale = Vector2(0.75, 1.3)  # stretch up out of the bounce
 	pogo_hit.emit()
-	Fx.chain_popup(_fx_parent(), global_position, chain.count, ChainState.ember_value(chain.count))
+	if loud:
+		light_source.kick(LIGHT_KICK)
+		hit_burst.emit()
+		Fx.chain_popup(_fx_parent(), global_position, chain.count, ChainState.ember_value(chain.count))
 	_freeze_frame()
 
 
