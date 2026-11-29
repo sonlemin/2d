@@ -23,6 +23,7 @@ const RUN_ACCEL := 900.0  ## px/s²; how fast the run reaches top speed on the g
 const AIR_ACCEL := 1500.0  ## px/s²; snappier steering in the air, to line up the next pogo (GDD Movement, FR1; M1 player.air_accel). M1 value, unchanged.
 const GRAVITY := 900.0  ## px/s²; pull while rising, which with JUMP_VELOCITY sets the ≈ 60 px apex (GDD Movement, FR1; M1 player.gravity). M1 value, unchanged.
 const MAX_FALL := 210.0  ## px/s terminal fall; slowed so a dive reads and ledges come in time (GDD Movement, FR1; M1 player.max_fall). Was 330.
+const FAST_FALL_MAX := 270.0  ## px/s terminal fall while Down is held in the air, under full gravity (no FALL_GRAVITY_SCALE float): the player's choice to descend faster and see less ahead, about 0.63 s of warning against 0.85 s at MAX_FALL (GDD Movement "Fast fall"; experiment 2026-11-28, sonlm). Was 330, M1's MAX_FALL before its playtest: at the 2026-11-29 feel check what comes up from below was hard to dodge (sonlm). New in M2.
 const FALL_GRAVITY_SCALE := 0.6  ## × gravity while falling; rising is unchanged, so a dive floats (GDD Movement, FR1; M1 player.fall_gravity_scale). M1 value, unchanged.
 const JUMP_VELOCITY := -330.0  ## px/s launch; apex ≈ 60 px (3.75 tiles) with GRAVITY (GDD Movement, FR1; M1 player.jump_velocity). Was -270 (apex ≈ 40 px).
 const JUMP_CUT := 0.45  ## × upward velocity on an early Jump release; a tap is a short hop, a hold the full jump (GDD Movement, FR1; M1 player.jump_cut). M1 value, unchanged.
@@ -82,6 +83,7 @@ const BASE := {
 	&"air_accel": AIR_ACCEL,
 	&"gravity": GRAVITY,
 	&"max_fall": MAX_FALL,
+	&"fast_fall_max": FAST_FALL_MAX,
 	&"fall_gravity_scale": FALL_GRAVITY_SCALE,
 	&"jump_velocity": JUMP_VELOCITY,
 	&"jump_cut": JUMP_CUT,

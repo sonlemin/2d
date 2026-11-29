@@ -43,7 +43,7 @@ Tags: `[E#]` is the epic that owns the requirement in the GDD's high-level `epic
 
 **Movement and core kit (M1, carried into M2)**
 
-FR1: Movement uses the M1 tuning: run 110 px/s (ground accel 900 px/s², air accel 1500 px/s²); jump −330 px/s (apex ≈ 60 px), early release = velocity ×0.45; gravity 900 px/s² rising, ×0.6 falling, max fall 210 px/s; coyote time 0.08 s; jump buffer 0.10 s. [M1]
+FR1: Movement uses the M1 tuning: run 110 px/s (ground accel 900 px/s², air accel 1500 px/s²); jump −330 px/s (apex ≈ 60 px), early release = velocity ×0.45; gravity 900 px/s² rising, ×0.6 falling, max fall 210 px/s; coyote time 0.08 s; jump buffer 0.10 s. [M1] Experiment, 2026-11-28, tuned 2026-11-29 (second feel check pending): with ↓ held in the air (0.6 tilt or more) the fall uses full gravity and tops at 270 px/s; releasing ↓ eases back to 210 px/s at gravity's rate. A pogo is not changed by ↓.
 FR2: Air dash: 260 px/s for 0.15 s (9 ticks, ≈ 39 px), horizontal, ignores gravity; once per airtime, refreshed by landing or a pogo hit. [M1; length kept at the CP1 gate, 2026-11-21]
 FR3: The camera leads 70 px downward while falling. [M1]
 FR4: Slash (Attack on the ground): active 0.12 s, cooldown 0.22 s, hitbox 22×16 px in front. Attack in the air always pogoes: armed 0.22 s, hitbox 26×24 px below the feet; a hit bounces the player at −300 px/s, adds 1 link and freezes 75 ms (hitstop); a pogo on the same frame as touching the ground adds nothing. Player body 10×20 px, hurtbox 8×18 px. [M1]

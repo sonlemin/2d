@@ -811,8 +811,9 @@ func test_cling_toss() -> void:
 ## - The tick the cling starts: Jump goes down and Light comes up on the same tick. The throw is
 ##   away from the wall (Q1), as on every later tick of the cling: `_clinging` is still last tick's
 ##   when the toss runs, and it threw into the wall, 4 px from the player (probed at the review).
-## - Jump and Down both held: a cling that starts ends on the same tick, on every tick, so the
-##   player never clings and the throw follows the facing, as it did before the cling-start rule.
+## - Jump and Down both held: no cling starts (Down drops off a wall, FR7; since the 2026-11-28
+##   experiment the cling-start rule itself says so, where before a cling started and ended on
+##   every tick), so the player never clings and the throw follows the facing.
 func test_wall_toss() -> void:
 	await _build(&"t_input")
 	var hug := Vector2(Room.TILE * 21 - 6.0, 56)
@@ -856,7 +857,7 @@ func test_wall_toss() -> void:
 		check(away.state == Flare.State.FLYING and away.position.x < hug.x - 2.0 * Spec.FLARE_THROW.x / Engine.physics_ticks_per_second,
 				"...and three ticks on it is still flying, clear of the wall (state %d, x %.1f from the throw at %.0f)" % [away.state, away.position.x, hug.x])
 	await _burn_all()
-	# Jump and Down both held: no cling ever holds. The release above kicked the player off the wall,
+	# Jump and Down both held: no cling ever starts. The release above kicked the player off the wall,
 	# facing away, so it is turned back to the wall first (past the kick's lock).
 	_release_all()
 	_p.chain.break_chain()

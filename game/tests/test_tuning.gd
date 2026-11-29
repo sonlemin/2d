@@ -29,8 +29,9 @@ const ACTORS := {
 ## `home` (Story 1.6: the camera consts moved to world/camera_rig.gd; Story 1.16: the eye pulse to core/fx.gd;
 ## Story 1.20: the light easing to actors/light_source.gd, the sensing consts to rules/sensing.gd).
 ## BASE keys new in M2, with no M1 export behind them (Story 1.19: bank_heal_min, GDD Health;
-## 1.22: cache_radius; 1.23: the four flare keys, GDD Flare Toss).
-const M2_KEYS: Array[StringName] = [&"bank_heal_min", &"cache_radius", &"flare_burn", &"flare_throw_x", &"flare_throw_y", &"flare_max"]
+## 1.22: cache_radius; 1.23: the four flare keys, GDD Flare Toss; the 2026-11-28 experiment "Down in
+## the air means down": fast_fall_max, GDD Movement).
+const M2_KEYS: Array[StringName] = [&"bank_heal_min", &"cache_radius", &"flare_burn", &"flare_throw_x", &"flare_throw_y", &"flare_max", &"fast_fall_max"]
 const M1: Array[Dictionary] = [
 	{m1 = "player.run_speed", value = 110.0, keys = [&"run_speed"]},
 	{m1 = "player.run_accel", value = 900.0, keys = [&"run_accel"]},
@@ -116,7 +117,10 @@ func _moved(t: Tuning) -> Array:
 
 
 func _test_base() -> void:
-	check(Tuning.BASE.size() == 40, "BASE has 40 keys: the 34 from the M1 exports, and bank_heal_min, cache_radius, flare_burn, flare_throw_x, flare_throw_y and flare_max, new in M2 (Stories 1.19, 1.22, 1.23; got %d)" % Tuning.BASE.size())
+	check(Tuning.BASE.size() == 41, "BASE has 41 keys: the 34 from the M1 exports, and bank_heal_min, cache_radius, flare_burn, flare_throw_x, flare_throw_y, flare_max and fast_fall_max, new in M2 (Stories 1.19, 1.22, 1.23, the 2026-11-28 experiment; got %d)" % Tuning.BASE.size())
+	# Experiment 2026-11-28, "Down in the air means down" (GDD Movement "Fast fall"): the number as
+	# the GDD has it, and over the M1 fall it stands beside: a fast fall that is slower is no choice.
+	check(Tuning.FAST_FALL_MAX == 270.0 and Tuning.FAST_FALL_MAX > Tuning.MAX_FALL, "Tuning.FAST_FALL_MAX is the GDD's 270 px/s, over MAX_FALL (got %s, over %s)" % [Tuning.FAST_FALL_MAX, Tuning.MAX_FALL])
 	check(Tuning.BANK_HEAL_MIN == Spec.BANK_HEAL_MIN, "Tuning.BANK_HEAL_MIN is Spec.BANK_HEAL_MIN, %d links (GDD Health; got %s)" % [Spec.BANK_HEAL_MIN, Tuning.BANK_HEAL_MIN])
 	# FR24, GDD Economy "Ember Cache glow": the cache lures, so its radius is never under the notice
 	# floor. smoke_lurker's cache case overrides the radius, so only this holds the shipped value.
@@ -229,6 +233,42 @@ static func stat_floor_errors(table: Array[Dictionary], stat: StringName, min_va
 	return errors
 
 
+## The fast fall's cap under gear (review of the experiment, 2026-11-28): one message per
+## combination of `table` rows that bend `fast_fall_max` or `max_fall` (no gear included, so BASE
+## itself is held) where `fast_fall_max` is not above `max_fall`. At or under it, holding Down in the
+## air would brake the fall, or do nothing, instead of speeding it up. Pure, like stat_floor_errors().
+static func fall_cap_errors(table: Array[Dictionary]) -> Array[String]:
+	var rows: Array[Dictionary] = []
+	var ids: Array[StringName] = []
+	for row in table:
+		if not StringName(row.stat) in [&"fast_fall_max", &"max_fall"]:
+			continue
+		rows.append(row)
+		if not StringName(row.id) in ids:
+			ids.append(StringName(row.id))
+	assert(ids.size() <= 12, "fall_cap_errors: %d gear bend a fall cap; 2^n sets is too many" % ids.size())
+	var errors: Array[String] = []
+	for mask in 1 << ids.size():
+		var owned: Array[StringName] = []
+		for b in ids.size():
+			if mask & (1 << b):
+				owned.append(ids[b])
+		var double_set := false
+		for stat: StringName in [&"fast_fall_max", &"max_fall"]:
+			double_set = double_set or rows.filter(func(r: Dictionary) -> bool:
+				return StringName(r.id) in owned and StringName(r.stat) == stat and StringName(r.op) == &"set").size() > 1
+		if double_set:
+			errors.append("gear %s: two rows set one stat (Tuning refuses two)" % [owned])
+			continue
+		var t := Tuning.new()
+		t.apply_gear(owned, rows)
+		var fast := t.f(&"fast_fall_max")
+		var slow := t.f(&"max_fall")
+		if fast <= slow:
+			errors.append("gear %s: fast_fall_max %.1f is not above max_fall %.1f" % [owned, fast, slow])
+	return errors
+
+
 ## The flare cap under gear (Story 1.23 review): one message per combination of `table` rows where
 ## `flare_max` is not a whole number from 1 to `most`. Above `most` the always-lights alone pass the
 ## light budget, which never demotes them (probed: 7.0 gives 8 lit, over 2); under 1 the toss still
@@ -302,6 +342,21 @@ func _test_gear_floors() -> void:
 		var cap_row: Array[Dictionary] = [{id = &"probe_cap", stat = &"flare_max", op = &"set", value = cap_case[0]}]
 		caught = flare_cap_errors(cap_row, cap_most)
 		check(caught.size() == cap_case[1], "...a probe gear setting flare_max to %s, %s, is %s (%s)" % [cap_case[0], cap_case[2], "caught" if cap_case[1] == 1 else "passed", caught])
+	# Review of the experiment: the fast fall's cap stays above the normal one under any gear, or
+	# holding Down would brake the fall (the player's brake branch) instead of speeding it up.
+	real = fall_cap_errors(Gear.TABLE)
+	check(real.is_empty(), "fast_fall_max stays above max_fall under BASE and every combination of Gear.TABLE rows (%s)" % [real])
+	for cap_case: Array in [[&"fast_fall_max", &"set", 200.0, 1, "a fast fall of 200 px/s, under the normal 210"], [&"fast_fall_max", &"set", 210.0, 1, "a fast fall equal to the normal one"],
+			[&"max_fall", &"mul", 2.0, 1, "a normal fall doubled to 420 px/s, over the fast 270"], [&"fast_fall_max", &"set", 211.0, 0, "a fast fall of 211 px/s (the near-miss)"]]:
+		var fall_row: Array[Dictionary] = [{id = &"probe_fall", stat = cap_case[0], op = cap_case[1], value = cap_case[2]}]
+		caught = fall_cap_errors(fall_row)
+		check(caught.size() == cap_case[3], "...a probe gear giving %s, is %s (%s)" % [cap_case[4], "caught" if cap_case[3] == 1 else "passed", caught])
+	var two_caps: Array[Dictionary] = [
+		{id = &"probe_fall_a", stat = &"fast_fall_max", op = &"set", value = 400.0},
+		{id = &"probe_fall_b", stat = &"fast_fall_max", op = &"set", value = 450.0}]
+	caught = fall_cap_errors(two_caps)
+	check(caught.size() == 1 and caught[0].contains("Tuning refuses") and caught[0].contains("probe_fall_a") and caught[0].contains("probe_fall_b"),
+			"...two gear that both set fast_fall_max are reported, not crashed on, and each alone passes (%s)" % [caught])
 
 
 ## Story 1.3 traded compile-checked export names for key literals, so a typo or a key no code reads

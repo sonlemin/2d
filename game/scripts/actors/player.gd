@@ -180,11 +180,11 @@ func _handle_flare() -> void:
 	# From a cling (Q1): away from the wall, or it would stick beside you. `_clinging` is last
 	# tick's (this runs before _handle_cling()), so the tick a cling starts asks the cling's own
 	# start rule: a tap released on that tick threw into the wall, 4 px away (Story 1.23 review).
-	# Not with Down held: that cling ends on the tick it starts, every tick, so there is no cling
-	# to throw away from and the throw follows the facing, as it does off a wall.
+	# With Down held that rule starts no cling, so there is none to throw away from and the throw
+	# follows the facing, as it does off a wall.
 	var wall := _cling_side
 	if not _clinging:
-		wall = 0 if input.down_held else _cling_start_side()
+		wall = _cling_start_side()
 	var dir := -wall if wall != 0 else _facing
 	# From the body's centre, never a point ahead of it: the body's own space is always open air,
 	# so a flare thrown while hugging a wall starts outside the wall and sticks on its first tick.
@@ -232,10 +232,14 @@ func _end_cling() -> void:
 
 
 ## The wall a cling starts on this tick (-1 left, 1 right), or 0 when none does: falling, Jump held,
-## no dash, a wall right beside the body. One rule for _handle_cling() and for the toss that runs
-## before it, so both read the same tick the same way.
+## Down not held, no dash, a wall right beside the body. One rule for _handle_cling() and for the
+## toss that runs before it, so both read the same tick the same way.
+## Down drops off a wall (FR7), so a cling started with Down held ended on the tick it began, every
+## tick, and each of those ticks took the waiting Jump press with it. Since Down in the air means
+## down (experiment 2026-11-28, sonlm) a diver holds Down beside walls all the time, and a Jump
+## pressed just before the landing was lost: that cling never starts.
 func _cling_start_side() -> int:
-	if is_on_floor() or velocity.y < 0.0 or _dash_left > 0.0 or not input.cling_held:
+	if is_on_floor() or velocity.y < 0.0 or _dash_left > 0.0 or not input.cling_held or input.down_held:
 		return 0
 	return _wall_side()
 
@@ -277,8 +281,21 @@ func _handle_vertical(delta: float) -> void:
 	if _dash_left > 0.0:
 		return  # dash ignores gravity
 	var t := Game.tuning
-	var g := t.f(&"gravity") * (t.f(&"fall_gravity_scale") if velocity.y > 0.0 else 1.0)
-	velocity.y = minf(velocity.y + g * delta, t.f(&"max_fall"))
+	# Down in the air means down (experiment 2026-11-28, sonlm): a held Down trades the fall's float
+	# for full gravity and a higher cap, the player's own choice of speed over warning (Pillar 1).
+	# Rising is at full gravity either way, so Down changes nothing on the way up: from a pogo hit
+	# to the top of its bounce (24 ticks, longer than NFR8's gap between two counted hits) every
+	# tick is the same with Down held, and Down brings no second hit closer than the game has
+	# without it.
+	var fast := input.fast_fall_held
+	var g := t.f(&"gravity") * (t.f(&"fall_gravity_scale") if velocity.y > 0.0 and not fast else 1.0)
+	var cap := t.f(&"fast_fall_max") if fast else t.f(&"max_fall")
+	if velocity.y > cap:
+		# Down released mid-fall: brake at gravity's rate, never in one tick (a 60 px/s cut reads
+		# as hitting something).
+		velocity.y = maxf(velocity.y - t.f(&"gravity") * delta, cap)
+	else:
+		velocity.y = minf(velocity.y + g * delta, cap)
 	# The press waits jump_buffer (FR1) of real time in PlayerInput, so a hitstop never eats it.
 	if input.jump_pressed and _coyote > 0.0:
 		velocity.y = t.f(&"jump_velocity")
@@ -321,6 +338,8 @@ func _process_swing() -> void:
 
 
 func _on_pogo_hit() -> void:
+	# The same bounce with Down held or not (feel check 2026-11-29, sonlm: a shorter bounce with
+	# Down held was too short to steer and got in the way of a Down held by habit).
 	velocity.y = Game.tuning.f(&"pogo_velocity")
 	_jumping = false
 	_dash_left = 0.0
