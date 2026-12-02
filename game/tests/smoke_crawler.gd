@@ -13,7 +13,8 @@ extends Node
 ## - Impact (sonlm, 2026-12-02: "there should be more impact"): the sparks are the kill's, not the
 ##   hit's before it; a slash that hits freezes the game as a pogo hit does; a hit it survives
 ##   jolts the sprite away from the hitter; a kill leaves a husk that is thrown away from the hit,
-##   shrinks and frees itself, with no change of brightness.
+##   shrinks and frees itself, with no change of brightness. A kill inside the burst gap of
+##   another kill (two walkers under one slash) is still quiet, and still throws its husk.
 ## The burst on a hit that does not kill is smoke_burst's; the tuning floors are test_tuning's.
 ## Run: godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_crawler.gd
 
@@ -88,6 +89,7 @@ func run() -> void:
 		await test_harmless_flinch(hoverers[6])
 		await test_walker_stands()
 		await test_two_slashes()
+		await test_kill_after_kill()
 		await test_slash_phases()
 	_release_all()
 	Game.clock.clear()
@@ -423,6 +425,46 @@ func test_two_slashes() -> void:
 	await frames(Fx.HUSK_TICKS + 2)
 	check(_husks().is_empty(), "...and the husk frees itself within Fx.HUSK_TICKS, %d ticks" % Fx.HUSK_TICKS)
 	await frames(2)
+
+
+## Where the kill still has no sparks: two walkers under one slash, the first on its last hit. The
+## slash kills it (sparks, recorded) and hits the second, and the next slash kills the second
+## inside the burst's gap. That kill is quiet, as the cap requires; its husk is what it shows.
+func test_kill_after_kill() -> void:
+	await _settle(true)
+	var hp_before := _player.health.hp
+	var front := Vector2(10.0 * _player._facing, 6.0)
+	var a: Crawler = _room.spawn(CrawlerScene, _player.global_position + front, {hover = false})
+	var b: Crawler = _room.spawn(CrawlerScene, _player.global_position + front + Vector2(4.0 * _player._facing, 0.0), {hover = false})
+	a.hp = 1
+	var ids: Array[int] = [a.get_instance_id(), b.get_instance_id()]
+	var kills: Array[Dictionary] = []
+	var dead := [false, false]
+	_new_sparks()
+	for i in 80:
+		_press_attack(i)
+		for n in 2:
+			if not dead[n]:
+				instance_from_id(ids[n]).position.x = _player.global_position.x + front.x + 4.0 * n * _player._facing
+		var husks_before := _husks().size()
+		await frames(1)
+		for n in 2:
+			if not dead[n] and (not is_instance_id_valid(ids[n]) or instance_from_id(ids[n]).is_queued_for_deletion()):
+				dead[n] = true
+				kills.append({who = n, frame = Engine.get_physics_frames(), sparks = _new_sparks(), husks = _husks().size() - husks_before})
+		if dead[0] and dead[1]:
+			break
+	_release_all()
+	var got: bool = kills.size() == 2 and kills[0].who == 0 and kills[1].who == 1
+	check(got, "two walkers under one slash, the nearer on its last hit: it dies to the first slash and the other to the next (kills %s)" % [kills.map(func(k: Dictionary) -> int: return k.who)])
+	if not got:
+		return
+	var gap: int = kills[1].frame - kills[0].frame
+	check(gap < Fx.BURST_GAP_TICKS and kills[0].sparks == 1 and kills[1].sparks == 0,
+			"the second kill comes %d frames after the first, inside the burst gap's %d: the first sparks and the second cannot (sparks %d, %d)" % [gap, Fx.BURST_GAP_TICKS, kills[0].sparks, kills[1].sparks])
+	check(kills[0].husks >= 1 and kills[1].husks >= 1, "...and each kill throws its husk, the quiet one too (husks added %d, %d)" % [kills[0].husks, kills[1].husks])
+	check(_player.health.hp == hp_before, "...with no damage to the player (hp %d, from %d)" % [_player.health.hp, hp_before])
+	await frames(Fx.HUSK_TICKS + 2)
 
 
 ## The same guarantee whenever in the first slash the hit lands: the walker is put in front a set

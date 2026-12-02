@@ -592,7 +592,7 @@ Any death destroys an Ember Cache you have not recovered, on every tier, so ther
 - The world gets darker; the player never loses track of themselves.
 
 **Feel rules (addendum):**
-- Freeze frames on every pogo hit and on every slash that hits. Sparks on every kill, and on no hit an enemy survives: the enemy's own flinch is that hit's sign (experiment, 2026-12-02, sonlm: the kill gets the sparks; second feel check pending. Before: freeze frames and sparks on every pogo hit).
+- Freeze frames on every pogo hit and on every slash that hits. Sparks on a kill, at most once per 1/3 s (Flash safety, in Accessibility: a kill right after another kill has none), and on no hit an enemy survives: the enemy's own flinch is that hit's sign (experiment, 2026-12-02, sonlm: the kill gets the sparks; second feel check pending. Before: freeze frames and sparks on every pogo hit).
 - A killed crawler leaves a husk: its sprite, thrown away from the hit and shrinking to nothing in about 0.23 s. Motion only, so every kill has it (experiment, 2026-12-02).
 - **Slow motion only at boss climaxes:** The Fall begins with 0.5 s at ×0.3, and so does the Weaver's defeat.
 - Screen shake can be turned off.
