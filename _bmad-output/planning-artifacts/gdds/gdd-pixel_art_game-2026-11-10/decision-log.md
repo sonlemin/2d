@@ -359,5 +359,14 @@ Source: `implementation-artifacts/1-24-interact-lantern-anchors-and-lift-station
 - **How it is built:** a pure rule in `Fx` (`burst_allowed(last, now)`, `BURST_GAP_TICKS` 20), the tick on the Player (`last_burst_frame`, carried by World across lives), asked once per tick before the bodies. The sparks moved from `Crawler.take_hit()` to the Player's swing, since the hitter knows the rate; the camera kick hangs on a new signal, `hit_burst`, and `pogo_hit` still fires for every counted hit. No new `EFFECTS` row: the four burst rows say they are gated.
 - **Not changed:** `Spec.POGO_GAP_MIN` and `smoke_bot`'s check (on the bot's line the hits themselves stay that far apart, so no hit there loses its burst); the hitstop and the squash (a freeze and a motion, not flashes); the white hit flash's own gap.
 - **Not covered, ledgered:** the "+N banked" and "-N lost" popups are outside the gate; a flare toss banks with a popup on every tap.
-- **Needs sonlm's look:** whether a quiet hit reads as a miss, with no chain number on screen until Story 1.26. Build `20261129-278a39d` (BUILD OK; suite `== ALL GREEN (40 tests)`, 3283 ok). One independent review of the fix found no way around the cap; its two open points are ledgered for Story 1.30 (the cap is counted effect by effect; a slash then a pogo is not a test case).
+- **Needs sonlm's look (passed 2026-12-02, see that entry):** whether a quiet hit reads as a miss, with no chain number on screen until Story 1.26. Build `20261129-278a39d` (BUILD OK; suite `== ALL GREEN (40 tests)`, 3283 ok). One independent review of the fix found no way around the cap; its two open points are ledgered for Story 1.30 (the cap is counted effect by effect; a slash then a pogo is not a test case).
 - **Status:** stays `final`; `updated: 2026-11-29`.
+
+## 2026-12-02 — The look at quiet hits: passed, for enemies that die in one hit
+
+- **Source:** sonlm's laptop look (2026-12-02) in the dev room `hit_row` (`rooms/dev/hit_row.txt`: four rows of six hoverers, two packs of four walkers), web debug build `20261202-f6e5bd6`, opened with `?room=hit_row&chain=15`. The room was added the same day because sonlm asked for more enemies to hit.
+- **sonlm's words:** "They still feel like hits. It dissapear and blink after all."
+- **Read as:** a hit with no sparks, popup or camera kick does not read as a miss. The cue sonlm named is the enemy disappearing. No change was asked for; the burst cap stays as built (`Fx.burst_allowed()`, `BURST_GAP_TICKS` 20).
+- **What "blink" was is not known.** Nothing a quiet hit plays blinks; it may be the player's invulnerability blink after contact in a packed room. It is not recorded as a cue of the design.
+- **The limit of this pass:** every enemy in the room dies in one hit (GDD enemy table, FR58: crawlers have 1 HP), so every quiet hit still removed its target. A quiet hit on an enemy that survives would show nothing of its own. Anything that takes more than one hit needs its own reaction to a hit that does not kill, and this look repeated on that case.
+- **Status:** the GDD is not changed by this entry (stays `final`, `updated: 2026-11-29`).
