@@ -368,6 +368,7 @@ Source: `implementation-artifacts/1-24-interact-lantern-anchors-and-lift-station
 - **sonlm's words:** "They still feel like hits. It dissapear and blink after all."
 - **Read as:** a hit with no sparks, popup or camera kick does not read as a miss. The cue sonlm named is the enemy disappearing. No change was asked for; the burst cap stays as built (`Fx.burst_allowed()`, `BURST_GAP_TICKS` 20).
 - **What "blink" was is not known.** Nothing a quiet hit plays blinks; it may be the player's invulnerability blink after contact in a packed room. It is not recorded as a cue of the design.
+  - **Likely found the same day:** the room's rows were four cells (64 px) apart, and a pogo's bounce tops out with the body about 89 px over the hoverer it hit, so a bounce under a live hoverer of the row above rose into it: 1 HP and the invulnerability blink (measured: hp 3 from 4 on one bounce). `hit_row` now has its rows seven cells apart and staggered (hp 4 from 4 on the same bounce). The look's verdict on quiet hits does not depend on it.
 - **The limit of this pass:** every enemy in the room dies in one hit (GDD enemy table, FR58: crawlers have 1 HP), so every quiet hit still removed its target. A quiet hit on an enemy that survives would show nothing of its own. Anything that takes more than one hit needs its own reaction to a hit that does not kill, and this look repeated on that case.
 - **Status:** the GDD is not changed by this entry (stays `final`, `updated: 2026-11-29`).
 
