@@ -388,3 +388,16 @@ Source: `implementation-artifacts/1-24-interact-lantern-anchors-and-lift-station
 - **The slash guarantee at every timing:** `smoke_crawler` puts a walker in front 0 to 4 ticks into a slash, so the first hit lands on swing ticks 3 to 7 (7 is a slash's last active tick). In each the next slash kills it and the player takes no damage. On tick 7 the guard ends on the next slash's last active tick: it holds with nothing to spare, by the numbers 0.12 s, 0.22 s and 0.3 s.
 - **Feel-check questions:** in the real shaft first: does two hits feel better than one, or does it only slow the dive; does the chain now climb too easily. Then in `hit_row`: is the dented look enough to tell which enemy has one hit left; does a walker's pause after a slash read as a flinch or as a freeze; does the second slash, the kill with no sparks, feel weak; does a quiet hit on an enemy that survives still feel like a hit.
 - **Status:** the GDD rows are marked "experiment, 2026-12-02; feel check pending" until sonlm's call; `updated: 2026-12-02`.
+
+## 2026-12-02 — Feel check of "crawlers take two hits": kept in principle, impact missing
+
+- **Source:** sonlm's laptop feel check of build `20261202-f8141c1` (2026-12-02), the real shaft and then `hit_row`. The questions as asked, and the answers word for word:
+  1. "Do two hits feel better than one, or do they just slow the dive down?" — "yes. There should be more impact"
+  2. "Does the chain climb too easily now?" — "yes but it is fine"
+  3. "Can you tell which enemy has one hit left from the dented look?" — "yes"
+  4. "Does a walker's pause after a slash look like a flinch or like the game freezing?" — "Somewhat"
+  5. "Does the second slash, the kill with no sparks, feel weak?" — "Well it has not much effect (VFX, SFX) so yes"
+- **The agent's reading (questions 1 and 4 were either/or, so these are readings, not sonlm's words):** 1: two hits are better than one, and a hit needs more impact. 4: the pause reads as a flinch only partly. 5: the kill is weak, and so are hits in general, for want of effects and sound.
+- **What follows:** not a verdict to merge. The experiment stays on `exp/crawler-hp` for an impact pass and a second feel check. The chain economy (answer 2) needs no change now; the ledger item for Story 1.30 keeps the answer.
+- **The constraint on the impact pass:** two slashes land 14 frames apart and the hit burst plays once per 20 (NFR8), so nothing that is part of the burst can ever play on a kill that follows a hit at full pace. What can: effects that are not a change of brightness (a freeze, motion), or giving the sparks to the kill instead of the hit before it.
+- **Sound:** the game has none yet. It is Epic 3 (Story 3.1 the SFX pipeline, Story 3.2 the `Audio` autoload and the core set, "pogo hit" among them), and no audio plays before the web click-to-play gate (Story 1.33).
