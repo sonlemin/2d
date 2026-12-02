@@ -123,6 +123,7 @@ func _hold_hoverers() -> void:
 		if n is Crawler and n.hover:
 			n.set_physics_process(false)
 			n.position.x = n._home.x
+			n.hp = 1  # on its last hit: these cases time hits that kill (the two-hit rule is smoke_crawler's)
 			all.append(n)
 	all.sort_custom(func(a: Crawler, b: Crawler) -> bool:
 		return a.position.y < b.position.y or (a.position.y == b.position.y and a.position.x < b.position.x))

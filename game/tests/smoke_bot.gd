@@ -21,6 +21,7 @@ const STUCK_SECONDS := 5.0  ## D10: no new depth for this long ends the run
 const BLOCKED_FRAMES := 20  ## D10: pressing toward the target with x unchanged this long -> one hop
 const HOP_FRAMES := 12  ## a held jump, high enough to clear a walker
 const SLASH_REACH := 24.0  ## px: a walker this close on the same floor is slashed (the slash reaches ~25 px)
+const RESWING_FRAMES := 20  ## frames before the bot swings at the same crawler again: over the attack cooldown, so the second press is never one the cooldown drops
 const SLASH_EVERY := 15  ## frames between floor slashes, over the 0.22 s attack cooldown
 
 var _fail := 0
@@ -94,8 +95,14 @@ func _play(rec: Dictionary) -> void:
 	var max_frames := int(MAX_SECONDS * Engine.physics_ticks_per_second)
 	var stuck_frames := int(STUCK_SECONDS * Engine.physics_ticks_per_second)
 	var best := 0
-	var swung_for: Node2D = null
-	var last_row_y := -INF  # a hit crawler is freed, so its row is kept as a number
+	# A crawler takes Spec.CRAWLER_HP hits (experiment 2026-12-02): like a player, the bot stays on
+	# the one it hit until it is dead, and only then looks below its row.
+	# Held as an instance id: a freed object compares equal to null, so a Node2D kept here could
+	# not tell "killed" from "none yet".
+	var swung_id := 0
+	var swung_at := -RESWING_FRAMES
+	var swung_row_y := -INF
+	var last_row_y := -INF  # a dead crawler is freed, so its row is kept as a number
 	var max_y := _player.global_position.y
 	var progress_at := 0
 	var last_x := _player.global_position.x
@@ -131,7 +138,10 @@ func _play(rec: Dictionary) -> void:
 		if down.is_empty() and on_floor and frame > 5 and _feet_row(pos) == floor_row:
 			ending = "floor"
 			break
-		# Like a player: aim for the nearest crawler in a row below the one just swung at.
+		if swung_id != 0 and (not is_instance_id_valid(swung_id) or instance_from_id(swung_id).is_queued_for_deletion()):
+			swung_id = 0
+			last_row_y = swung_row_y
+		# Like a player: aim for the nearest crawler in a row below the one just killed.
 		var target := _target(maxf(pos.y + 4.0, last_row_y + 8.0))
 		var aim := Vector2(exit_x, bottom) if target == null else target.global_position
 		if on_floor:
@@ -166,9 +176,10 @@ func _play(rec: Dictionary) -> void:
 			slash_at = frame + SLASH_EVERY
 		elif target != null and not on_floor:
 			var dy := target.global_position.y - pos.y
-			if dy < 28.0 and absf(dx) < 12.0 and _player.velocity.y > 0.0 and swung_for != target:
-				swung_for = target
-				last_row_y = target.global_position.y
+			if dy < 28.0 and absf(dx) < 12.0 and _player.velocity.y > 0.0 and (swung_id != target.get_instance_id() or frame - swung_at >= RESWING_FRAMES):
+				swung_id = target.get_instance_id()
+				swung_at = frame
+				swung_row_y = target.global_position.y
 				swing = true  # in the air, Attack pogoes
 		if swing:
 			Input.action_press("attack")

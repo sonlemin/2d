@@ -37,13 +37,22 @@ const HIT_DIM := 0.6  ## self_modulate brightness of that dim (epics 1.19 "60%";
 const HIT_FLASH_GAP_TICKS := 60
 ## Ticks from one hit burst to the next (NFR8: 3 flashes a second is one per 20 ticks, the number
 ## tests/spec.gd holds as POGO_GAP_MIN). The burst is what a swing's hit plays at the player: the
-## sparks on each body it reaches, and for a counted pogo hit the chain popup, the light swell and
-## the camera kick. The attack cooldown allows a swing every 0.22 s, and the bounce does not always
+## sparks on each body it kills (sonlm, 2026-12-02: the kill's, not the hit's before it), and for
+## a counted pogo hit the chain popup, the light swell and the camera kick. The attack cooldown allows a swing every 0.22 s, and the bounce does not always
 ## lift the pogo box out of a row: at a capped chain a late press and a step to a neighbour
 ## measured two counted hits 18 frames apart, and two ground slashes come 14 apart (2026-11-29).
 ## So the cap is on the burst, never on the hit (sonlm, 2026-11-29): a hit inside the gap counts in
 ## full (link, bounce, hitstop, the kill) and plays no burst. Ticks, so a hitstop cannot stretch it.
 const BURST_GAP_TICKS := 20
+
+## A killed crawler's husk (experiment 2026-12-02, sonlm: "there should be more impact"): its
+## sprite, knocked away from the hit and shrinking to nothing. Motion only, so it plays on every
+## kill, the ones whose burst is quiet too.
+const HUSK_TICKS := 14  ## ticks (0.23 s of real time) a husk lives; presentation, reviewed at the feel check.
+const HUSK_SPEED := 130.0  ## px/s away from the hit; presentation.
+const HUSK_HOP := -70.0  ## px/s added upward, so a slashed husk arcs instead of sliding; presentation.
+const HUSK_GRAVITY := 600.0  ## px/s² on the husk; presentation.
+const HUSK_SCALE := Vector2(1.4, 0.6)  ## the squash it starts from, as a hit's; presentation.
 
 enum Kind { ONCE, PULSE, BLINK, MOTION }
 
@@ -62,7 +71,7 @@ enum Kind { ONCE, PULSE, BLINK, MOTION }
 ##   public effect function on Fx has a row; an effect drawn elsewhere is declared by hand.
 const EFFECTS := {
 	&"pogo_sparks": {kind = Kind.ONCE, hz = 0.0, fn = "pop", reduced = "reduce flashing: half the count, max size 2 -> 1 px (the 1 px floor, D5)",
-			why = "part of the hit burst: the Player plays them on each body a swing reaches, at most once per BURST_GAP_TICKS (burst_allowed())"},
+			why = "part of the hit burst: the Player plays them on each body a swing kills (sonlm, 2026-12-02: the kill gets the sparks, not the hit before it), at most once per BURST_GAP_TICKS (burst_allowed())"},
 	&"popup": {kind = Kind.ONCE, hz = 0.0, fn = "popup", reduced = "reduced motion: fades in place, no rise",
 			why = "the bank and loss popups (player.gd) are not part of the hit burst and have no gate: a Flare Toss banks with one on every tap; whether a small fading label is a flash is open until the gutter HUD replaces them (Stories 1.25 to 1.27)"},
 	&"chain_popup": {kind = Kind.ONCE, hz = 0.0, fn = "chain_popup", reduced = "reduced motion: as popup, which draws it",
@@ -82,6 +91,10 @@ const EFFECTS := {
 			why = "a ±0.5 px body shiver while a lurker telegraphs (lurker.gd): part of the warning, which must read by motion (UX-DR129); reduced motion covers UI easing and popups (UX-DR127)"},
 	&"pogo_squash": {kind = Kind.MOTION, hz = 0.0, fn = "", reduced = "",
 			why = "the sprite stretches to (0.75, 1.3) on a pogo hit and eases back on the physics tick, one tick = 1/60 s of real time, so it shows through the hitstop (player.gd, Story 1.19): hit feedback on the player's own action; reduced motion covers UI easing and popups (UX-DR127)"},
+	&"crawler_flinch": {kind = Kind.MOTION, hz = 0.0, fn = "", reduced = "",
+			why = "a crawler that survives a hit squashes to (1.4, 0.5), its sprite jolts 6 px away from the hit, and it eases to a dented (1.15, 0.7) that it keeps (crawler.gd; experiment 2026-12-02): the enemy's own answer to a hit, which is all a hit that does not kill shows of the enemy, so it is a change of shape and place and never of brightness; once per crawler per attack cooldown at most; reduced motion covers UI easing and popups (UX-DR127)"},
+	&"crawler_husk": {kind = Kind.MOTION, hz = 0.0, fn = "husk", reduced = "",
+			why = "a killed crawler's sprite is knocked away from the hit and shrinks to nothing over HUSK_TICKS (experiment 2026-12-02): a copy of a sprite that was already on screen, moved and scaled with no change of brightness or alpha, so every kill shows it, the ones inside the burst gap too; reduced motion covers UI easing and popups (UX-DR127)"},
 	&"hit_flash": {kind = Kind.ONCE, hz = 0.0, fn = "hit_flash", reduced = "reduce flashing: a 100 ms dim to 60% (self_modulate) instead of the white (UX-DR126 \"a short dim\")",
 			why = "a white flash starts at most once per HIT_FLASH_GAP_TICKS (60): with the 2.5 Hz blink, hits back to back at the 0.6 s invulnerability would reach 4 flashes per second (Q1, sonlm 2026-11-22; NFR8)"},
 	&"flare_fade": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
@@ -199,7 +212,7 @@ static func pulse(t: float, hz: float) -> float:
 	return 0.5 + 0.5 * sin(t * TAU * hz)
 
 
-## The hit spark (Story 1.16 D6): the Player plays it on each body a swing reaches, when the hit
+## The hit spark (Story 1.16 D6): the Player plays it on each body a swing kills, when the hit
 ## burst is allowed (burst_allowed(); this function itself never asks, so the caller must). Under
 ## reduce flashing, half the count and a 1 px max size (UX-DR126). "Half the size" keeps the 1 px
 ## floor (D5): a 0.5 px quad at nearest filter drops in and out between pixel centres, a flicker of
@@ -224,6 +237,41 @@ static func pop(parent: Node, pos: Vector2, amount := SPARK_COUNT) -> void:
 	parent.add_child(p)
 	p.emitting = true
 	p.finished.connect(p.queue_free)
+
+
+## A killed body's husk: `source`'s sprite as it is drawn now, thrown `away` (a direction, or
+## zero for none) and shrunk to nothing. The body itself is freed by its owner at once; this is
+## only what is left to look at. It frees itself.
+static func husk(parent: Node, source: Sprite2D, away: Vector2) -> void:
+	var h := Husk.new()
+	h.texture = source.texture
+	h.hframes = source.hframes
+	h.vframes = source.vframes
+	h.frame = source.frame
+	h.flip_h = source.flip_h
+	h.material = source.material
+	h.velocity = away.normalized() * HUSK_SPEED + Vector2(0.0, HUSK_HOP)
+	parent.add_child(h)
+	h.global_position = source.global_position
+	h.scale = HUSK_SCALE
+	h.reset_physics_interpolation()
+
+
+## Moved on the physics tick at one tick = 1/60 s of real time, as the pogo squash is, so it
+## plays through the hitstop of the hit that made it.
+class Husk extends Sprite2D:
+	var velocity := Vector2.ZERO
+	var _age := 0
+
+	func _physics_process(_delta: float) -> void:
+		var real := 1.0 / Engine.physics_ticks_per_second
+		_age += 1
+		velocity.y += Fx.HUSK_GRAVITY * real
+		position += velocity * real
+		var k := float(_age) / Fx.HUSK_TICKS
+		scale = Fx.HUSK_SCALE * (1.0 - k * k)
+		if _age >= Fx.HUSK_TICKS:
+			queue_free()
 
 
 ## A floating "x5" over the hit, so the chain count is felt where the eyes are. 8 px at every

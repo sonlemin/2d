@@ -356,7 +356,7 @@ func test_death_and_respawn() -> void:
 	var old_room := _room()
 	var victim: Crawler = _crawlers()[0]  # the topmost crawler, killed this dive
 	var victim_cell := victim.cell
-	victim.take_hit()
+	victim.die()
 	var carried := Game.dive.carried
 	check(carried > 0 and Game.slot.difficulty == &"normal" and not Game.slot.has_cache(), "setup: Normal, %d carried from the earlier banks, no cache" % carried)
 	for i in 2:
@@ -546,7 +546,7 @@ func test_bottom_loop() -> void:
 	var p := _player()
 	var victim: Crawler = _crawlers()[-1]  # the lowest
 	var victim_cell := victim.cell
-	victim.take_hit()
+	victim.die()
 	await frames(1)
 	var crawlers := _crawlers().size()
 	var old_room := _room()

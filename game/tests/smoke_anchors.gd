@@ -370,7 +370,7 @@ func test_death() -> void:
 	check(_point() == [ROOM, ANCHOR_2], "(premise) anchor 2 is the point")
 	var walkers := _walkers()
 	check(walkers.size() == 1 and (walkers[0] as Crawler).cell == WALKER_CELL, "(premise) the room's one walker, built from cell %s" % WALKER_CELL)
-	(walkers[0] as Crawler).take_hit()
+	(walkers[0] as Crawler).die()
 	check(Game.dive.is_killed(ROOM, WALKER_CELL), "(premise) the walker is killed this dive")
 	_p().health.reset(1)
 	var old_room := _room()
@@ -495,7 +495,7 @@ func test_nearest_interactable() -> void:
 func test_rest() -> void:
 	await _boot()
 	await _stand_on(ANCHOR_2)
-	(_walkers()[0] as Crawler).take_hit()
+	(_walkers()[0] as Crawler).die()
 	_room().spawn(FlareScene, Vector2(120, 40), {radius = 80.0, velocity = Vector2.ZERO})
 	var p := _p()
 	p.health.reset(2)
@@ -565,7 +565,7 @@ func test_rest_own_tick() -> void:
 	await _boot()
 	var walker := _walkers()[0] as Crawler
 	_world.rest(STATION)
-	walker.take_hit()  # the same frame, as a swing later in the Player's tick would
+	walker.die()  # the same frame, as a swing later in the Player's tick would
 	check(Game.dive.is_killed(ROOM, WALKER_CELL) and _count("rested") == 0, "(premise) a kill marked right after rest() is called, before the rest has run")
 	await frames(2)
 	check(_count("rested") == 1 and not Game.dive.is_killed(ROOM, WALKER_CELL) and _walkers().size() == 1, "an enemy killed in the same frame, after rest() was called, is back after it (rested %d, walkers %d)" % [_count("rested"), _walkers().size()])
@@ -804,7 +804,7 @@ func test_shaft_loop() -> void:
 	var hoverers := _hoverers()
 	check(hoverers.size() == 36, "(premise) the shaft's 36 hoverers")
 	var killed: Vector2i = (hoverers[0] as Crawler).cell
-	(hoverers[0] as Crawler).take_hit()
+	(hoverers[0] as Crawler).die()
 	for i in 3:
 		p.chain.add_hit()
 	p.chain.break_chain()

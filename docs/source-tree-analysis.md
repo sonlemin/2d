@@ -120,6 +120,7 @@ pixel_art_game/
 │   │   ├── smoke_embers.gd       # The Ember Cache on world.tscn: drop, rebuild, recovery, drop spots, tiers, saves, a harmless hunt
 │   │   ├── smoke_anchors.gd      # Anchors, ↓ interact and the Lift Station rest on world.tscn (tests/rooms/anchors/), the real and failed save, the loop on m1_shaft (Story 1.24)
 │   │   ├── smoke_burst.gd        # The hit burst's cap (NFR8, 2026-11-29): a hit inside 20 ticks of the last burst is whole and quiet
+│   │   ├── smoke_crawler.gd      # Crawler health (since 2026-12-02): two hits, the flinch, one hit per attack cooldown
 │   │   ├── smoke_flare.gd        # Flare Toss with a real tap and a real flare: toss, flight, burn, lure, cling toss, cap, a real World (Story 1.23)
 │   │   ├── smoke_player_input.gd # Movement pinned from M1 + PlayerInput intents on tests/rooms/input/t_input.txt
 │   │   ├── smoke_lurker.gd       # Light sensing on tests/rooms/sensing/: the M1 trace, LightSource, retargeting, stirring, Q1/Q2 (Story 1.20)
