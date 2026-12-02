@@ -22,10 +22,13 @@ var hp := 1
 ## only, never brightness, so it needs no rate cap (Fx.EFFECTS `crawler_flinch`, NFR8).
 const FLINCH_SCALE := Vector2(1.4, 0.5)
 const DENTED_SCALE := Vector2(1.15, 0.7)
+const RECOIL := 6.0  ## px the sprite jolts away from a hit it survives, eased back with the squash; the body does not move, so a walker stays on its ledge. Presentation, reviewed at the feel check.
 const SPRITE_FOOT := 7.0  # px from the origin down to the feet drawn in the 16 px sprite (tools/sprites/crawler.txt, row 14)
 
 var _flinch := 0.0  # s left of the flinch (game time, as the attack cooldown it is measured against)
 var _guard := 0.0  # s left in which it cannot be hit again (game time)
+var _hit_from := Vector2.INF  # where the last hit came from (hit_from()); INF: not told
+var _recoil := Vector2.ZERO  # the sprite's offset from that hit, easing to zero
 var _dir := -1.0
 var _t := 0.0
 var _home := Vector2.ZERO
@@ -97,6 +100,22 @@ func hittable() -> bool:
 	return _guard <= 0.0
 
 
+## The hitter says where it stands, before take_hit(): the flinch recoils away from there and a
+## husk is thrown that way. Its own method, since take_hit() is the one every hittable thing has.
+func hit_from(pos: Vector2) -> void:
+	_hit_from = pos
+
+
+## The direction away from the last hit, or zero when the hitter did not say. A walker stands on a
+## floor, so it is pushed along it and never into it: a slash comes from a body centre 6 px above
+## the walker's.
+func _away() -> Vector2:
+	if _hit_from == Vector2.INF:
+		return Vector2.ZERO
+	var d := global_position - _hit_from
+	return d.normalized() if hover else Vector2(signf(d.x), 0.0)
+
+
 ## One hit, slash or pogo. The last one kills; any other starts the flinch and the guard. The
 ## Player hits a body at most once per swing, so one swing is one hit however long it overlaps.
 func take_hit() -> void:
@@ -107,13 +126,16 @@ func take_hit() -> void:
 	_flinch = Game.tuning.f(&"crawler_flinch")
 	_guard = Game.tuning.f(&"attack_cooldown")
 	_sprite.scale = FLINCH_SCALE
+	_recoil = _away() * RECOIL
+	_place_sprite()
 
 
 func die() -> void:
 	if cell != Vector2i(-1, -1):
 		Game.dive.mark_killed(room_id, cell)  # stays dead this dive, across deaths and room swaps
 	# No sparks here: the hit's burst is the hitter's to play, since it is rate-capped (NFR8;
-	# Player._process_swing(), Fx.burst_allowed()).
+	# Player._process_swing(), Fx.burst_allowed()). The husk is motion, so every kill has it.
+	Fx.husk(get_parent(), _sprite, _away())
 	queue_free()
 
 
@@ -122,9 +144,17 @@ func die() -> void:
 ## dented pose: the player can tell which one needs one more hit, by shape, never by colour.
 func _ease_pose() -> void:
 	var rest := DENTED_SCALE if hp < int(Game.tuning.f(&"crawler_hp")) else Vector2.ONE
-	if _sprite.scale.is_equal_approx(rest):
+	if _sprite.scale.is_equal_approx(rest) and _recoil == Vector2.ZERO:
 		return
-	_sprite.scale = _sprite.scale.lerp(rest, clampf(12.0 / Engine.physics_ticks_per_second, 0.0, 1.0))
-	# Scaling is about the sprite's centre: shifted down so the feet stay where they were, and a
-	# dented walker does not float over its ledge.
-	_sprite.position.y = SPRITE_FOOT * (1.0 - _sprite.scale.y)
+	var k := clampf(12.0 / Engine.physics_ticks_per_second, 0.0, 1.0)
+	_sprite.scale = _sprite.scale.lerp(rest, k)
+	_recoil = _recoil.lerp(Vector2.ZERO, k)
+	if _recoil.length() < 0.25:
+		_recoil = Vector2.ZERO
+	_place_sprite()
+
+
+## Scaling is about the sprite's centre: shifted down so the feet stay where they were, and a
+## dented walker does not float over its ledge. The recoil is added on top.
+func _place_sprite() -> void:
+	_sprite.position = _recoil + Vector2(0.0, SPRITE_FOOT * (1.0 - _sprite.scale.y))

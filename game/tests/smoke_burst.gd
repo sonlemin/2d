@@ -197,7 +197,8 @@ func _alive_id(id: int) -> bool:
 ## ever under a swing that already has its hit. The first hit lands late in its swing, so the
 ## second (the next swing's first tick) follows closely.
 ## `survive`: the targets have a hit to spare (experiment 2026-12-02), so nothing vanishes: the
-## quiet hit's only sign is the crawler's own squash, which must be there with no burst.
+## quiet hit's only sign is the crawler's own squash, which must be there with no burst, and a
+## loud hit plays the burst without its sparks, which are a kill's.
 func test_pogo_row(targets: Array, survive := false) -> void:
 	await _settle()
 	var hits: Array[Dictionary] = []
@@ -263,6 +264,11 @@ func test_pogo_row(targets: Array, survive := false) -> void:
 		if i == 1:
 			check(s.sparks == 0 and s.popups == 0 and s.swell < 6.0 and quiet_shake_before == 0.0 and s.shake == 0.0,
 					"the second hit plays no burst: no sparks, no chain popup, no light swell, no camera kick (sparks %d, popups %d, light %+.1f px, shake %.2f from %.2f)" % [s.sparks, s.popups, s.swell, s.shake, quiet_shake_before])
+		elif survive:
+			# The sparks are the kill's (sonlm, 2026-12-02). The rest of the burst plays, and it
+			# is recorded: were it not, the second hit above would have been loud as well.
+			check(s.sparks == 0 and s.popups == 1 and s.swell > 12.0 and s.shake > 0.0,
+					"the %s hit, which the hoverer survives, plays its burst without sparks: one chain popup, the light swell, the camera kick (sparks %d, popups %d, light %+.1f px, shake %.2f)" % ["first" if i == 0 else "third", s.sparks, s.popups, s.swell, s.shake])
 		else:
 			check(s.sparks == 1 and s.popups == 1 and s.swell > 12.0 and s.shake > 0.0,
 					"the %s hit plays its burst: one spark burst, one chain popup, the light swell, the camera kick (sparks %d, popups %d, light %+.1f px, shake %.2f)" % ["first" if i == 0 else "third", s.sparks, s.popups, s.swell, s.shake])

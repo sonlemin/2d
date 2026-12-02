@@ -10,6 +10,10 @@ extends Node
 ##   6 frames later (measured 2026-12-02).
 ## - Every pogo hit is a link (sonlm, 2026-12-02): one hoverer, two links.
 ## - Two slashes on the cooldown kill a walker that is already touching the player, with no damage.
+## - Impact (sonlm, 2026-12-02: "there should be more impact"): the sparks are the kill's, not the
+##   hit's before it; a slash that hits freezes the game as a pogo hit does; a hit it survives
+##   jolts the sprite away from the hitter; a kill leaves a husk that is thrown away from the hit,
+##   shrinks and frees itself, with no change of brightness.
 ## The burst on a hit that does not kill is smoke_burst's; the tuning floors are test_tuning's.
 ## Run: godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_crawler.gd
 
@@ -21,7 +25,7 @@ const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"m
 const FALL_X := 264.0  ## column 16's centre: open from row 1 to the ledge at row 20, clear of every hoverer
 const TOP_Y := 24.0  ## row 1's centre
 const STAND_Y := 356.0  ## standing on the floor (row 23's top, body centre 12 px above it)
-const FLOOR_X := 120.0  ## on the floor, away from the walls and the hoverer over column 9
+const FLOOR_X := 60.0  ## on the floor, clear of the wall and 90 px from the hoverer of row 21 (at 120 a slash clipped it when it drifted left)
 const ARRIVALS := 5  ## test_slash_phases: the walker arrives 0 to 4 ticks into a slash, so its first hit lands on swing ticks 3 to 7
 const OVER := Vector2(0.0, -24.0)  ## the player over a hoverer: inside the pogo box, clear of the body
 
@@ -32,6 +36,7 @@ var _player: Player
 var _camera: CameraRig
 var _cooldown_ticks := 0  # Spec.ATTACK_COOLDOWN in ticks
 var _flinch_ticks := 0  # Spec.CRAWLER_FLINCH in ticks
+var _seen := {}  # instance ids of the sparks already counted
 
 
 ## A body a swing can hit that never dies and has no guard of its own: it counts its hits, so a
@@ -133,6 +138,22 @@ func _settle(on_floor := false) -> void:
 	await frames(50)
 	place(at)
 	await frames(4 if on_floor else 1)
+
+
+## How many spark bursts (a CPUParticles2D each) are new since the last call: told apart by
+## instance, since a burst outlives the gaps measured here.
+func _new_sparks() -> int:
+	var n := 0
+	for node in find_children("*", "CPUParticles2D", true, false):
+		var id := node.get_instance_id()
+		if not _seen.has(id):
+			_seen[id] = true
+			n += 1
+	return n
+
+
+func _husks() -> Array:
+	return find_children("*", "Sprite2D", true, false).filter(func(n: Node) -> bool: return n is Fx.Husk and not n.is_queued_for_deletion())
 
 
 ## Untyped: a freed object passed to a typed parameter is a script error on 4.7.2.
@@ -262,12 +283,16 @@ func test_two_links(c: Crawler) -> void:
 	_player.pogo_hit.connect(on_hit)
 	var hp_before := _player.health.hp
 	var chain_before := _player.chain.count
+	var sparks: Array[int] = []
+	_new_sparks()
 	place(c.global_position + Vector2(0.0, -70.0))
 	for i in 240:
 		_press_attack(i)
 		if _alive(c):
 			_player.global_position.x = c.global_position.x
 		await frames(1)
+		if hits.size() > sparks.size():
+			sparks.append(_new_sparks())
 		if hits.size() == Spec.CRAWLER_HP:
 			break
 	_release_all()
@@ -279,6 +304,7 @@ func test_two_links(c: Crawler) -> void:
 	check(hits[0].chain == chain_before + 1 and hits[0].alive and hits[0].hp == 1, "the first hit is a link and leaves it alive with one hit left (chain %d, from %d; hp %d)" % [hits[0].chain, chain_before, hits[0].hp])
 	check(hits[1].chain == chain_before + 2 and not hits[1].alive, "the second, %d frames later, is a link too and kills it (chain %d)" % [hits[1].frame - hits[0].frame, hits[1].chain])
 	check(_player.health.hp == hp_before, "the player is never touched between the two (hp %d, from %d)" % [_player.health.hp, hp_before])
+	check(sparks == [0, 1], "the sparks are the kill's: none on the hit it survives, one burst on the hit that kills (%s)" % [sparks])
 
 
 ## Contact through the flinch: the player put right on a hoverer that was just hit is not hurt
@@ -348,6 +374,13 @@ func test_two_slashes() -> void:
 	var id := walker.get_instance_id()
 	var hit_frames: Array[int] = []
 	var hp_seen := walker.hp
+	var sparks: Array[int] = []
+	var froze: Array[bool] = []
+	var recoil_x := 0.0
+	var husks_at_kill := 0
+	var husk_away := false
+	var husk_looks := true
+	_new_sparks()
 	for i in 80:
 		_press_attack(i)
 		if is_instance_id_valid(id) and not walker.is_queued_for_deletion():
@@ -358,14 +391,37 @@ func test_two_slashes() -> void:
 		if hp_now < hp_seen:
 			hit_frames.append(Engine.get_physics_frames())
 			hp_seen = hp_now
+			sparks.append(_new_sparks())
+			froze.append(Game.clock.is_active(&"hitstop"))
+			if alive:
+				recoil_x = walker._sprite.position.x
 		if not alive:
+			var husks := _husks()
+			husks_at_kill = husks.size()
+			if husks_at_kill == 1:
+				var husk: Sprite2D = husks[0]
+				var x0 := husk.global_position.x
+				var w0 := husk.scale.x
+				var colour := husk.modulate
+				await frames(6)
+				husk_away = signf(husk.global_position.x - x0) == signf(_player._facing) and absf(husk.global_position.x - x0) > 4.0
+				husk_looks = husk.scale.x < w0 and husk.modulate == colour and husk.self_modulate == Color.WHITE and husk.texture == preload("res://art/crawler.png")
 			break
 	_release_all()
 	var dead := not is_instance_id_valid(id) or instance_from_id(id).is_queued_for_deletion()
 	check(dead and hit_frames.size() == Spec.CRAWLER_HP and _player.chain.count == 0, "the same walker, Attack pressed all the time: %d slashes kill it, no link (hits %d, chain %d)" % [Spec.CRAWLER_HP, hit_frames.size(), _player.chain.count])
 	check(_player.health.hp == hp_before, "...and the player takes no damage: each hit's flinch outlasts the cooldown to the next slash (hp %d, from %d)" % [_player.health.hp, hp_before])
 	if hit_frames.size() >= 2:
-		check(hit_frames[1] - hit_frames[0] >= _cooldown_ticks, "the two slashes land %d frames apart, Spec.ATTACK_COOLDOWN's %d or more" % [hit_frames[1] - hit_frames[0], _cooldown_ticks])
+		var gap := hit_frames[1] - hit_frames[0]
+		check(gap >= _cooldown_ticks, "the two slashes land %d frames apart, Spec.ATTACK_COOLDOWN's %d or more" % [gap, _cooldown_ticks])
+		check(gap < Fx.BURST_GAP_TICKS and sparks == [0, 1], "(premise) %d frames is inside the burst gap's %d; the hit it survives plays no sparks and the kill plays its burst all the same (%s)" % [gap, Fx.BURST_GAP_TICKS, sparks])
+		check(froze == [true, true], "each slash that hits freezes the game, the hitstop a pogo hit has (%s)" % [froze])
+	# Read a tick after the hit, so one step of the ease back (a fifth) may already be taken.
+	check(signf(recoil_x) == signf(_player._facing) and absf(recoil_x) >= Crawler.RECOIL * 0.79 and absf(recoil_x) <= Crawler.RECOIL + 0.01,
+			"the hit it survives jolts its sprite %.0f px away from the player, the body staying put (sprite x %+.1f a tick later, facing %+d)" % [Crawler.RECOIL, recoil_x, _player._facing])
+	check(husks_at_kill == 1 and husk_away and husk_looks, "the kill leaves one husk: the crawler's sprite, thrown away from the player and shrinking, its colour unchanged (husks %d, away %s, looks %s)" % [husks_at_kill, husk_away, husk_looks])
+	await frames(Fx.HUSK_TICKS + 2)
+	check(_husks().is_empty(), "...and the husk frees itself within Fx.HUSK_TICKS, %d ticks" % Fx.HUSK_TICKS)
 	await frames(2)
 
 

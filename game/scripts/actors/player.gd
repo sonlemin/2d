@@ -45,6 +45,7 @@ var _swing_left := 0.0
 var _swing_cd := 0.0
 var _swing_is_pogo := false
 var _swing_hit := false                 ## a swing connects at most once for the chain
+var _swing_froze := false               ## a swing that is not a counted pogo freezes the game once, on its first hit (experiment 2026-12-02)
 var _swing_struck: Array[int] = []       ## instance ids this swing has hit: a swing hits a body once, however many ticks it overlaps (an enemy can survive a hit since 2026-12-02)
 var _clinging := false
 var _cling_side := 0
@@ -326,6 +327,7 @@ func _handle_attack() -> void:
 	_swing_cd = Game.tuning.f(&"attack_cooldown")
 	_swing_hit = false
 	_swing_struck.clear()
+	_swing_froze = false
 	_set_swing_visible(true)
 
 
@@ -352,13 +354,23 @@ func _process_swing() -> void:
 		if body.has_method(&"hittable") and not body.hittable():
 			continue
 		_swing_struck.append(id)
+		if body.has_method(&"hit_from"):
+			body.hit_from(global_position)
 		body.take_hit()
-		if loud:
+		# The sparks are the kill's (sonlm, 2026-12-02): two slashes land inside one burst gap, so
+		# sparks on the first hit left every kill that followed it bare. A hit a body survives
+		# shows the body's own flinch instead.
+		if loud and body.is_queued_for_deletion():
 			Fx.pop(_fx_parent(), body.global_position)
 			last_burst_frame = now
 		if counts and not _swing_hit:
 			_swing_hit = true
 			_on_pogo_hit(loud)
+		elif not counts and not _swing_froze:
+			# A slash that hits freezes too, once per swing (experiment 2026-12-02: "more
+			# impact"); a counted pogo hit has its own freeze.
+			_swing_froze = true
+			_freeze_frame()
 	if _swing_left <= 0.0:
 		_set_swing_visible(false)
 
@@ -377,6 +389,9 @@ func _on_pogo_hit(loud: bool) -> void:
 	_sprite.scale = Vector2(0.75, 1.3)  # stretch up out of the bounce
 	pogo_hit.emit()
 	if loud:
+		# Recorded wherever any part of the burst plays: a hit the body survives plays no
+		# sparks, and the popup, the swell and the kick still count against the gap.
+		last_burst_frame = Engine.get_physics_frames()
 		light_source.kick(LIGHT_KICK)
 		hit_burst.emit()
 		Fx.chain_popup(_fx_parent(), global_position, chain.count, ChainState.ember_value(chain.count))
