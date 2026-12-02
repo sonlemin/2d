@@ -1,0 +1,34 @@
+; A look room for the hit burst's rate cap (2026-11-29, sonlm: "more enemies so I can hit more").
+; Never a level: rows of six hoverers two cells apart, four rows a bounce apart, so one pogo
+; leads straight to the next, then a floor with two packs of walkers either side of a clear
+; landing strip for back-to-back slashes. Open it with --room=hit_row (web: ?room=hit_row), with
+; --chain=15 for the grown pogo box. Killed enemies stay dead for the dive: reload to get them
+; back. Validated only (rooms/dev/): never swept or botted, and the fairness rules don't apply.
+id=hit_row
+zone=violet
+---
+######################
+#....................#
+#..P.................#
+#####................#
+#....................#
+#....................#
+#.....h.h.h.h.h.h....#
+#....................#
+#....................#
+#....................#
+#.....h.h.h.h.h.h....#
+#....................#
+#....................#
+#....................#
+#.....h.h.h.h.h.h....#
+#....................#
+#....................#
+#....................#
+#.....h.h.h.h.h.h....#
+#....................#
+#....................#
+#....................#
+#....................#
+#.c.c.c.c....c.c.c.c.#
+######################
