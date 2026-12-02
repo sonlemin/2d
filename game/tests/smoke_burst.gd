@@ -6,7 +6,8 @@ extends Node
 ## bounce keeping two hits apart, and it does not always: the cases here are the ones measured
 ## under Spec.POGO_GAP_MIN on 2026-11-29.
 ## - Three pogo hits in a row, each under the gap from the one before: loud, quiet, loud. The third
-##   is loud only because the quiet one was not recorded as a burst.
+##   is loud only because the quiet one was not recorded as a burst. Run again on hoverers that
+##   survive the hit (experiment 2026-12-02): the quiet one shows the crawler's squash and no burst.
 ## - A second body killed inside the first swing with no link: no second sparks.
 ## - Three ground slashes, each on the cooldown: loud, quiet, loud. Two bodies under one slash on
 ##   one tick: both spark.
@@ -82,6 +83,12 @@ func run() -> void:
 		await test_uncounted_kill(singles[0], singles[1])
 		await test_slashes()
 		await test_two_bodies()
+		# The same row of hits on hoverers that survive them: the pair of row 12 and the single of
+		# row 19, back at their full hits.
+		var tough: Array = [singles[3], singles[4], singles[7]]
+		for t: Crawler in tough:
+			t.hp = Spec.CRAWLER_HP
+		await test_pogo_row(tough, true)
 	_teardown()
 	await frames(2)
 	await test_late_press()  # after the room above is gone: it builds its own at the origin
@@ -111,6 +118,7 @@ func _hoverers(room: Room) -> Array[Crawler]:
 		if n is Crawler and n.hover:
 			n.set_physics_process(false)
 			n.position.x = n._home.x
+			n.hp = 1  # on its last hit: these cases time hits that kill (the two-hit rule is smoke_crawler's)
 			all.append(n)
 	all.sort_custom(func(a: Crawler, b: Crawler) -> bool:
 		return a.position.y < b.position.y or (a.position.y == b.position.y and a.position.x < b.position.x))
@@ -188,7 +196,9 @@ func _alive_id(id: int) -> bool:
 ## the open column and is put over the next hoverer only once a swing is running, so no hoverer is
 ## ever under a swing that already has its hit. The first hit lands late in its swing, so the
 ## second (the next swing's first tick) follows closely.
-func test_pogo_row(targets: Array) -> void:
+## `survive`: the targets have a hit to spare (experiment 2026-12-02), so nothing vanishes: the
+## quiet hit's only sign is the crawler's own squash, which must be there with no burst.
+func test_pogo_row(targets: Array, survive := false) -> void:
 	await _settle()
 	var hits: Array[Dictionary] = []
 	var bursts: Array[int] = []
@@ -237,9 +247,14 @@ func test_pogo_row(targets: Array) -> void:
 	var g2: int = hits[2].frame - hits[1].frame
 	check(g1 > 0 and g1 < _gap_frames and g2 > 0 and g2 < _gap_frames and g1 + g2 >= _gap_frames,
 			"(premise) the second hit comes %d frames after the first and the third %d after the second, each under the gap's %d, and the third %d after the first, not under it" % [g1, g2, _gap_frames, g1 + g2])
-	check(hits[0].chain == 1 and hits[1].chain == 2 and hits[2].chain == 3 and hits.all(func(h: Dictionary) -> bool: return is_equal_approx(h.v, BOUNCE))
-			and snaps.all(func(s: Dictionary) -> bool: return s.hitstop) and targets.all(func(t) -> bool: return not _alive(t)),
-			"every hit is whole, the quiet one too: a link each (chain %d, %d, %d), the %.0f px/s bounce, the hitstop, the hoverer gone" % [hits[0].chain, hits[1].chain, hits[2].chain, BOUNCE])
+	var c0: int = hits[0].chain - 1
+	check(hits[1].chain == c0 + 2 and hits[2].chain == c0 + 3 and hits.all(func(h: Dictionary) -> bool: return is_equal_approx(h.v, BOUNCE))
+			and snaps.all(func(s: Dictionary) -> bool: return s.hitstop) and targets.all(func(t) -> bool: return _alive(t) == survive),
+			"every hit is whole, the quiet one too: a link each (chain %d, %d, %d), the %.0f px/s bounce, the hitstop, the hoverer %s" % [hits[0].chain, hits[1].chain, hits[2].chain, BOUNCE, "alive, a hit down" if survive else "gone"])
+	if survive:
+		# Held still, so no tick has eased the squash yet: each shows the pose its hit set.
+		check(targets.all(func(t) -> bool: return t.hp == Spec.CRAWLER_HP - 1 and t._sprite.scale.is_equal_approx(Crawler.FLINCH_SCALE)),
+				"...and each crawler shows its own squash, %s, the quiet hit's too: the one sign a hit with no burst and no kill has (the second: %s)" % [Crawler.FLINCH_SCALE, targets[1]._sprite.scale])
 	check(hits.all(func(h: Dictionary) -> bool: return h.dash and is_equal_approx(h.cling, CLING_GRACE) and h.squash.is_equal_approx(SQUASH)),
 			"...and each refills the dash and the %.1f s cling grace and squashes the sprite to %s, the quiet one too (the second hit: dash %s, grace %.2f s, squash %s)" % [CLING_GRACE, SQUASH, hits[1].dash, hits[1].cling, hits[1].squash])
 	check(bursts == [hits[0].frame, hits[2].frame], "hit_burst fires on the first and the third hit and not on the second (hits at %d, %d, %d; bursts at %s)" % [hits[0].frame, hits[1].frame, hits[2].frame, bursts])

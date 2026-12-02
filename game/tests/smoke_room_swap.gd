@@ -136,7 +136,7 @@ func test_kill() -> void:
 			walker = c
 	check(walker != null and walker.room_id == A, "A's walker is built with its room and cell")
 	if walker != null:
-		walker.take_hit()
+		walker.die()
 	check(Game.dive.is_killed(A, A_WALKER), "killing it marks (t_swap_a, %s) on the dive" % A_WALKER)
 
 

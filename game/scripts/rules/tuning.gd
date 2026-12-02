@@ -59,6 +59,8 @@ const CRAWLER_WALK_SPEED := 25.0  ## px/s; a walker's patrol pace along its ledg
 const CRAWLER_GRAVITY := 900.0  ## px/s² for walkers; not in a GDD table yet (M1 crawler.gravity). M1 value, unchanged.
 const CRAWLER_HOVER_DRIFT := 10.0  ## px; amplitude of a hoverer's side-to-side drift, so a dive can string them together (GDD Combat "drifts 10 px", FR58; M1 crawler.hover_drift). M1 value, unchanged.
 const CRAWLER_HOVER_PERIOD := 2.4  ## s; one drift cycle, its phase set by position so the shaft plays the same every time (GDD Combat "over 2.4 s", FR58; M1 crawler.hover_period). M1 value, unchanged.
+const CRAWLER_HP := 2.0  ## hits a walker or a hoverer takes before it dies; every pogo hit on it adds a link, so one crawler is two links (GDD Combat, enemy table, FR58; experiment 2026-12-02, sonlm: "a bit tankier"). Was 1.
+const CRAWLER_FLINCH := 0.3  ## s after a hit it survives: a walker stands still and neither kind hurts on contact; longer than ATTACK_COOLDOWN, so the second swing always comes first (GDD Combat, enemy table; experiment 2026-12-02). New with CRAWLER_HP.
 
 # --- Lurker (GDD Predators: Lurker (M1)) ---
 const LURKER_TELEGRAPH_TIME := 0.9  ## s of eyes-open warning before a hunt; never below 0.75 (Pillar 2, GDD Lurker; Spec.TELEGRAPH_MIN from 1.9; M1 lurker.telegraph_time). M1 value, unchanged.
@@ -109,6 +111,8 @@ const BASE := {
 	&"crawler_gravity": CRAWLER_GRAVITY,
 	&"crawler_hover_drift": CRAWLER_HOVER_DRIFT,
 	&"crawler_hover_period": CRAWLER_HOVER_PERIOD,
+	&"crawler_hp": CRAWLER_HP,
+	&"crawler_flinch": CRAWLER_FLINCH,
 	&"lurker_telegraph_time": LURKER_TELEGRAPH_TIME,
 	&"lurker_lose_track_time": LURKER_LOSE_TRACK_TIME,
 	&"lurker_hunt_speed": LURKER_HUNT_SPEED,

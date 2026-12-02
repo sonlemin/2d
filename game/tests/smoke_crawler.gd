@@ -1,0 +1,367 @@
+extends Node
+## A crawler takes more than one hit (experiment 2026-12-02, sonlm: "a bit tankier"; GDD Combat,
+## "A hit a crawler survives"). What must hold, each against tests/spec.gd:
+## - Spec.CRAWLER_HP hits kill it, slash or pogo, and only the last marks its cell killed.
+## - A hit it survives starts the flinch: the sprite squashes and stays dented (its own answer to a
+##   hit, for the hits whose burst is quiet), a walker stands still, and neither kind hurts on
+##   contact for Spec.CRAWLER_FLINCH.
+## - A swing hits a body once, and a crawler takes one hit per Spec.ATTACK_COOLDOWN however the
+##   swings are timed: before the guard a hit late in a swing was followed by the next swing's
+##   6 frames later (measured 2026-12-02).
+## - Every pogo hit is a link (sonlm, 2026-12-02): one hoverer, two links.
+## - Two slashes on the cooldown kill a walker that is already touching the player, with no damage.
+## The burst on a hit that does not kill is smoke_burst's; the tuning floors are test_tuning's.
+## Run: godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_crawler.gd
+
+const RoomHarness := preload("res://tests/room_harness.gd")
+const Spec := preload("res://tests/spec.gd")
+const CrawlerScene := preload("res://scenes/actors/crawler.tscn")
+const ROOM := "res://tests/rooms/moves/t_fast_fall.txt"
+const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"attack", &"dash", &"light"]
+const FALL_X := 264.0  ## column 16's centre: open from row 1 to the ledge at row 20, clear of every hoverer
+const TOP_Y := 24.0  ## row 1's centre
+const STAND_Y := 356.0  ## standing on the floor (row 23's top, body centre 12 px above it)
+const FLOOR_X := 120.0  ## on the floor, away from the walls and the hoverer over column 9
+const OVER := Vector2(0.0, -24.0)  ## the player over a hoverer: inside the pogo box, clear of the body
+
+var _fail := 0
+var _parts: Dictionary
+var _room: Room
+var _player: Player
+var _camera: CameraRig
+var _cooldown_ticks := 0  # Spec.ATTACK_COOLDOWN in ticks
+var _flinch_ticks := 0  # Spec.CRAWLER_FLINCH in ticks
+
+
+## A body a swing can hit that never dies and has no guard of its own: it counts its hits, so a
+## swing that hit it on every tick it overlapped would show.
+class Tough extends CharacterBody2D:
+	var hits: Array[int] = []
+
+	func _init() -> void:
+		collision_layer = 4
+		collision_mask = 0
+		var shape := CollisionShape2D.new()
+		var rect := RectangleShape2D.new()
+		rect.size = Vector2(10, 10)
+		shape.shape = rect
+		add_child(shape)
+
+	func take_hit() -> void:
+		hits.append(Engine.get_physics_frames())
+
+
+func check(cond: bool, msg: String) -> void:
+	print(("ok   " if cond else "FAIL ") + msg)
+	if not cond:
+		_fail += 1
+
+
+func frames(n: int) -> void:
+	for i in n:
+		await get_tree().physics_frame
+
+
+func run() -> void:
+	_cooldown_ticks = ceili(Spec.ATTACK_COOLDOWN * Engine.physics_ticks_per_second - 0.001)
+	_flinch_ticks = ceili(Spec.CRAWLER_FLINCH * Engine.physics_ticks_per_second - 0.001)
+	_parts = RoomHarness.build_from_path(self, ROOM)
+	_room = _parts.room
+	_player = _parts.player
+	_camera = _parts.camera
+	await frames(2)
+	var hoverers := _hoverers()
+	var ok := hoverers.size() == 9
+	check(ok, "setup: nine hoverers, drifting (got %d)" % hoverers.size())
+	if ok:
+		await test_hits_to_kill(hoverers[0])
+		await test_flinch_pose(hoverers[1])
+		await test_one_hit_per_swing()
+		await test_guard(hoverers[2])
+		await test_two_links(hoverers[5])
+		await test_harmless_flinch(hoverers[6])
+		await test_walker_stands()
+		await test_two_slashes()
+	_release_all()
+	Game.clock.clear()
+	Game.reset_for_tests()
+	RoomHarness.free_all(_parts)
+	await frames(2)
+	print("SMOKE %s" % ("PASS" if _fail == 0 else "FAILED (%d)" % _fail))
+
+
+## Every hoverer of the room, sorted by row, then column (never group order). They keep drifting:
+## the flinch and the guard are counted in the crawler's own tick.
+func _hoverers() -> Array[Crawler]:
+	var all: Array[Crawler] = []
+	for n in _room.get_children():
+		if n is Crawler and n.hover:
+			all.append(n)
+	all.sort_custom(func(a: Crawler, b: Crawler) -> bool:
+		return a._home.y < b._home.y or (a._home.y == b._home.y and a._home.x < b._home.x))
+	return all
+
+
+func place(pos: Vector2) -> void:
+	_player.global_position = pos
+	_player.velocity = Vector2.ZERO
+	_player.reset_physics_interpolation()
+	_camera.snap()
+
+
+func _release_all() -> void:
+	for a in ACTIONS:
+		Input.action_release(a)
+
+
+func _press_attack(i: int) -> void:
+	if i % 2 == 0:
+		Input.action_press("attack")
+	else:
+		Input.action_release("attack")
+
+
+## Between cases: in the open column (or on the floor), long enough that the last swing, cooldown,
+## hitstop and invulnerability are over.
+func _settle(on_floor := false) -> void:
+	_release_all()
+	var at := Vector2(FLOOR_X, STAND_Y) if on_floor else Vector2(FALL_X, TOP_Y)
+	place(at)
+	Game.clock.clear()
+	await frames(50)
+	place(at)
+	await frames(4 if on_floor else 1)
+
+
+## Untyped: a freed object passed to a typed parameter is a script error on 4.7.2.
+func _alive(c) -> bool:
+	return is_instance_valid(c) and not c.is_queued_for_deletion()
+
+
+## The hits themselves, with no player: Spec.CRAWLER_HP of them, the guard waited out between two.
+func test_hits_to_kill(c: Crawler) -> void:
+	var room_id := c.room_id
+	var cell := c.cell
+	check(c.hp == Spec.CRAWLER_HP and c.harmful() and c.hittable() and not c.flinching(),
+			"a crawler is built with Spec.CRAWLER_HP hits, %d (GDD Combat, enemy table), harmful, hittable and not flinching (hp %d)" % [Spec.CRAWLER_HP, c.hp])
+	check(cell != Vector2i(-1, -1) and not Game.dive.is_killed(room_id, cell), "(premise) it was built from a cell, %s, not killed this dive" % [cell])
+	var survived := 0
+	for i in Spec.CRAWLER_HP - 1:
+		c.take_hit()
+		if _alive(c) and not Game.dive.is_killed(room_id, cell) and c.hp == Spec.CRAWLER_HP - 1 - i:
+			survived += 1
+		await frames(_cooldown_ticks + 1)
+	check(survived == Spec.CRAWLER_HP - 1, "every hit but the last leaves it alive, one hit down, its cell not marked killed (%d of %d)" % [survived, Spec.CRAWLER_HP - 1])
+	c.take_hit()
+	check(not _alive(c) and Game.dive.is_killed(room_id, cell), "hit %d kills it and marks its cell killed for the dive" % Spec.CRAWLER_HP)
+	await frames(2)
+
+
+## What a hit it survives shows and how long each part lasts, tick by tick.
+func test_flinch_pose(c: Crawler) -> void:
+	c.take_hit()
+	check(c._sprite.scale.is_equal_approx(Crawler.FLINCH_SCALE) and c.flinching() and not c.harmful() and not c.hittable(),
+			"on the tick of a hit it survives: the sprite squashed to %s, flinching, harmless, not hittable (scale %s)" % [Crawler.FLINCH_SCALE, c._sprite.scale])
+	var guard_over := -1
+	var flinch_over := -1
+	var x0 := c.position.x
+	for i in range(1, 61):
+		await frames(1)
+		if guard_over < 0 and c.hittable():
+			guard_over = i
+		if flinch_over < 0 and c.harmful():
+			flinch_over = i
+	check(guard_over == _cooldown_ticks, "it can be hit again %d ticks later, Spec.ATTACK_COOLDOWN's %d (GDD: \"cannot be hit again for one attack cooldown\")" % [guard_over, _cooldown_ticks])
+	# 0.3 s counted down a sixtieth at a time leaves a float's remainder at tick 18, so it is 19:
+	# never under the spec's time, and at most a tick over.
+	check(flinch_over >= _flinch_ticks and flinch_over <= _flinch_ticks + 1 and flinch_over > guard_over,
+			"it hurts again %d ticks later, Spec.CRAWLER_FLINCH's %d or one more, after the guard has ended" % [flinch_over, _flinch_ticks])
+	check(c._sprite.scale.is_equal_approx(Crawler.DENTED_SCALE) and Crawler.DENTED_SCALE != Vector2.ONE and c._sprite.modulate == Color.WHITE and c._sprite.self_modulate == Color.WHITE,
+			"a second later the sprite rests dented at %s, a shape and no change of colour (scale %s, modulate %s)" % [Crawler.DENTED_SCALE, c._sprite.scale, c._sprite.modulate])
+	check(c.position.x != x0, "a hoverer drifts on through its flinch (x %.1f -> %.1f)" % [x0, c.position.x])
+
+
+## The Player's own rule, on a body with no guard: a pogo swing held over it for all its ticks hits
+## it once, and the next swing hits it again.
+func test_one_hit_per_swing() -> void:
+	await _settle()
+	var tough := Tough.new()
+	tough.position = Vector2(FALL_X, 200.0)
+	_room.add_child(tough)
+	var cd := _player._swing_cd
+	var swings := 0
+	var chain_before := _player.chain.count
+	for i in 60:
+		_press_attack(i)
+		place(tough.global_position + OVER)  # every tick: the box never leaves the body
+		await frames(1)
+		if _player._swing_cd > cd:
+			swings += 1
+		cd = _player._swing_cd
+		if swings == 2 and _player._swing_left <= 0.0:
+			break
+	_release_all()
+	check(swings == 2 and tough.hits.size() == 2, "a body held under two whole pogo swings takes one hit from each (swings %d, hits %d)" % [swings, tough.hits.size()])
+	check(_player.chain.count == chain_before + 2, "...and each swing counts its one link (chain %d, from %d)" % [_player.chain.count, chain_before])
+	tough.queue_free()
+	await frames(2)
+
+
+## The case measured before the guard: the first hit lands late in its swing, Attack is pressed
+## all the time and the box never leaves the hoverer, so the next swing starts a few ticks later
+## with the hoverer still under it. It must wait out the cooldown from the first hit, and then
+## take the hit it has been holding.
+func test_guard(c: Crawler) -> void:
+	await _settle()
+	var hits: Array[int] = []
+	var on_hit := func() -> void: hits.append(Engine.get_physics_frames())
+	_player.pogo_hit.connect(on_hit)
+	var cd := _player._swing_cd
+	var wait := -1
+	var over := false
+	var chain_before := _player.chain.count
+	for i in 120:
+		_press_attack(i)
+		if wait == 0:
+			over = true
+		wait = maxi(wait - 1, -1)
+		if over and _alive(c):
+			place(c.global_position + OVER)
+		await frames(1)
+		var started := _player._swing_cd > cd
+		cd = _player._swing_cd
+		if started and wait < 0 and not over:
+			wait = 6  # into the box late in the first swing
+		if hits.size() == Spec.CRAWLER_HP:
+			break
+	_release_all()
+	_player.pogo_hit.disconnect(on_hit)
+	var got := hits.size() == Spec.CRAWLER_HP and Spec.CRAWLER_HP >= 2
+	check(got and not _alive(c), "a hoverer kept under the pogo box, Attack pressed all the time: %d counted hits kill it (got %d)" % [Spec.CRAWLER_HP, hits.size()])
+	if not got:
+		return
+	var gap := hits[1] - hits[0]
+	check(gap >= _cooldown_ticks, "two hits on one crawler are %d frames apart, never under Spec.ATTACK_COOLDOWN's %d (6 before the guard)" % [gap, _cooldown_ticks])
+	# The cooldown is game time and the hitstop (0.075 s of real time) stretches it by 4 or 5 frames.
+	check(gap <= _cooldown_ticks + 6, "...and the swing that found it guarded takes its hit as the guard ends, not a swing later (%d frames; the cooldown's %d and the hitstop)" % [gap, _cooldown_ticks])
+	check(_player.chain.count == chain_before + Spec.CRAWLER_HP, "every hit is a link (chain %d, from %d)" % [_player.chain.count, chain_before])
+
+
+## Plain play: fall on a hoverer and pogo, come back down on it and pogo again. Two links from one
+## crawler (sonlm, 2026-12-02), the first leaves it dented, the second kills it, and the player is
+## never touched. x follows the drift, so the case is about the hits and not the steering.
+func test_two_links(c: Crawler) -> void:
+	await _settle()
+	var hits: Array[Dictionary] = []
+	var id := c.get_instance_id()
+	var on_hit := func() -> void:
+		var alive: bool = is_instance_id_valid(id) and not instance_from_id(id).is_queued_for_deletion()
+		hits.append({frame = Engine.get_physics_frames(), chain = _player.chain.count, alive = alive, hp = instance_from_id(id).hp if alive else 0})
+	_player.pogo_hit.connect(on_hit)
+	var hp_before := _player.health.hp
+	var chain_before := _player.chain.count
+	place(c.global_position + Vector2(0.0, -70.0))
+	for i in 240:
+		_press_attack(i)
+		if _alive(c):
+			_player.global_position.x = c.global_position.x
+		await frames(1)
+		if hits.size() == Spec.CRAWLER_HP:
+			break
+	_release_all()
+	_player.pogo_hit.disconnect(on_hit)
+	var got := hits.size() == Spec.CRAWLER_HP and Spec.CRAWLER_HP == 2
+	check(got, "falling on one hoverer with Attack pressed: %d counted hits (got %d)" % [Spec.CRAWLER_HP, hits.size()])
+	if not got:
+		return
+	check(hits[0].chain == chain_before + 1 and hits[0].alive and hits[0].hp == 1, "the first hit is a link and leaves it alive with one hit left (chain %d, from %d; hp %d)" % [hits[0].chain, chain_before, hits[0].hp])
+	check(hits[1].chain == chain_before + 2 and not hits[1].alive, "the second, %d frames later, is a link too and kills it (chain %d)" % [hits[1].frame - hits[0].frame, hits[1].chain])
+	check(_player.health.hp == hp_before, "the player is never touched between the two (hp %d, from %d)" % [_player.health.hp, hp_before])
+
+
+## Contact through the flinch: the player put right on a hoverer that was just hit is not hurt
+## until the flinch is over, and is hurt then (so the first half is not a contact that never was).
+func test_harmless_flinch(c: Crawler) -> void:
+	await _settle()
+	var hp_before := _player.health.hp
+	c.take_hit()
+	var hurt_at := -1
+	for i in range(1, 61):
+		place(c.global_position)
+		await frames(1)
+		if _player.health.hp < hp_before:
+			hurt_at = i
+			break
+	check(hurt_at >= _flinch_ticks, "standing in a hoverer that was just hit: no damage for Spec.CRAWLER_FLINCH's %d ticks (hurt at tick %d)" % [_flinch_ticks, hurt_at])
+	check(hurt_at >= 0 and hurt_at <= _flinch_ticks + 3, "...and hurt once the flinch is over: the contact was real (tick %d; the overlap list is two frames behind a teleport)" % hurt_at)
+	c.die()
+	await _settle()
+	await frames(40)  # the invulnerability after that hit runs out before the next case
+
+
+## A walker stands still through its flinch and walks on the way it was going.
+func test_walker_stands() -> void:
+	await _settle()
+	var walker: Crawler = _room.spawn(CrawlerScene, Vector2(FLOOR_X, STAND_Y + 6.0), {hover = false})
+	await frames(20)
+	var before := walker.position.x
+	await frames(10)
+	var step := (walker.position.x - before) / 10.0
+	check(walker.is_on_floor() and absf(step) > 0.2, "(premise) a walker on the floor, walking %.2f px a tick" % step)
+	walker.take_hit()
+	await frames(2)  # the tick of the hit and one more: the walk already has a move under way
+	var held := walker.position.x
+	var moved_at := -1
+	for i in range(3, 61):
+		await frames(1)
+		if absf(walker.position.x - held) > 0.05:
+			moved_at = i
+			break
+	check(moved_at >= _flinch_ticks, "hit, it stands still for Spec.CRAWLER_FLINCH's %d ticks (it moved again at tick %d)" % [_flinch_ticks, moved_at])
+	await frames(5)
+	check(moved_at >= 0 and signf(walker.position.x - held) == signf(step), "...then walks on the way it was going")
+	walker.die()
+	await frames(2)
+
+
+## The guarantee the flinch is for: a walker that is already touching the player when the first
+## slash lands dies to the second, started on the cooldown, and the player takes no damage. The
+## control shows the same contact does hurt when nothing is slashed.
+func test_two_slashes() -> void:
+	await _settle(true)
+	var hp_before := _player.health.hp
+	var front := Vector2(8.0 * _player._facing, 6.0)
+	var control: Crawler = _room.spawn(CrawlerScene, _player.global_position + front, {hover = false})
+	var hurt := false
+	for i in 20:
+		control.position = _player.global_position + front
+		await frames(1)
+		hurt = hurt or _player.health.hp < hp_before
+	check(hurt, "(control) a walker held 8 px in front of the standing player, nothing slashed: the contact hurts (hp %d, from %d)" % [_player.health.hp, hp_before])
+	control.die()
+	await _settle(true)
+	await frames(40)  # past the invulnerability of the control's hit
+	hp_before = _player.health.hp
+	var walker: Crawler = _room.spawn(CrawlerScene, _player.global_position + front, {hover = false})
+	var id := walker.get_instance_id()
+	var hit_frames: Array[int] = []
+	var hp_seen := walker.hp
+	for i in 80:
+		_press_attack(i)
+		if is_instance_id_valid(id) and not walker.is_queued_for_deletion():
+			walker.position.x = _player.global_position.x + front.x  # it never backs off: the worst case
+		await frames(1)
+		var alive := is_instance_id_valid(id) and not instance_from_id(id).is_queued_for_deletion()
+		var hp_now: int = instance_from_id(id).hp if alive else 0
+		if hp_now < hp_seen:
+			hit_frames.append(Engine.get_physics_frames())
+			hp_seen = hp_now
+		if not alive:
+			break
+	_release_all()
+	var dead := not is_instance_id_valid(id) or instance_from_id(id).is_queued_for_deletion()
+	check(dead and hit_frames.size() == Spec.CRAWLER_HP and _player.chain.count == 0, "the same walker, Attack pressed all the time: %d slashes kill it, no link (hits %d, chain %d)" % [Spec.CRAWLER_HP, hit_frames.size(), _player.chain.count])
+	check(_player.health.hp == hp_before, "...and the player takes no damage: each hit's flinch outlasts the cooldown to the next slash (hp %d, from %d)" % [_player.health.hp, hp_before])
+	if hit_frames.size() >= 2:
+		check(hit_frames[1] - hit_frames[0] >= _cooldown_ticks, "the two slashes land %d frames apart, Spec.ATTACK_COOLDOWN's %d or more" % [hit_frames[1] - hit_frames[0], _cooldown_ticks])
+	await frames(2)

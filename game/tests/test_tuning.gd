@@ -31,7 +31,8 @@ const ACTORS := {
 ## BASE keys new in M2, with no M1 export behind them (Story 1.19: bank_heal_min, GDD Health;
 ## 1.22: cache_radius; 1.23: the four flare keys, GDD Flare Toss; the 2026-11-28 experiment "Down in
 ## the air means down": fast_fall_max, GDD Movement).
-const M2_KEYS: Array[StringName] = [&"bank_heal_min", &"cache_radius", &"flare_burn", &"flare_throw_x", &"flare_throw_y", &"flare_max", &"fast_fall_max"]
+const CRAWLER_HP_MOST := 99  ## no design ceiling on a crawler's hits; the check is for a whole number of 1 or more
+const M2_KEYS: Array[StringName] = [&"bank_heal_min", &"cache_radius", &"flare_burn", &"flare_throw_x", &"flare_throw_y", &"flare_max", &"fast_fall_max", &"crawler_hp", &"crawler_flinch"]
 const M1: Array[Dictionary] = [
 	{m1 = "player.run_speed", value = 110.0, keys = [&"run_speed"]},
 	{m1 = "player.run_accel", value = 900.0, keys = [&"run_accel"]},
@@ -117,7 +118,9 @@ func _moved(t: Tuning) -> Array:
 
 
 func _test_base() -> void:
-	check(Tuning.BASE.size() == 41, "BASE has 41 keys: the 34 from the M1 exports, and bank_heal_min, cache_radius, flare_burn, flare_throw_x, flare_throw_y, flare_max and fast_fall_max, new in M2 (Stories 1.19, 1.22, 1.23, the 2026-11-28 experiment; got %d)" % Tuning.BASE.size())
+	check(Tuning.BASE.size() == 43, "BASE has 43 keys: the 34 from the M1 exports, and bank_heal_min, cache_radius, flare_burn, flare_throw_x, flare_throw_y, flare_max, fast_fall_max, crawler_hp and crawler_flinch, new in M2 (Stories 1.19, 1.22, 1.23, the experiments of 2026-11-28 and 2026-12-02; got %d)" % Tuning.BASE.size())
+	# Experiment 2026-12-02, "a bit tankier" (GDD Combat, enemy table): the number as the GDD has it.
+	check(Tuning.CRAWLER_HP == float(Spec.CRAWLER_HP), "Tuning.CRAWLER_HP is Spec.CRAWLER_HP, the GDD's %d hits (got %s)" % [Spec.CRAWLER_HP, Tuning.CRAWLER_HP])
 	# Experiment 2026-11-28, "Down in the air means down" (GDD Movement "Fast fall"): the number as
 	# the GDD has it, and over the M1 fall it stands beside: a fast fall that is slower is no choice.
 	check(Tuning.FAST_FALL_MAX == Spec.FAST_FALL_MAX and Tuning.FAST_FALL_MAX > Tuning.MAX_FALL, "Tuning.FAST_FALL_MAX is Spec.FAST_FALL_MAX, the GDD's %.0f px/s, over MAX_FALL (got %s, over %s)" % [Spec.FAST_FALL_MAX, Tuning.FAST_FALL_MAX, Tuning.MAX_FALL])
@@ -238,15 +241,22 @@ static func stat_floor_errors(table: Array[Dictionary], stat: StringName, min_va
 ## itself is held) where `fast_fall_max` is not above `max_fall`. At or under it, holding Down in the
 ## air would brake the fall, or do nothing, instead of speeding it up. Pure, like stat_floor_errors().
 static func fall_cap_errors(table: Array[Dictionary]) -> Array[String]:
+	return stat_above_errors(table, &"fast_fall_max", &"max_fall")
+
+
+## `high` stays above `low` for BASE and every combination of the gear rows that bend either (2^k
+## sets). A combination with two `set` rows on one stat is reported, not applied: Tuning refuses
+## it. Pure; one message per breach.
+static func stat_above_errors(table: Array[Dictionary], high: StringName, low: StringName) -> Array[String]:
 	var rows: Array[Dictionary] = []
 	var ids: Array[StringName] = []
 	for row in table:
-		if not StringName(row.stat) in [&"fast_fall_max", &"max_fall"]:
+		if not StringName(row.stat) in [high, low]:
 			continue
 		rows.append(row)
 		if not StringName(row.id) in ids:
 			ids.append(StringName(row.id))
-	assert(ids.size() <= 12, "fall_cap_errors: %d gear bend a fall cap; 2^n sets is too many" % ids.size())
+	assert(ids.size() <= 12, "stat_above_errors: %d gear bend %s or %s; 2^n sets is too many" % [ids.size(), high, low])
 	var errors: Array[String] = []
 	for mask in 1 << ids.size():
 		var owned: Array[StringName] = []
@@ -254,7 +264,7 @@ static func fall_cap_errors(table: Array[Dictionary]) -> Array[String]:
 			if mask & (1 << b):
 				owned.append(ids[b])
 		var double_set := false
-		for stat: StringName in [&"fast_fall_max", &"max_fall"]:
+		for stat: StringName in [high, low]:
 			double_set = double_set or rows.filter(func(r: Dictionary) -> bool:
 				return StringName(r.id) in owned and StringName(r.stat) == stat and StringName(r.op) == &"set").size() > 1
 		if double_set:
@@ -262,10 +272,10 @@ static func fall_cap_errors(table: Array[Dictionary]) -> Array[String]:
 			continue
 		var t := Tuning.new()
 		t.apply_gear(owned, rows)
-		var fast := t.f(&"fast_fall_max")
-		var slow := t.f(&"max_fall")
-		if fast <= slow:
-			errors.append("gear %s: fast_fall_max %.1f is not above max_fall %.1f" % [owned, fast, slow])
+		var over := t.f(high)
+		var under := t.f(low)
+		if over <= under:
+			errors.append("gear %s: %s %.3f is not above %s %.3f" % [owned, high, over, low, under])
 	return errors
 
 
@@ -274,15 +284,21 @@ static func fall_cap_errors(table: Array[Dictionary]) -> Array[String]:
 ## light budget, which never demotes them (probed: 7.0 gives 8 lit, over 2); under 1 the toss still
 ## throws one; a fraction is cut down by the player's int(). Pure, like stat_floor_errors().
 static func flare_cap_errors(table: Array[Dictionary], most: int) -> Array[String]:
+	return whole_range_errors(table, &"flare_max", 1, most)
+
+
+## `stat` is a whole number from `least` to `most` for BASE and every combination of the gear rows
+## that bend it (2^k sets). Two `set` rows in one combination are reported, not applied. Pure.
+static func whole_range_errors(table: Array[Dictionary], stat: StringName, least: int, most: int) -> Array[String]:
 	var rows: Array[Dictionary] = []
 	var ids: Array[StringName] = []
 	for row in table:
-		if StringName(row.stat) != &"flare_max":
+		if StringName(row.stat) != stat:
 			continue
 		rows.append(row)
 		if not StringName(row.id) in ids:
 			ids.append(StringName(row.id))
-	assert(ids.size() <= 12, "flare_cap_errors: %d gear bend flare_max; 2^n sets is too many" % ids.size())
+	assert(ids.size() <= 12, "whole_range_errors: %d gear bend %s; 2^n sets is too many" % [ids.size(), stat])
 	var errors: Array[String] = []
 	for mask in 1 << ids.size():
 		var owned: Array[StringName] = []
@@ -290,13 +306,13 @@ static func flare_cap_errors(table: Array[Dictionary], most: int) -> Array[Strin
 			if mask & (1 << b):
 				owned.append(ids[b])
 		if rows.filter(func(r: Dictionary) -> bool: return StringName(r.id) in owned and StringName(r.op) == &"set").size() > 1:
-			errors.append("gear %s: two rows set flare_max (Tuning refuses two)" % [owned])
+			errors.append("gear %s: two rows set %s (Tuning refuses two)" % [owned, stat])
 			continue
 		var t := Tuning.new()
 		t.apply_gear(owned, rows)
-		var v := t.f(&"flare_max")
-		if v != floorf(v) or v < 1.0 or v > most:
-			errors.append("gear %s: flare_max %.2f, not a whole number from 1 to %d" % [owned, v, most])
+		var v := t.f(stat)
+		if v != floorf(v) or v < least or v > most:
+			errors.append("gear %s: %s %.2f, not a whole number from %d to %d" % [owned, stat, v, least, most])
 	return errors
 
 
@@ -351,6 +367,24 @@ func _test_gear_floors() -> void:
 		var fall_row: Array[Dictionary] = [{id = &"probe_fall", stat = cap_case[0], op = cap_case[1], value = cap_case[2]}]
 		caught = fall_cap_errors(fall_row)
 		check(caught.size() == cap_case[3], "...a probe gear giving %s, is %s (%s)" % [cap_case[4], "caught" if cap_case[3] == 1 else "passed", caught])
+	# Experiment 2026-12-02: a crawler that survives a hit stands still and harmless for its flinch,
+	# and the next swing can start one attack cooldown after the last. A flinch at or under the
+	# cooldown would let a hit walker step into the player before a second slash can start.
+	real = stat_above_errors(Gear.TABLE, &"crawler_flinch", &"attack_cooldown")
+	check(real.is_empty(), "crawler_flinch stays above attack_cooldown under BASE and every combination of Gear.TABLE rows (%s)" % [real])
+	for flinch_case: Array in [[&"crawler_flinch", &"set", 0.2, 1, "a flinch of 0.2 s, under the 0.22 s cooldown"], [&"crawler_flinch", &"set", 0.22, 1, "a flinch equal to the cooldown"],
+			[&"attack_cooldown", &"mul", 2.0, 1, "a cooldown doubled to 0.44 s, over the 0.3 s flinch"], [&"crawler_flinch", &"set", 0.23, 0, "a flinch of 0.23 s (the near-miss)"]]:
+		var flinch_row: Array[Dictionary] = [{id = &"probe_flinch", stat = flinch_case[0], op = flinch_case[1], value = flinch_case[2]}]
+		caught = stat_above_errors(flinch_row, &"crawler_flinch", &"attack_cooldown")
+		check(caught.size() == flinch_case[3], "...a probe gear giving %s, is %s (%s)" % [flinch_case[4], "caught" if flinch_case[3] == 1 else "passed", caught])
+	# A crawler's hits are counted whole: a gear that left a fraction, or none, would be read as
+	# its floor (Crawler takes int(), at least 1), a number no table shows.
+	real = whole_range_errors(Gear.TABLE, &"crawler_hp", 1, CRAWLER_HP_MOST)
+	check(real.is_empty(), "crawler_hp stays a whole number from 1 to %d under every combination of Gear.TABLE rows (%s)" % [CRAWLER_HP_MOST, real])
+	for hp_case: Array in [[0.0, 1, "none"], [1.5, 1, "a fraction"], [1.0, 0, "one (the near-miss)"], [3.0, 0, "three"]]:
+		var hp_row: Array[Dictionary] = [{id = &"probe_hp", stat = &"crawler_hp", op = &"set", value = hp_case[0]}]
+		caught = whole_range_errors(hp_row, &"crawler_hp", 1, CRAWLER_HP_MOST)
+		check(caught.size() == hp_case[1], "...a probe gear setting crawler_hp to %s, %s, is %s (%s)" % [hp_case[0], hp_case[2], "caught" if hp_case[1] == 1 else "passed", caught])
 	var two_caps: Array[Dictionary] = [
 		{id = &"probe_fall_a", stat = &"fast_fall_max", op = &"set", value = 400.0},
 		{id = &"probe_fall_b", stat = &"fast_fall_max", op = &"set", value = 450.0}]

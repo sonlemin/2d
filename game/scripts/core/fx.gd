@@ -82,6 +82,8 @@ const EFFECTS := {
 			why = "a ±0.5 px body shiver while a lurker telegraphs (lurker.gd): part of the warning, which must read by motion (UX-DR129); reduced motion covers UI easing and popups (UX-DR127)"},
 	&"pogo_squash": {kind = Kind.MOTION, hz = 0.0, fn = "", reduced = "",
 			why = "the sprite stretches to (0.75, 1.3) on a pogo hit and eases back on the physics tick, one tick = 1/60 s of real time, so it shows through the hitstop (player.gd, Story 1.19): hit feedback on the player's own action; reduced motion covers UI easing and popups (UX-DR127)"},
+	&"crawler_flinch": {kind = Kind.MOTION, hz = 0.0, fn = "", reduced = "",
+			why = "a crawler that survives a hit squashes to (1.4, 0.5) and eases to a dented (1.15, 0.7) that it keeps (crawler.gd; experiment 2026-12-02): the enemy's own answer to a hit, which is all a hit inside the burst gap shows, so it is a change of shape and never of brightness; once per crawler per attack cooldown at most; reduced motion covers UI easing and popups (UX-DR127)"},
 	&"hit_flash": {kind = Kind.ONCE, hz = 0.0, fn = "hit_flash", reduced = "reduce flashing: a 100 ms dim to 60% (self_modulate) instead of the white (UX-DR126 \"a short dim\")",
 			why = "a white flash starts at most once per HIT_FLASH_GAP_TICKS (60): with the 2.5 Hz blink, hits back to back at the 0.6 s invulnerability would reach 4 flashes per second (Q1, sonlm 2026-11-22; NFR8)"},
 	&"flare_fade": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",

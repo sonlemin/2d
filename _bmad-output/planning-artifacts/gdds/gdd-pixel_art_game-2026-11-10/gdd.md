@@ -3,7 +3,7 @@ title: "The Unbroken Chain — Game Design Document"
 game_type: metroidvania (descent; action-platformer feel conventions)
 platforms: [PC Windows, PC Linux, web/itch.io for playtests]
 created: 2026-11-10
-updated: 2026-11-29
+updated: 2026-12-02
 status: final
 inputs:
   - _bmad-output/planning-artifacts/briefs/brief-pixel_art_game-2026-11-08/
@@ -374,10 +374,17 @@ Pillar 3: progress through skills and chain mastery, never XP.
 
 | Enemy | Role | Behaviour | HP | Damage |
 |---|---|---|---|---|
-| Crawler (walker) | chain fuel | patrols a ledge and turns at edges | 1 | 1 (contact) |
-| Crawler (hoverer) | chain fuel in open shafts | drifts 10 px side to side over 2.4 s | 1 | 1 (contact) |
+| Crawler (walker) | chain fuel | patrols a ledge and turns at edges | 2 (experiment, 2026-12-02; feel check pending; was 1) | 1 (contact) |
+| Crawler (hoverer) | chain fuel in open shafts | drifts 10 px side to side over 2.4 s | 2 (experiment, 2026-12-02; feel check pending; was 1) | 1 (contact) |
 | Lurker | light predator | see Game Mechanics | not killable in M2 | 2 (while hunting) |
 | Spiderling | Weaver-fight fuel | drops from the Weaver while you are bright; falls slowly, then crawls | 1 | 1 |
+
+**A hit a crawler survives (experiment, 2026-12-02; feel check pending).** Walkers and hoverers take 2 hits, slash or pogo (sonlm: "a bit tankier"). Every pogo hit adds a link, so one crawler gives two links (sonlm, 2026-12-02). A crawler that survives a hit:
+
+- **flinches for 0.3 s:** its sprite squashes and it stays dented afterwards, so the one that needs one more hit is told by its shape, never by a colour. A walker stands still through the flinch; a hoverer keeps drifting, since its place depends on time alone. Neither kind hurts on contact through the flinch.
+- **cannot be hit again for one attack cooldown (0.22 s).** A swing hits a body once, and a crawler takes at most one hit per cooldown, however the swings are timed.
+
+The flinch is longer than the cooldown, so a second swing started on the cooldown lands before a hit walker moves or hurts again. Spiderlings stay at 1 HP.
 
 [NOTE FOR DESIGNER: Layer 1 may need a third regular enemy, for example one that is only hittable from above or a hazard you can pogo, so mid-layer chains stay varied. Decide while walking Level Design.]
 

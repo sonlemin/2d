@@ -45,6 +45,7 @@ var _swing_left := 0.0
 var _swing_cd := 0.0
 var _swing_is_pogo := false
 var _swing_hit := false                 ## a swing connects at most once for the chain
+var _swing_struck: Array[int] = []       ## instance ids this swing has hit: a swing hits a body once, however many ticks it overlaps (an enemy can survive a hit since 2026-12-02)
 var _clinging := false
 var _cling_side := 0
 var _cling_left := 0.0
@@ -324,6 +325,7 @@ func _handle_attack() -> void:
 	_swing_left = Game.tuning.f(&"pogo_armed") if _swing_is_pogo else Game.tuning.f(&"slash_active")
 	_swing_cd = Game.tuning.f(&"attack_cooldown")
 	_swing_hit = false
+	_swing_struck.clear()
 	_set_swing_visible(true)
 
 
@@ -342,6 +344,14 @@ func _process_swing() -> void:
 	for body in box.get_overlapping_bodies():
 		if not body.has_method("take_hit") or body.is_queued_for_deletion():
 			continue
+		var id := body.get_instance_id()
+		if id in _swing_struck:
+			continue
+		# A crawler that survived a hit cannot be hit again for one cooldown (crawler.gd). It is
+		# not struck: this swing takes its hit when the guard ends, if it still reaches.
+		if body.has_method(&"hittable") and not body.hittable():
+			continue
+		_swing_struck.append(id)
 		body.take_hit()
 		if loud:
 			Fx.pop(_fx_parent(), body.global_position)
@@ -449,6 +459,9 @@ func _poll_contacts() -> void:
 			continue
 		# An active pogo swing on this crawler wins over contact damage.
 		if _swing_left > 0.0 and _swing_is_pogo and _pogo.overlaps_body(body):
+			continue
+		# A crawler that was just hit and lived is harmless through its flinch (crawler.gd).
+		if body.has_method(&"harmful") and not body.harmful():
 			continue
 		hurt(body.contact_cause(), body.global_position)
 		return
