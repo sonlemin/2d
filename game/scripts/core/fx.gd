@@ -37,8 +37,8 @@ const HIT_DIM := 0.6  ## self_modulate brightness of that dim (epics 1.19 "60%";
 const HIT_FLASH_GAP_TICKS := 60
 ## Ticks from one hit burst to the next (NFR8: 3 flashes a second is one per 20 ticks, the number
 ## tests/spec.gd holds as POGO_GAP_MIN). The burst is what a swing's hit plays at the player: the
-## sparks on each body it reaches, and for a counted pogo hit the chain popup, the light swell and
-## the camera kick. The attack cooldown allows a swing every 0.22 s, and the bounce does not always
+## sparks on each body it kills (sonlm, 2026-12-02: the kill's, not the hit's before it), and for
+## a counted pogo hit the chain popup, the light swell and the camera kick. The attack cooldown allows a swing every 0.22 s, and the bounce does not always
 ## lift the pogo box out of a row: at a capped chain a late press and a step to a neighbour
 ## measured two counted hits 18 frames apart, and two ground slashes come 14 apart (2026-11-29).
 ## So the cap is on the burst, never on the hit (sonlm, 2026-11-29): a hit inside the gap counts in
@@ -212,7 +212,7 @@ static func pulse(t: float, hz: float) -> float:
 	return 0.5 + 0.5 * sin(t * TAU * hz)
 
 
-## The hit spark (Story 1.16 D6): the Player plays it on each body a swing reaches, when the hit
+## The hit spark (Story 1.16 D6): the Player plays it on each body a swing kills, when the hit
 ## burst is allowed (burst_allowed(); this function itself never asks, so the caller must). Under
 ## reduce flashing, half the count and a 1 px max size (UX-DR126). "Half the size" keeps the 1 px
 ## floor (D5): a 0.5 px quad at nearest filter drops in and out between pixel centres, a flicker of

@@ -1,6 +1,6 @@
 extends Node
 ## The hit burst's rate cap (NFR8, "no more than 3 flashes per second anywhere"; sonlm, 2026-11-29):
-## the sparks on each body a swing reaches and, for a counted pogo hit, the chain popup, the light
+## the sparks on each body a swing kills and, for a counted pogo hit, the chain popup, the light
 ## swell and the camera kick play at most once per Fx.BURST_GAP_TICKS. A hit inside the gap is
 ## whole (the link, the bounce, the hitstop, the kill) and quiet. Before this the cap rested on the
 ## bounce keeping two hits apart, and it does not always: the cases here are the ones measured

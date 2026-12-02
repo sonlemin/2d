@@ -104,7 +104,7 @@ FR35: Timing assists and game speed (E7) are separate from difficulty; runs that
 
 FR36: HUD v2 lives in two ~60 px side gutters (play area ~360 px): HP, held and carried embers, chain number and meter, lurker alert (pulsing red frame + eye icon). [E1]
 FR37: Field Journal death line: on death, one line naming what killed the player and how to avoid it. The cause may carry island idiom; the avoidance is always plain. Written in the narrative voice after sonlm approves the death-card voice anchors. [E1]
-FR38: Feel rules: freeze frames and sparks on every pogo hit; creature deaths dissolve into sparks in their own tint that turn amber as they fade, never blood; slow motion only at boss climaxes (The Fall start and the Weaver's defeat: 0.5 s at ×0.3); screen shake can be turned off. [E1 / E4 / E6]
+FR38: Feel rules: freeze frames on every pogo hit and every slash that hits, sparks on every kill and a husk thrown from it (experiment of 2026-12-02, second feel check pending; before: freeze frames and sparks on every pogo hit); creature deaths dissolve into sparks in their own tint that turn amber as they fade, never blood; slow motion only at boss climaxes (The Fall start and the Weaver's defeat: 0.5 s at ×0.3); screen shake can be turned off. [E1 / E4 / E6]
 FR39: The M1 shaft is rebuilt at 22 tiles (352 px) wall to wall, side walls included, with camera limits that keep it inside the play area; E1's playable is that shaft with a placeholder station at the top, two anchors and the full kit. [E1]
 
 **The Weaver (E2 prototype → E6 final)**

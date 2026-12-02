@@ -128,7 +128,7 @@ The HUD sits in two side gutters of about 60 px each, so the visible play area i
 
 #### Attack, pogo and chain (M1)
 
-- **Slash** (Attack on the ground): active 0.12 s, cooldown 0.22 s.
+- **Slash** (Attack on the ground): active 0.12 s, cooldown 0.22 s. A slash that hits freezes the game for the same 75 ms hitstop as a pogo hit, once per slash (experiment, 2026-12-02; second feel check pending).
 - **Pogo** (Attack in the air, any direction held): a downward strike, armed 0.22 s, hitbox 26×24 px below the feet.
   - A hit bounces you up at −300 px/s (apex ≈ 50 px) and adds **1 link**.
   - Each hit freezes the game for a 75 ms hitstop.
@@ -381,7 +381,7 @@ Pillar 3: progress through skills and chain mastery, never XP.
 
 **A hit a crawler survives (experiment, 2026-12-02; feel check pending).** Walkers and hoverers take 2 hits, slash or pogo (sonlm: "a bit tankier"). Every pogo hit adds a link, so one crawler gives two links (sonlm, 2026-12-02). A crawler that survives a hit:
 
-- **flinches for 0.3 s:** its sprite squashes and it stays dented afterwards, so the one that needs one more hit is told by its shape, never by a colour. A walker stands still through the flinch; a hoverer keeps drifting, since its place depends on time alone. Neither kind hurts on contact through the flinch.
+- **flinches for 0.3 s:** its sprite squashes and jolts 6 px away from the hit (a walker along its floor), and it stays dented afterwards, so the one that needs one more hit is told by its shape, never by a colour. A walker stands still through the flinch; a hoverer keeps drifting, since its place depends on time alone. Neither kind hurts on contact through the flinch.
 - **cannot be hit again for one attack cooldown (0.22 s).** A swing hits a body once, and a crawler takes at most one hit per cooldown, however the swings are timed.
 
 The flinch is longer than the cooldown, so a second swing started on the cooldown lands before a hit walker moves or hurts again. Spiderlings stay at 1 HP.
@@ -592,7 +592,8 @@ Any death destroys an Ember Cache you have not recovered, on every tier, so ther
 - The world gets darker; the player never loses track of themselves.
 
 **Feel rules (addendum):**
-- Freeze frames and sparks on every pogo hit.
+- Freeze frames on every pogo hit and on every slash that hits. Sparks on every kill, and on no hit an enemy survives: the enemy's own flinch is that hit's sign (experiment, 2026-12-02, sonlm: the kill gets the sparks; second feel check pending. Before: freeze frames and sparks on every pogo hit).
+- A killed crawler leaves a husk: its sprite, thrown away from the hit and shrinking to nothing in about 0.23 s. Motion only, so every kill has it (experiment, 2026-12-02).
 - **Slow motion only at boss climaxes:** The Fall begins with 0.5 s at ×0.3, and so does the Weaver's defeat.
 - Screen shake can be turned off.
 - Creature deaths dissolve into sparks, never blood (keeps age ratings low).
@@ -684,7 +685,7 @@ Any death destroys an Ember Cache you have not recovered, on every tier, so ther
 - **Steam Deck:** a Deck-size legibility check in E1 (passed with notes 2026-11-22, Story 1.18; the notes are deferred-work items for Stories 1.25, 1.26 and 1.29 and the M2 retrospective), done while choosing the font (UX, 2026-11-11); the full test pass in E7. At ×2 integer scaling (960×540, letterboxed) the HUD and text must be readable. "Verified" is the goal if Steam is chosen.
 - **Display:** integer scaling only (×2, ×3, ×4), nearest filtering, letterboxed.
 - **Saves:** automatic at every Lift Station rest, on the hub, and **when you quit at a lit lantern anchor**. Quitting at an anchor saves your position, so a long first descent can span two sessions. Carried embers stay at risk until a station. Progress moments (a difficulty change, a purchase, a story flag, the Weaver phase checkpoint and its defeat) also save world progress without moving where you wake (readiness, 2026-11-12). **3 save slots** (UX, 2026-11-10): the slot picker shows depth, best chain, play time and difficulty; Continue loads the most recent slot; Load on the title opens the picker. A failed save is shown to the player.
-- **Flash safety:** no more than 3 flashes per second anywhere. A flash is a change in brightness: effects that only move or scale a sprite (the lurker's warning shiver, the pogo squash) are declared with the other effects but don't count against the cap. The hit flash shows at most once per second, so it and the 2.5 Hz blink stay within 3 flashes/s (sonlm, 2026-11-22). That second carries across a death, and a hit inside it shows no flash, a killing blow included: any flash added there reaches 3.5 flashes/s in a back-to-back death, so the death card is the killing blow's feedback (sonlm, 2026-11-22, code review of Story 1.19). Settings include "reduce flashing", a screen-shake toggle, reduced motion and 4 brightness levels (see Options rollout in Controls and Input). The hit burst (sparks, chain popup, light swell, camera kick) plays at most once per 20 ticks, 1/3 s of real time: a hit inside that gap counts in full (the link, the bounce, the freeze, the kill) and plays no burst (sonlm, 2026-11-29; before this the cap rested on the bounce keeping two hits apart, and at a capped chain a late press and a step to a neighbour measured two counted hits 18 frames apart, and two ground slashes come 14 apart).
+- **Flash safety:** no more than 3 flashes per second anywhere. A flash is a change in brightness: effects that only move or scale a sprite (the lurker's warning shiver, the pogo squash) are declared with the other effects but don't count against the cap. The hit flash shows at most once per second, so it and the 2.5 Hz blink stay within 3 flashes/s (sonlm, 2026-11-22). That second carries across a death, and a hit inside it shows no flash, a killing blow included: any flash added there reaches 3.5 flashes/s in a back-to-back death, so the death card is the killing blow's feedback (sonlm, 2026-11-22, code review of Story 1.19). Settings include "reduce flashing", a screen-shake toggle, reduced motion and 4 brightness levels (see Options rollout in Controls and Input). The hit burst (sparks on a kill, and for a counted pogo hit the chain popup, light swell and camera kick) plays at most once per 20 ticks, 1/3 s of real time: a hit inside that gap counts in full (the link, the bounce, the freeze, the kill) and plays no burst (sonlm, 2026-11-29; before this the cap rested on the bounce keeping two hits apart, and at a capped chain a late press and a step to a neighbour measured two counted hits 18 frames apart, and two ground slashes come 14 apart).
 
 ### Asset Requirements
 

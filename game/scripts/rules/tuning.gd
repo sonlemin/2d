@@ -46,7 +46,7 @@ const POGO_VELOCITY := -300.0  ## px/s bounce on a pogo hit; apex ≈ 50 px, han
 const SLASH_ACTIVE := 0.12  ## s; how long a ground slash can hit (GDD Attack "Slash active 0.12 s", FR4; M1 player.swing_active). M1 value, unchanged.
 const POGO_ARMED := 0.22  ## s; how long a pogo can hit, longer than a slash so a slightly early press still connects (GDD Attack "armed 0.22 s", FR4; M1 player.air_swing_active). M1 value, unchanged.
 const ATTACK_COOLDOWN := 0.22  ## s; wait before the next attack, slash and pogo alike (GDD Attack "cooldown 0.22 s", FR4; M1 player.swing_cooldown). M1 value, unchanged.
-const HITSTOP := 0.075  ## s of real time; the freeze frame on each pogo hit, the chain's hit feedback (GDD Attack "75 ms", FR4; M1 player.hitstop). Was 0.045.
+const HITSTOP := 0.075  ## s of real time; the freeze frame on each pogo hit, the chain's hit feedback, and since the 2026-12-02 experiment on each slash that hits (GDD Attack "75 ms", FR4; M1 player.hitstop). Was 0.045.
 
 # --- Damage (GDD Health and damage (M2), Story 1.19) ---
 const KNOCKBACK_X := 150.0  ## px/s; push away from a crawler on contact (GDD Health and damage; M1 player.knockback.x). M1 value, unchanged.
