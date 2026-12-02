@@ -3,7 +3,7 @@ title: "The Unbroken Chain — Game Design Document"
 game_type: metroidvania (descent; action-platformer feel conventions)
 platforms: [PC Windows, PC Linux, web/itch.io for playtests]
 created: 2026-11-10
-updated: 2026-12-02
+updated: 2026-12-03
 status: final
 inputs:
   - _bmad-output/planning-artifacts/briefs/brief-pixel_art_game-2026-11-08/
@@ -128,7 +128,7 @@ The HUD sits in two side gutters of about 60 px each, so the visible play area i
 
 #### Attack, pogo and chain (M1)
 
-- **Slash** (Attack on the ground): active 0.12 s, cooldown 0.22 s. A slash that hits freezes the game for the same 75 ms hitstop as a pogo hit, once per slash (experiment, 2026-12-02; second feel check pending).
+- **Slash** (Attack on the ground): active 0.12 s, cooldown 0.22 s. A slash that hits freezes the game for the same 75 ms hitstop as a pogo hit, once per slash (added 2026-12-02 as an experiment, kept after two feel checks (sonlm, 2026-12-03)).
 - **Pogo** (Attack in the air, any direction held): a downward strike, armed 0.22 s, hitbox 26×24 px below the feet.
   - A hit bounces you up at −300 px/s (apex ≈ 50 px) and adds **1 link**.
   - Each hit freezes the game for a 75 ms hitstop.
@@ -374,12 +374,12 @@ Pillar 3: progress through skills and chain mastery, never XP.
 
 | Enemy | Role | Behaviour | HP | Damage |
 |---|---|---|---|---|
-| Crawler (walker) | chain fuel | patrols a ledge and turns at edges | 2 (experiment, 2026-12-02; feel check pending; was 1) | 1 (contact) |
-| Crawler (hoverer) | chain fuel in open shafts | drifts 10 px side to side over 2.4 s | 2 (experiment, 2026-12-02; feel check pending; was 1) | 1 (contact) |
+| Crawler (walker) | chain fuel | patrols a ledge and turns at edges | 2 (was 1; sonlm, 2026-12-03) | 1 (contact) |
+| Crawler (hoverer) | chain fuel in open shafts | drifts 10 px side to side over 2.4 s | 2 (was 1; sonlm, 2026-12-03) | 1 (contact) |
 | Lurker | light predator | see Game Mechanics | not killable in M2 | 2 (while hunting) |
 | Spiderling | Weaver-fight fuel | drops from the Weaver while you are bright; falls slowly, then crawls | 1 | 1 |
 
-**A hit a crawler survives (experiment, 2026-12-02; feel check pending).** Walkers and hoverers take 2 hits, slash or pogo (sonlm: "a bit tankier"). Every pogo hit adds a link, so one crawler gives two links (sonlm, 2026-12-02). A crawler that survives a hit:
+**A hit a crawler survives.** Added 2026-12-02 as an experiment, kept after two feel checks (sonlm, 2026-12-03). Walkers and hoverers take 2 hits, slash or pogo (sonlm: "a bit tankier"). Every pogo hit adds a link, so one crawler gives two links (sonlm, 2026-12-02). A crawler that survives a hit:
 
 - **flinches for 0.3 s:** its sprite squashes and jolts 6 px away from the hit (a walker along its floor), and it stays dented afterwards, so the one that needs one more hit is told by its shape, never by a colour. A walker stands still through the flinch; a hoverer keeps drifting, since its place depends on time alone. Neither kind hurts on contact through the flinch.
 - **cannot be hit again for one attack cooldown (0.22 s).** A swing hits a body once, and a crawler takes at most one hit per cooldown, however the swings are timed.
@@ -592,8 +592,8 @@ Any death destroys an Ember Cache you have not recovered, on every tier, so ther
 - The world gets darker; the player never loses track of themselves.
 
 **Feel rules (addendum):**
-- Freeze frames on every pogo hit and on every slash that hits. Sparks on a kill, at most once per 1/3 s (Flash safety, in Accessibility: a kill right after another kill has none), and on no hit an enemy survives: the enemy's own flinch is that hit's sign (experiment, 2026-12-02, sonlm: the kill gets the sparks; second feel check pending. Before: freeze frames and sparks on every pogo hit).
-- A killed crawler leaves a husk: its sprite, thrown away from the hit and shrinking to nothing in about 0.23 s. Motion only, so every kill has it (experiment, 2026-12-02).
+- Freeze frames on every pogo hit and on every slash that hits. Sparks on a kill, at most once per 1/3 s (Flash safety, in Accessibility: a kill right after another kill has none), and on no hit an enemy survives: the enemy's own flinch is that hit's sign (sonlm, 2026-12-02: the kill gets the sparks; kept after the second feel check, 2026-12-03. Before: freeze frames and sparks on every pogo hit).
+- A killed crawler leaves a husk: its sprite, thrown away from the hit and shrinking to nothing in about 0.23 s. Motion only, so every kill has it (added 2026-12-02 as an experiment, kept after two feel checks (sonlm, 2026-12-03)).
 - **Slow motion only at boss climaxes:** The Fall begins with 0.5 s at ×0.3, and so does the Weaver's defeat.
 - Screen shake can be turned off.
 - Creature deaths dissolve into sparks, never blood (keeps age ratings low).

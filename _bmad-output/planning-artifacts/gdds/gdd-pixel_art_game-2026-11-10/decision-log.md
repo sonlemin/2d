@@ -387,7 +387,7 @@ Source: `implementation-artifacts/1-24-interact-lantern-anchors-and-lift-station
 - **The killing slash is the quiet one.** Two slashes on the cooldown land 14 frames apart and the burst's gap is 20, so on a walker slashed twice at full pace the first hit sparks and the kill does not, every time. It is inside NFR8 and the walker still disappears, but the kill has less on screen than the hit before it. The same holds for a second pogo hit that follows the first inside 20 frames (a late press at a capped chain: 18).
 - **The slash guarantee at every timing:** `smoke_crawler` puts a walker in front 0 to 4 ticks into a slash, so the first hit lands on swing ticks 3 to 7 (7 is a slash's last active tick). In each the next slash kills it and the player takes no damage. On tick 7 the guard ends on the next slash's last active tick: it holds with nothing to spare, by the numbers 0.12 s, 0.22 s and 0.3 s.
 - **Feel-check questions:** in the real shaft first: does two hits feel better than one, or does it only slow the dive; does the chain now climb too easily. Then in `hit_row`: is the dented look enough to tell which enemy has one hit left; does a walker's pause after a slash read as a flinch or as a freeze; does the second slash, the kill with no sparks, feel weak; does a quiet hit on an enemy that survives still feel like a hit.
-- **Status:** the GDD rows are marked "experiment, 2026-12-02; feel check pending" until sonlm's call; `updated: 2026-12-02`.
+- **Status:** the GDD rows are marked "experiment, 2026-12-02; feel check pending" until sonlm's call; `updated: 2026-12-02`. **Superseded on 2026-12-03:** kept and merged, see "Crawlers take two hits" kept and merged.
 
 ## 2026-12-02 — Feel check of "crawlers take two hits": kept in principle, impact missing
 
@@ -413,3 +413,18 @@ Source: `implementation-artifacts/1-24-interact-lantern-anchors-and-lift-station
 - **Not built:** a camera kick on slash kills (the kick was judged "barely visible" at the 2026-11-21 look; Story 1.30 owns it); sound.
 - **Tests:** `smoke_crawler` (sparks per hit for a pogo pair and a slash pair, the freeze on each slash hit, the recoil's size and direction, the husk: one per kill, thrown away from the player, shrinking, its colour unchanged, freed in time), `smoke_burst`'s surviving row (the loud hits play popup, swell and kick with no sparks; the middle one is quiet). Nine broken-rule variants each fail one of them. Suite `== ALL GREEN (41 tests)`.
 - **Second feel-check questions:** do hits have enough impact now; does the kill feel like the strongest hit; does the freeze on every slash feel good or does it make slashing sticky; does the walker's flinch read as a flinch; is the husk flying off right or too much.
+
+## 2026-12-03 — "Crawlers take two hits" kept and merged
+
+- **Source:** sonlm's second laptop feel check, of build `20261203-48ec845` (2026-12-03), the real shaft and then `hit_row`. The questions as asked, and the answers word for word:
+  1. "Do hits have enough impact now?" — "yes"
+  2. "Does the kill feel stronger than the first hit?" — "yes"
+  3. "Does the freeze on slashes make slashing feel sticky?" — "no"
+  4. "Does the walker now look like it flinches when hit?" — "yes"
+  5. "Is the body flying off too much?" — "no"
+  6. "Keep two-hit enemies and merge them into the main work?" — "yes"
+- **And, after the answers:** "I might change my thought later".
+- **What follows:** `exp/crawler-hp` is merged into `feat/m2-e1` (local, not pushed). The "experiment … pending" marks are removed from the GDD (enemy table, "A hit a crawler survives", Slash, Feel rules), FR4, FR38, FR58, the project context and the code docs. No game code changed after the build that was judged, so `20261203-48ec845` is the merged game.
+- **What stands as built, none asked to change:** 2 hits for walkers and hoverers and a link per pogo hit; the 0.3 s flinch and the one-hit-per-cooldown guard; sparks on the kill; the 75 ms freeze once per slash that hits (two slashes that hit are 18 frames apart); the 6 px recoil; the husk (14 ticks, 130 px/s). Answer 4 went from "Somewhat" to "yes" with the recoil. Sound stays in Epic 3.
+- **If sonlm changes their mind:** the number is data. One hit again is a GDD-first change (the enemy table and FR58, then `Spec.CRAWLER_HP` and `Tuning` `crawler_hp`), not a revert of the merge: at `crawler_hp` 1 no hit is survived, so the flinch, the guard and the recoil never run, and the sparks on the kill, the slash freeze and the husk stay as feel rules of their own. The branch `exp/crawler-hp` is kept.
+- **Still open, ledgered:** the chain economy was set for one link per crawler (Story 1.30, the CP2 kit playtest; sonlm: "yes but it is fine"); the dented pose is placeholder art (Story 4.6).

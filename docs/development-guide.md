@@ -109,7 +109,7 @@ godot --headless --path game res://tests/runner.tscn -- res://tests/test_embers.
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_embers.gd          # the Ember Cache in World: the drop spot (ground, mid-air, hazard, the up fallback), Easy and Hard, a second death, saves, a cache in an unknown room, a cache hunt
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_anchors.gd         # anchors and the rest on tests/rooms/anchors/: a touch lights, the respawn point, a death, ↓, the rest and its tick, the cache, the real and the failed save, a standalone room, the loop on m1_shaft
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_burst.gd           # the hit burst's cap (NFR8): quiet hits inside 20 ticks of the last burst, on pogo hits, an uncounted kill, slashes and the late press at a capped chain
-godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_crawler.gd         # crawler health (experiment 2026-12-02): two hits, the flinch, one hit per cooldown
+godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_crawler.gd         # crawler health (since 2026-12-02): two hits, the flinch, one hit per cooldown
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_flare.gd           # Flare Toss with a real tap and a real flare: the toss, the flight and the surfaces, the burn and fade, no damage, the lure, the cling toss, the cap, a real World
 godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_perf.gd            # the perf kit in World: --perf=3 in perf_worst holds the chain and the budget every tick, the summary; --glow, bad --perf, the view rect, m1_shaft unchanged
 ```
