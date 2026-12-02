@@ -22,6 +22,7 @@ const FALL_X := 264.0  ## column 16's centre: open from row 1 to the ledge at ro
 const TOP_Y := 24.0  ## row 1's centre
 const STAND_Y := 356.0  ## standing on the floor (row 23's top, body centre 12 px above it)
 const FLOOR_X := 120.0  ## on the floor, away from the walls and the hoverer over column 9
+const ARRIVALS := 5  ## test_slash_phases: the walker arrives 0 to 4 ticks into a slash, so its first hit lands on swing ticks 3 to 7
 const OVER := Vector2(0.0, -24.0)  ## the player over a hoverer: inside the pogo box, clear of the body
 
 var _fail := 0
@@ -82,6 +83,7 @@ func run() -> void:
 		await test_harmless_flinch(hoverers[6])
 		await test_walker_stands()
 		await test_two_slashes()
+		await test_slash_phases()
 	_release_all()
 	Game.clock.clear()
 	Game.reset_for_tests()
@@ -365,3 +367,58 @@ func test_two_slashes() -> void:
 	if hit_frames.size() >= 2:
 		check(hit_frames[1] - hit_frames[0] >= _cooldown_ticks, "the two slashes land %d frames apart, Spec.ATTACK_COOLDOWN's %d or more" % [hit_frames[1] - hit_frames[0], _cooldown_ticks])
 	await frames(2)
+
+
+## The same guarantee whenever in the first slash the hit lands: the walker is put in front a set
+## number of ticks after a slash starts, with Attack pressed all the time. A hit on the slash's
+## last active tick is the tight one: the guard then ends on the next slash's last active tick,
+## and the flinch a few ticks after that. Only arrivals the running slash still reaches are tried
+## (the overlap list is about three ticks behind the move): a walker that arrives between two
+## slashes touches a player who has not hit it, which hurts with one-hit crawlers too.
+func test_slash_phases() -> void:
+	var front := Vector2(8.0 * _player._facing, 6.0)
+	var offsets: Array[int] = []  # first hit, in ticks after its slash started
+	var bad: Array[String] = []
+	for k in ARRIVALS:
+		await _settle(true)
+		var hp_before := _player.health.hp
+		var walker: Crawler = _room.spawn(CrawlerScene, _player.global_position + Vector2(-60.0 * _player._facing, 6.0), {hover = false})
+		walker.set_physics_process(false)  # held where the test puts it until it is in front
+		var id := walker.get_instance_id()
+		var cd := _player._swing_cd
+		var swing_age := -1  # ticks since the last slash started
+		var placed := false
+		var first_hit := -1
+		var hp_seen := walker.hp
+		for i in 120:
+			_press_attack(i)
+			var alive := is_instance_id_valid(id) and not instance_from_id(id).is_queued_for_deletion()
+			if alive and (placed or swing_age == k):
+				if not placed:
+					placed = true
+					walker.set_physics_process(true)
+				walker.position.x = _player.global_position.x + front.x
+			await frames(1)
+			swing_age = 0 if _player._swing_cd > cd else (swing_age + 1 if swing_age >= 0 else -1)
+			cd = _player._swing_cd
+			alive = is_instance_id_valid(id) and not instance_from_id(id).is_queued_for_deletion()
+			var hp_now: int = instance_from_id(id).hp if alive else 0
+			if hp_now < hp_seen and first_hit < 0:
+				first_hit = swing_age
+			hp_seen = hp_now
+			if not alive:
+				break
+		_release_all()
+		var dead := not is_instance_id_valid(id) or instance_from_id(id).is_queued_for_deletion()
+		if first_hit >= 0 and not first_hit in offsets:
+			offsets.append(first_hit)
+		if not dead or _player.health.hp != hp_before:
+			bad.append("in front %d ticks into a slash: first hit at swing tick %d, walker %s, hp %d from %d" % [k, first_hit, "dead" if dead else "alive", _player.health.hp, hp_before])
+		if not dead:
+			instance_from_id(id).die()
+			await frames(2)
+	offsets.sort()
+	var slash_ticks := 8  # GDD Attack: "Slash … active 0.12 s": 7.2 ticks, so a slash can hit on 8
+	check(bad.is_empty(), "a walker put in front %d different ticks into a slash, Attack pressed all the time: it always dies to the next slash with no damage to the player (%s)" % [ARRIVALS, bad])
+	check(offsets.size() == ARRIVALS and offsets.has(slash_ticks - 1) and not offsets.has(0),
+			"...and each trial's first hit landed in the slash that was running, one of them on its last active tick, %d (first hits at swing ticks %s)" % [slash_ticks - 1, offsets])
