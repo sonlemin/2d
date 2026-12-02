@@ -1,9 +1,11 @@
 ; A look room for the hit burst's rate cap (2026-11-29, sonlm: "more enemies so I can hit more").
-; Never a level: rows of six hoverers two cells apart, four rows a bounce apart, so one pogo
-; leads straight to the next, then a floor with two packs of walkers either side of a clear
-; landing strip for back-to-back slashes. Open it with --room=hit_row (web: ?room=hit_row), with
-; --chain=15 for the grown pogo box. Killed enemies stay dead for the dive: reload to get them
-; back. Validated only (rooms/dev/): never swept or botted, and the fairness rules don't apply.
+; Never a level: rows of six hoverers two cells apart, then a floor with two packs of walkers
+; either side of a clear landing strip for back-to-back slashes. The rows are seven cells (112 px)
+; apart and every other row sits one cell to the side: a pogo's bounce tops out with the body
+; about 89 px over the hoverer it hit, so at the first build's four cells (64 px) a bounce rose
+; into the row above and hurt (2026-12-02). Open it with --room=hit_row (web: ?room=hit_row),
+; with --chain=15 for the grown pogo box. Killed enemies stay dead for the dive: reload to get
+; them back. Validated only (rooms/dev/): never swept or botted, and the fairness rules don't apply.
 id=hit_row
 zone=violet
 ---
@@ -17,7 +19,13 @@ zone=violet
 #....................#
 #....................#
 #....................#
-#.....h.h.h.h.h.h....#
+#....................#
+#....................#
+#....................#
+#....h.h.h.h.h.h.....#
+#....................#
+#....................#
+#....................#
 #....................#
 #....................#
 #....................#
@@ -25,7 +33,12 @@ zone=violet
 #....................#
 #....................#
 #....................#
-#.....h.h.h.h.h.h....#
+#....................#
+#....................#
+#....................#
+#....h.h.h.h.h.h.....#
+#....................#
+#....................#
 #....................#
 #....................#
 #....................#
