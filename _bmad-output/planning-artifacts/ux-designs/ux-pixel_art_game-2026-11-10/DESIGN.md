@@ -570,19 +570,21 @@ Geometry comes from the [HUD mock C](.working/hud-chain-placement-2026-11-10.htm
 
 | Element | Gutter | Position |
 |---|---|---|
-| Heart icon | Left | 7 × 7, centred x 30, top y `{spacing.icon-top}` |
-| HP pips ×4 | Left | x 26, y 24 + 10·n (n = 0–3), ends y 60 |
+| Heart icon | Left | 7 × 7, x 26–32 (over the pips), top y `{spacing.icon-top}` (y 10–16) |
+| HP pips ×4 | Left | x 26, y 24 + 10·n (n = 0–3), ends y 60. HP is lost from the bottom pip up. |
 | Ember icon (section) | Left | None. The row icons act as the header; y 80 stays empty. [ASSUMPTION — default, review] |
 | Held row | Left | Flickering icon x 14, y 96; `+N` text x 22, y 95 |
 | Carried row | Left | Solid icon x 14, y 108; text x 22, y 107 |
-| Autosave icon | Left | 7 × 7, centred x 30, top y `{spacing.autosave-top}` [ASSUMPTION — default, review] |
-| Chain icon | Right | 7 × 7, centred x 450, top y `{spacing.icon-top}` |
+| Autosave icon | Left | 7 × 7, x 26–32, top y `{spacing.autosave-top}` (y 252–258) [ASSUMPTION — default, review] |
+| Chain icon | Right | 7 × 7, x 447–453, top y `{spacing.icon-top}` (y 10–16) |
 | Chain number | Right | Centred x 450, top y `{spacing.value-top}` (ends by y 56 at 32 px) |
 | Alert eye | Right | Centred x 450, top y `{spacing.alert-eye-top}` |
 | Chain meter | Right | x 444; segment n top at y 258 − 9·(n − 1); segment 1 spans y 258–263, segment 20 top is y 87 |
 | Cling grace bar | Right | x 440–441, `{spacing.grace-bar-gap}` left of the meter, alongside the lit segments |
 | Flare notch | Right | x 458, beside segment 2 (y 249–254) |
 | Alert frame | Both | 1 px predator-red border around each gutter's edges, drawn over the inner and outer rules while it shows |
+
+A 7 px icon cannot centre exactly in a 60 px gutter, so each gutter's centre column is the one nearer the screen's edge: x 29 on the left (the pips' x 26–32 fix it) and x 450 on the right (the meter's and the chain number's). The heart and the autosave lantern stand on the pips' column and the chain link is their mirror image (Story 1.25, 2026-12-03; "centred x 30" could not say which of two columns).
 
 [ASSUMPTION] This file sets these layout values: the 7 × 7 heart and chain link icons, the alert-eye spot, the 2 px grace bar and the 1 px frame. Default icon art is in Shapes and may be redrawn to match Fusion Pixel Font.
 
@@ -676,8 +678,8 @@ Visual specs only. EXPERIENCE.md Component Patterns gives behaviour and copy for
 | Gutter | Flat `zone-roles.<zone>.gutter` strip, `{spacing.gutter-width}` wide, with a 1 px rule in `zone-roles.<zone>.rule` on the play-area edge and a matching `{spacing.outer-rule}` outer rule on the letterbox edge (decided 2026-11-11, O17). Fill and rules cross-fade with the zone (EXPERIENCE Game Feel & Juice). |
 | Gutter icon | Heart (HP), ember (embers), chain link (chain), in the label colour. They replace the old HP / EMBERS / CHAIN text labels. Art in Shapes. No ember section icon: the held and carried row icons act as the header. [ASSUMPTION — default, review] |
 | Text outline | See Typography. [ASSUMPTION — default, review] |
-| HP pip | 4 squares of `{spacing.pip-size}` at `{spacing.pip-pitch}`, vertical. Full = filled in the HP colour. Empty = 1 px outline in the empty colour. No alert recolour. |
-| Ember counter | Two rows. Held: a flickering amber icon and `+N` in amber. Carried: a solid icon (no flicker) and the count in the HP colour. No alert recolour. Deposited embers never show here. |
+| HP pip | 4 squares of `{spacing.pip-size}` at `{spacing.pip-pitch}`, vertical. Full = filled in the HP colour. Empty = 1 px outline in the empty colour. No alert recolour. The bottom pip empties first. A lost pip is drawn for 200 ms (12 ticks) as the cracked square, the full square with a 1 px zigzag gap from top to bottom, shaken ±1 px sideways (right, left, right for 50 ms each, then still for 50 ms); then it is the outline. The 200 ms are the blink's first lit run, so the row goes dark as the crack ends. As built in Story 1.25. [ASSUMPTION — default, review] for the crack's look and length, until sonlm's look at the build. |
+| Ember counter | Two rows. Held: a flickering amber icon and `+N` in amber. Carried: a solid icon (no flicker) and the count in the HP colour. No alert recolour. Deposited embers never show here. The flicker is one pixel of shape, never brightness: the ember's top row is one pixel shorter on its second frame, and the frame changes at most every 20 ticks (3 changes per second), only while embers are held; under reduce flashing the ember is still. At zero the rows stay: `+0` with a still ember, and `0` (sonlm, 2026-12-03). As built in Story 1.25. [ASSUMPTION — default, review] for the flicker's look and rate, until sonlm's look at the build. |
 | Chain number | Large amber digits centred in the right gutter; the empty colour at 0. No alert recolour. Sizes and pop in Typography. |
 | Chain meter | 20 vertical segments of 12 × 6 at 9 px pitch, filling bottom to top to the cap. Filled = amber; empty = 1 px outline in the empty colour. Links stay lit during cling. |
 | Cling grace bar | A 2 px vertical bar left of the meter, shown only while clinging. It drains top-down while the cling lasts. It uses the HP colour so it reads apart from the amber links. [ASSUMPTION — default, review] |

@@ -44,6 +44,11 @@ const HIT_FLASH_GAP_TICKS := 60
 ## So the cap is on the burst, never on the hit (sonlm, 2026-11-29): a hit inside the gap counts in
 ## full (link, bounce, hitstop, the kill) and plays no burst. Ticks, so a hitstop cannot stretch it.
 const BURST_GAP_TICKS := 20
+## Ticks from one change of the held ember's shape to the next (Story 1.25 D7; NFR8, UX-DR125:
+## "the HUD never flashes"; tune after play). 3 changes a second is one per 20 ticks, taken as a
+## floor between any two changes, which a free-running phase can't promise: a bank and a new hit
+## around a change would put four in one second. Ticks, so a hitstop cannot stretch it.
+const FLICKER_TICKS := 20
 
 ## A killed crawler's husk (experiment 2026-12-02, sonlm: "there should be more impact"): its
 ## sprite, knocked away from the hit and shrinking to nothing. Motion only, so it plays on every
@@ -101,6 +106,14 @@ const EFFECTS := {
 			why = "a flare's light and sprite fall in a straight line over its last 1.0 s and never rise (flare.gd, Flare.FADE_TIME); one per flare, and a fade is not a flash, so reduce flashing leaves it (GDD Flare Toss \"fades out smoothly, with no flashing\")"},
 	&"flare_light": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
 			why = "a toss adds one steady light at the pre-toss radius where the player's own light already is, while the player's eases down to the new chain (flare.gd, player.gd): brightness steps once and never blinks; the cap's swap removes one light as it adds one, and a toss needs a Light tap and 2 links, so four taps from a full chain are the most before the next pogo"},
+	&"held_flicker": {kind = Kind.PULSE, hz = 60.0 / (2 * FLICKER_TICKS), fn = "flicker_next", reduced = "reduce flashing: the still ember",
+			why = "one pixel of the gutter's 5 x 5 held ember changes at most every FLICKER_TICKS (20), 3 changes a second, in the same colour and alpha: a change of shape, never of brightness (hud_embers.gd, Story 1.25 D7)"},
+	&"pip_crack": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "reduced motion: no shake",
+			why = "one per hit on the player, and hits are at least the 0.6 s invulnerability apart: a 7 x 7 pip changes shape for 12 ticks, shaken 1 px, and empties to an outline; nothing flashes (hud_pips.gd, Story 1.25 D6)"},
+	&"pip_blink": {kind = Kind.BLINK, hz = INVULN_BLINK_HZ, fn = "", reduced = "reduce flashing: steady transparency (STEADY_ALPHA)",
+			why = "the gutter's pip row draws blink_alpha() of the same health.invuln as the player's sprite, read on the tick after the Player's, so the two blink as one (gutters.gd, Story 1.25)"},
+	&"autosave_icon": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
+			why = "the gutter's lantern appears once per save and is steady for its whole 1000 ms hold (hud_save_icon.gd, Story 1.25; UX-DR41)"},
 	&"anchor_light": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
 			why = "one small sprite turns from cold to amber, once per object per slot, and is steady afterwards (lantern_anchor.gd; a Lift Station is one too): a change of frame on a touch, nothing flashes or pulses, and a lantern is a sprite, never a light (Story 1.24 D10)"},
 }
@@ -197,7 +210,8 @@ static func reduced_motion() -> bool:
 
 ## The invulnerability blink's alpha with `remaining` s of it left: lit for INVULN_LIT of each
 ## 1 / INVULN_BLINK_HZ period, dark for the rest (M1's 0.25 s of 0.4 s), or STEADY_ALPHA throughout
-## under reduce flashing (UX-DR126). 1.0 once it is over. Pips reuse it (Story 1.25).
+## under reduce flashing (UX-DR126). 1.0 once it is over. The gutter's pip row draws the same value
+## from the same health.invuln (EFFECTS pip_blink, Story 1.25).
 static func blink_alpha(remaining: float) -> float:
 	if remaining <= 0.0:
 		return 1.0
@@ -205,6 +219,19 @@ static func blink_alpha(remaining: float) -> float:
 		return STEADY_ALPHA
 	var period := 1.0 / INVULN_BLINK_HZ
 	return 1.0 if fmod(remaining, period) < INVULN_LIT * period else 0.0
+
+
+## The held ember's next frame (0 the ember, 1 its flicker frame; Story 1.25 D7), asked once per
+## physics tick with the ticks since the frame last changed: no change inside FLICKER_TICKS,
+## whatever else happened; past it the frame alternates while `on` (embers are held) and rests on 0
+## otherwise, and under reduce flashing (UX-DR126). So two changes are never under FLICKER_TICKS
+## apart: the caller counts the ticks since its last change and resets them only on a change.
+static func flicker_next(frame: int, ticks_since_change: int, on: bool) -> int:
+	if ticks_since_change < FLICKER_TICKS:
+		return frame
+	if on and not reduce_flashing():
+		return 1 - frame
+	return 0
 
 
 ## 0..1 sine at `hz`, the shape of every smooth pulse (the lurker's eyes; the alert frame, 1.27).

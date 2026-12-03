@@ -140,6 +140,20 @@ const RULES: Array[Dictionary] = [
 	{id = &"raw_text", bare = [], code = [
 			r"(?:(?<!\w)(?<!var\s)(?<!const\s)text\s*\+?=(?!=)|\b(?:tooltip_text|placeholder_text)\s*\+?=(?!=)|\b(?:set_text|popup|draw_string|draw_multiline_string|add_item|append_text|add_text)\s*\()(?:[^\x22\x27]|\x22(?:\\.|[^\x22\\])*\x22|\x27(?:\\.|[^\x27\\])*\x27)*?(?:(?<!&)\x22(?![A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\x22)(?>%[-+0-9.*]*[sdcfvxXo]|\\.|[^\x22\\\p{L}])*+\p{L}(?>%[-+0-9.*]*[sdcfvxXo]|\\.|[^\x22\\\p{L}])*+\p{L}|(?<!&)\x27(?![A-Z][A-Z0-9]*(?:_[A-Z0-9]+)+\x27)(?>%[-+0-9.*]*[sdcfvxXo]|\\.|[^\x27\\\p{L}])*+\p{L}(?>%[-+0-9.*]*[sdcfvxXo]|\\.|[^\x27\\\p{L}])*+\p{L})"],
 		only = [], skip = ["dev/"], allow = []},
+	# Story 1.18 / 1.25 D11: UI colours come only from Palettes, by role, so a zone change (and
+	# E4's cross-fade) reaches every UI colour; ui/ never builds one from a literal. Fires on
+	# `Color(` followed by a number or a string, `Color8(`, a named constant (`Color.WHITE`) and the
+	# building statics. Quiet on a colour built from a palette colour (`Color(c, 0.5)`,
+	# `Color(c.r, c.g, c.b, a)`), on a type (`var c: Color`, `Array[Color]`, `ColorRect`) and on
+	# `Palettes.AMBER`. ui/ only: that is where the rule lives; Fx's sparks, World's ambient tint,
+	# dev/ and player.gd's two M1 popup colours (removed by 1.26 and 1.27) are outside it. Alpha
+	# goes through `modulate.a`, so ui/ needs no `Color.WHITE`. What a text scan can't see (review
+	# covers it): a literal built outside ui/ and passed in, `Color()` with no argument (black),
+	# and a colour made by arithmetic on a palette colour (`c * 0.5`, `c.darkened(0.2)`).
+	{id = &"raw_colour", bare = [r"\bColor\s*\(\s*(&?[\x22\x27]|[-+]?\.?\d)", r"\bColor8\s*\(", r"\bColor\s*\.\s*[A-Z][A-Z0-9_]*\b",
+			r"\bColor\s*\.\s*(html|hex|from_hsv|from_string|from_rgba8)\s*\("], code = [],
+		only = ["ui/"], skip = [], allow = [],
+		why = "UI colours come only from Palettes, by role (Story 1.18; Game.palette.color(Palettes.Role.X), Palettes.AMBER / RED)"},
 ]
 
 var _fail := 0
@@ -536,6 +550,33 @@ const SAMPLES: Array = [
 	[&"raw_text", "actors/player.gd", "\tFx.chain_popup(p, pos, n, e)", false],
 	[&"raw_text", "ui/gutters.gd", "\ts.texture = load(\"res://art/light.png\")", false],
 	[&"raw_text", "dev/overlays.gd", "\titem.draw_string(font, p, \"perf summary\")", false],
+	# Story 1.25 D11: no colour literal under ui/, as lines of the gutter HUD's own files.
+	[&"raw_colour", "ui/hud/hud_embers.gd", "\tHudArt.add(out, rects, Color(\"#ffd27a\"))", true],
+	[&"raw_colour", "ui/hud/hud_embers.gd", "\t_held_label.add_theme_color_override(&\"font_color\", Color('#ffd27a'))", true],
+	[&"raw_colour", "ui/hud/hud_pips.gd", "\tvar full := Color(0.66, 0.71, 0.76)", true],
+	[&"raw_colour", "ui/hud/hud_pips.gd", "\tvar full := Color( .66, .71, .76, 1.0)", true],
+	[&"raw_colour", "ui/hud/hud_pips.gd", "\tout.append({rect = square, color = Color8(169, 180, 194)})", true],
+	[&"raw_colour", "ui/hud/hud_frame.gd", "\tout.append({rect = r, color = Color.WHITE})", true],
+	[&"raw_colour", "ui/hud/hud_save_icon.gd", "\tHudArt.add(out, rects, Color.DARK_GRAY)", true],
+	[&"raw_colour", "ui/gutters.gd", "\tstrip.color = Color.html(\"#18100b\")", true],
+	[&"raw_colour", "ui/gutters.gd", "\tstrip.color = Color.hex(0x18100bff)", true],
+	[&"raw_colour", "ui/hud/hud_embers.gd", "\tvar amber := Color.from_hsv(0.11, 0.52, 1.0)", true],
+	[&"raw_colour", "ui/hud/hud_embers.gd", "\tvar amber := Color.from_string(\"gold\", c)", true],
+	[&"raw_colour", "ui/hud/hud_embers.gd", "\tvar amber := Color.from_rgba8(255, 210, 122)", true],
+	[&"raw_colour", "ui/hud/hud_pips.gd", "\tvar dim := Color(full, 0.5)", false],
+	[&"raw_colour", "ui/hud/hud_pips.gd", "\tvar dim := Color(full.r, full.g, full.b, a)", false],
+	[&"raw_colour", "ui/hud/hud_pips.gd", "\tvar full: Color = Game.palette.color(Palettes.Role.HP)", false],
+	[&"raw_colour", "ui/hud/hud_art.gd", "static func add(out: Array[Dictionary], rects: Array[Rect2], color: Color) -> void:", false],
+	[&"raw_colour", "ui/theme_builder.gd", "static func role(r: Palettes.Role) -> Color:", false],
+	[&"raw_colour", "ui/hud/hud_art.gd", "\tvar colours: Array[Color] = []", false],
+	[&"raw_colour", "ui/gutters.gd", "\t\tvar strip := ColorRect.new()", false],
+	[&"raw_colour", "ui/hud/hud_embers.gd", "\tHudArt.add(out, rects, Palettes.AMBER)", false],
+	[&"raw_colour", "ui/hud/hud_embers.gd", "\t_held_label.add_theme_color_override(&\"font_color\", Palettes.AMBER)", false],
+	[&"raw_colour", "ui/hud/hud_pips.gd", "\t# never Color(\"#a9b4c2\") or Color.WHITE here", false],
+	[&"raw_colour", "ui/hud/hud_pips.gd", "\tLog.info(Log.UI, \"Color(1, 0, 0) and Color.RED are literals\")", false],
+	[&"raw_colour", "core/fx.gd", "\t\titem.self_modulate = Color.WHITE", false],
+	[&"raw_colour", "world/world.gd", "const AMBIENT_TINT := Color(1.0, 0.86, 1.57)", false],
+	[&"raw_colour", "actors/player.gd", "\tFx.popup(_fx_parent(), pos, text, Color(1.0, 0.45, 0.4))", false],
 ]
 
 

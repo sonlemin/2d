@@ -35,6 +35,12 @@ func run() -> void:
 		"test_toss_radius",
 		"test_toss_snuffed",
 		"test_toss_chain_goes_on",
+		"test_held_changed_on_hits",
+		"test_held_changed_at_the_cap",
+		"test_held_changed_on_every_end",
+		"test_held_changed_silent",
+		"test_held_changed_is_last",
+		"test_held_changed_fields_first",
 	]:
 		call(t)
 	if _failures == 0:
@@ -362,3 +368,130 @@ func test_toss_chain_goes_on() -> void:
 	c.ended.connect(func(n: int, by_hit: bool) -> void: ends.append([n, by_hit]))
 	c.break_chain()
 	check(ends == [[5, false]] and c.held == 0, "...and a landing then ends a chain of 5: ended(5, false) (got %s)" % [ends])
+
+
+# --- Story 1.25 AC1: `held_changed`, the held pile's own signal (D3) --------------------------
+
+## A chain of `links` hits that records every signal it emits afterwards, `held_changed` included.
+func _chain_all(links: int, seen: Array) -> Object:
+	var c = _chain_of(links, seen)
+	c.held_changed.connect(func(h: int) -> void: seen.append(["held_changed", h]))
+	return c
+
+
+## Every hit that counts says what the pile holds now.
+func test_held_changed_on_hits() -> void:
+	var c = ChainStateScript.new()
+	var seen: Array[int] = []
+	c.held_changed.connect(func(h: int) -> void: seen.append(h))
+	for i in 4:
+		c.add_hit()
+	check(seen == [1, 3, 6, 10], "held_changed carries the new pile on every counted hit: 1, 3, 6, 10 (got %s)" % [seen])
+
+
+## At 20 links `changed` stays quiet and the pile still grows: the one place a player watches the
+## count, and the reason the signal exists (GDD: hits past the cap keep paying).
+func test_held_changed_at_the_cap() -> void:
+	var c = ChainStateScript.new()
+	for i in ChainStateScript.MAX_CHAIN:
+		c.add_hit()
+	var seen := []
+	c.changed.connect(func(n: int) -> void: seen.append(["changed", n]))
+	c.held_changed.connect(func(h: int) -> void: seen.append(["held_changed", h]))
+	c.add_hit()
+	c.add_hit()
+	check(c.count == 20 and seen == [["held_changed", 230], ["held_changed", 250]],
+			"at the 20-link cap a hit emits held_changed (210 + 20, then + 20) and no changed (got %s)" % [seen])
+
+
+## The four methods that empty or shrink the pile: a safe end, a hit's end, a toss, a death.
+func test_held_changed_on_every_end() -> void:
+	var seen := []
+	var c = _chain_all(5, seen)
+	c.break_chain()
+	check(seen.has(["held_changed", 0]) and seen.count(["held_changed", 0]) == 1, "break_chain() emits held_changed(0) once (got %s)" % [seen])
+	seen.clear()
+	c = _chain_all(5, seen)
+	c.break_by_hit()
+	check(seen.count(["held_changed", 0]) == 1, "break_by_hit() emits held_changed(0) once (got %s)" % [seen])
+	seen.clear()
+	c = _chain_all(12, seen)
+	c.toss_flare()
+	check(c.held == 39 and seen.count(["held_changed", 39]) == 1, "toss_flare() at chain 12 emits held_changed with what is left, 78 - 39 (got %s)" % [seen])
+	seen.clear()
+	c = _chain_all(5, seen)
+	c.lose()
+	check(seen.count(["held_changed", 0]) == 1, "lose() emits held_changed(0) once (got %s)" % [seen])
+
+
+## Never when the pile did not move.
+func test_held_changed_silent() -> void:
+	var seen := []
+	var c = _chain_all(0, seen)
+	c.snuffed = true
+	c.add_hit()
+	check(seen.is_empty() and c.held == 0, "a snuffed hit emits nothing (got %s)" % [seen])
+	c.snuffed = false
+	c.break_chain()
+	c.break_by_hit()
+	check(seen.is_empty(), "a break with an empty pile emits no held_changed (got %s)" % [seen])
+	c.add_hit()
+	seen.clear()
+	check(c.toss_flare() == 0.0 and seen.is_empty() and c.held == 1, "a toss under FLARE_MIN_LINKS emits nothing and keeps the pile (got %s)" % [seen])
+	c.break_chain()
+	seen.clear()
+	check(c.lose() == 0 and seen.is_empty(), "lose() with nothing held emits no held_changed (got %s)" % [seen])
+	# A pile emptied behind a live chain (reached only by poking the field, as test_toss_signals
+	# does): the links end or are spent, the pile did not move.
+	c = _chain_all(4, seen)
+	c.held = 0
+	seen.clear()
+	c.toss_flare()
+	check(seen == [["changed", 2]], "a toss with nothing held spends the links and emits no held_changed (got %s)" % [seen])
+	c.break_chain()
+	check(seen == [["changed", 2], ["changed", 0], ["ended", 2, false]], "...and so does the break after it (got %s)" % [seen])
+	c = _chain_all(3, seen)
+	c.held = 0
+	seen.clear()
+	c.lose()
+	check(seen == [["changed", 0]], "...and lose() with links and an empty pile (got %s)" % [seen])
+
+
+## It is the last signal of each method, after `changed`, `banked` and `ended`, whose order and
+## arguments stay as they were.
+func test_held_changed_is_last() -> void:
+	var seen := []
+	var c = _chain_all(0, seen)
+	c.add_hit()
+	check(seen == [["changed", 1], ["held_changed", 1]], "add_hit(): changed, then held_changed (got %s)" % [seen])
+	seen.clear()
+	c = _chain_all(3, seen)
+	c.break_chain()
+	check(seen == [["banked", 6], ["changed", 0], ["ended", 3, false], ["held_changed", 0]], "break_chain(): banked, changed, ended, then held_changed (got %s)" % [seen])
+	seen.clear()
+	c = _chain_all(3, seen)
+	c.break_by_hit()
+	check(seen == [["banked", 6], ["changed", 0], ["ended", 3, true], ["held_changed", 0]], "break_by_hit(): banked, changed, ended, then held_changed (got %s)" % [seen])
+	seen.clear()
+	c = _chain_all(8, seen)
+	c.toss_flare()
+	check(seen == [["banked", 18], ["changed", 4], ["held_changed", 18]], "toss_flare(): banked, changed, then held_changed (got %s)" % [seen])
+	seen.clear()
+	c = _chain_all(3, seen)
+	c.lose()
+	check(seen == [["changed", 0], ["held_changed", 0]], "lose(): changed, then held_changed (got %s)" % [seen])
+
+
+## Every field is set before it fires: a listener reads the final count and pile.
+func test_held_changed_fields_first() -> void:
+	var at := []
+	var c = ChainStateScript.new()
+	var weak: WeakRef = weakref(c)  # the lambda must not hold `c` (as in test_toss_signals)
+	c.held_changed.connect(func(h: int) -> void: at.append([h, weak.get_ref().count, weak.get_ref().held]))
+	for i in 8:
+		c.add_hit()
+	at.clear()
+	c.toss_flare()
+	c.add_hit()
+	c.break_chain()
+	check(at == [[18, 4, 18], [23, 5, 23], [0, 0, 0]], "at held_changed a listener sees the final count and held: a toss, a hit, a landing (got %s)" % [at])

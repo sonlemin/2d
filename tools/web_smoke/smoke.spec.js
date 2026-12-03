@@ -169,7 +169,11 @@ async function measure(page) {
 
 // One step's verdict: a 480·s × 270·s box (±1 px for the fit), centred to within 1 px, with both
 // outermost gutter columns showing the same non-black colour, so nothing is cropped (F3 cut off
-// the right gutter). Note for 1.25: if its HUD puts different pixels there, move the sample row.
+// the right gutter). Since Story 1.25 those two columns are the gutters' outer rules (x 0 and
+// x 479, 1 px, the zone's RULE colour, over the full height), not the gutter fill: still one colour
+// on both sides, and at the fractional step (400x225, x0.833, nearest) output column 0 reads source
+// column 0 and column 399 reads 479, so both still show the rule. A HUD part that draws on one
+// outer rule only, at mid-height, would break this: sample a column inside each gutter instead.
 function judge(m, scale) {
   const tol = scale < 1 ? 1 : 0;
   const want = [480 * scale, 270 * scale];

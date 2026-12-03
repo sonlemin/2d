@@ -174,9 +174,13 @@ func test_framing() -> void:
 	check(r.size == Vector2(360, 270), "play_rect() is 360 × 270 (got %s)" % r.size)
 	check(is_equal_approx(r.position.x, -4.0) and is_equal_approx(r.end.x, 356.0), "play_rect() spans x -4 … 356 (got %.1f … %.1f)" % [r.position.x, r.end.x])
 	check(r.position.x <= 0.0 and r.end.x >= _room().bounds().end.x, "...which holds the room's full width")
-	var strips := _world.get_node("UI/Gutters").get_children().map(func(s: Control): return s.get_global_rect())
+	var kids := _world.get_node("UI/Gutters").get_children()
+	var strips := kids.filter(func(n: Node) -> bool: return n is ColorRect).map(func(s: Control): return s.get_global_rect())
 	var want := [Rect2(0, 0, 60, 270), Rect2(420, 0, 60, 270)]
-	check(strips == want, "two 60 px gutter strips at screen x 0 and 420 (got %s)" % [strips])
+	check(strips == want, "Gutters' ColorRect children are exactly the two 60 px strips, at screen x 0 and 420 (got %s)" % [strips])
+	# Story 1.25 AC10: the HUD parts follow the strips, so they draw over them, in this order.
+	var order := kids.map(func(n: Node) -> String: return "strip" if n is ColorRect else "frame" if n is HudFrame else "pips" if n is HudPips else "embers" if n is HudEmbers else "save_icon" if n is HudSaveIcon else n.get_class())
+	check(order == ["strip", "strip", "frame", "pips", "embers", "save_icon"], "...and the four HUD parts follow them: frame, pips, embers, save icon (got %s)" % [order])
 
 
 func test_chain_and_bank() -> void:

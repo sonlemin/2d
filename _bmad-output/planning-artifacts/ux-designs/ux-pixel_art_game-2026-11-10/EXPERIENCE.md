@@ -277,7 +277,7 @@ UI-side decisions only. This table owns event → response, and other sections p
 | Link gained | Chain number moves up 1 px for 67 ms, then returns; one meter segment fills | Same |
 | Chain 3 / 6 / 10 | Chain number steps 24 → 26 → 28 → 32 px with the music layer (DESIGN Typography) | Same |
 | Bank | The bank popup rises and fades over 600 ms, then ember sprites fly from the player into the left-gutter counter, which counts up | Popup does not rise |
-| HP lost | Pip cracks and shakes, then becomes an outline | No shake |
+| HP lost | Pip cracks and shakes for 200 ms, then becomes an outline (DESIGN Components, HP pip) | No shake: the cracked pip sits still for the same 200 ms |
 | Invulnerable | Pips blink at 2.5 Hz | Same |
 | Chain break | Segments fall away and dim, no flash | Same |
 | Rest | Embers count into the bank | Same |

@@ -461,6 +461,7 @@ user://
 
 - `World/UI` is a `CanvasLayer` with `PROCESS_MODE_ALWAYS`: **Gutters** (HUD, bound to state signals) and **ScreenRouter**, which shows exactly one screen at a time (Pause, Options, Death card, Station menu, Slot picker, Title…). Opening a screen replaces the current one.
 - **UI kit (E1):** MenuList, TabBar, EmberCursor, ConfirmStep, Toggle, Slider, GlyphPrompt; one Theme built in code (no `.tres`, consistent with M1).
+- **The gutter HUD, as built (Story 1.25):** `Gutters` builds its parts in code under `ui/hud/`, after the two strips: `HudFrame` (the rules, the heart, the chain link), `HudPips`, `HudEmbers`, `HudSaveIcon`; Stories 1.26 and 1.27 add theirs. A part is a full-rect `Control` whose `shapes()` returns every rect it draws as `{rect, color}` in screen pixels and whose `_draw()` only plays that list back: a headless test reads the picture, and nothing in the HUD moves (with physics interpolation on, a `Control` whose position changes can smear; a shake is an offset inside the draw). Icons are grids in `HudArt`, drawn in the zone's role colour (sonlm, 2026-12-03: no PNG, since the sprite palette has no key a role could tint); layout tokens are `HudArt` consts. **Binding:** once, in `Gutters._ready()`, to `Game.dive.carried_changed`, `Game.save_succeeded`, `Game.palette.changed`, and to `World.player_spawned` through `owner` (the scene's root; the group `world` is empty until `World._ready()`, which also emits the first spawn); `bind_player()` then drops the last life's `ChainState` and `Health` and connects the new `chain.held_changed`, `health.changed`, `health.damaged` and `player.died`. Methods only; no `Player` is kept. **Time in the HUD is physics ticks** (`Engine.get_physics_frames()` differences on `Gutters._physics_process`; the UI layer always processes, so 60 a real second through a hitstop and a pause): the pip crack (12 ticks) and the held ember's flicker (`Fx.flicker_next()`, a change at most every 20 ticks). The pip blink alone follows game time: it is `Fx.blink_alpha()` of the player's own `health.invuln`, read after the Player's tick. The autosave lantern holds 1000 ms of wall clock from its first processed frame. `ChainState.held_changed(held)` exists for the held row: `held` was the one field that moved in silence, and at the 20-link cap `changed` stays quiet.
 - **Strings:** every player-facing string goes through `tr()` from `game/text/strings.csv` (English only in M2). Commit the generated `.translation` and `.import` files with it. As built (Story 1.17): `tests/test_strings.gd` checks the table, that every key is registered, each formatted key's conversions, and every key reference in `scripts/` and `scenes/` (literal keys in `tr()` / `TranslationServer.translate()` and listed-key literals held as data; no composed key, no dead key), and `tools/export.sh` runs it before any export. The import regenerates the `.translation` whenever its CSV changed since the last import, so `test_strings` sees a stale one only when the import left it alone: `run_tests.sh` and `export.sh` also fail while a `.translation` differs from the commit and its CSV does not. The font and sizes live in `core/text_style.gd` (`TextStyle`, so `Fx`'s popups can use them; `play_text()` is the play-area outline), and `ui/theme_builder.gd` builds the Theme from it.
 - **Accessibility gate:** `Settings` exposes `reduce_flashing`, `shake`, `reduced_motion`; `Fx`, camera shake, invulnerability blink and UI easing read only these flags. No per-effect toggles. `Fx` is the gate (Story 1.16): only it names the keys (`Fx.reduce_flashing()` / `shake_on()` / `reduced_motion()`, lint `a11y_gate`), and `Fx.EFFECTS` declares every effect's flash rate and reduced variant.
 - **Brightness** (readiness U2, 2026-11-12): `Settings.brightness` (4 levels; Options > Accessibility from E1, Video from E7; replaces M1's F1 `ambient_index`) scales only the world's ambient level (the darkness the lights cut through). It never changes light radii, `Sensing`, the reserved colours or anything on the UI `CanvasLayer`, so the gameplay rules and the contrast floors hold at every level.
@@ -645,9 +646,9 @@ signal carried_changed(carried: int)
 # slot_state.gd (RefCounted): the cache survives rests and saves, so it is per slot (Story 1.22)
 signal cache_changed(room_id: StringName, amount: int)
 
-# gutters.gd (HUD)
+# gutters.gd (HUD): once, to what lasts all session; per-life objects in bind_player() (Story 1.25)
 func _ready() -> void:
-	Game.dive.carried_changed.connect(_on_carried_changed)
+	Game.dive.carried_changed.connect(_embers.show_carried)
 
 # world.gd — tree change from a handler is deferred
 func _on_exit_reached(target: StringName) -> void:
@@ -797,6 +798,8 @@ pixel_art_game/
 │   │   │   └── last_entry.gd          # E4
 │   │   ├── ui/
 │   │   │   ├── gutters.gd             # HUD, binds to state signals
+│   │   │   ├── hud/                   # E1: the gutter HUD's parts, built in code: hud_art, hud_frame,
+│   │   │   │                          #     hud_pips, hud_embers, hud_save_icon (1.25); 1.26, 1.27 add theirs
 │   │   │   ├── screen_router.gd       # one screen at a time, replace never stack
 │   │   │   ├── theme_builder.gd       # Theme built in code, Fusion Pixel 8px
 │   │   │   ├── kit/                   # E1: menu_list, tab_bar, ember_cursor, confirm_step,
@@ -1378,7 +1381,7 @@ Game.load_slot(2)
 | FSMs | `enum State` + `match` + `_enter()`; public `state` | review |
 | State writes | rule methods that emit signals; same instances all session | review; unit tests |
 | Guarantees | thresholds from `tests/spec.gd` (preloaded, not `class_name`) with GDD citations | test suite; GDD-first rule |
-| Per-life objects | rebind on `world.player_spawned`; never hold an old player | review; smoke test (HUD after a death) |
+| Per-life objects | rebind on `world.player_spawned`; never hold an old player | review; smoke test (HUD after a death: `tests/smoke_hud.gd` `test_after_death`, Story 1.25) |
 | Strings | `tr("UPPER_SNAKE_KEY")`; key exists in `strings.csv` | string-key test |
 | Logging | `Log.<level>(Log.CATEGORY, …)`; no `print(` | `test_lint.gd` |
 | Freeing | `queue_free()` only | `test_lint.gd` |

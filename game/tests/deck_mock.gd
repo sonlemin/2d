@@ -2,8 +2,9 @@ extends RefCounted
 ## The ×2 Deck-size mock (Story 1.18 D12, UX-DR131, NFR12): a 480×270 picture of the gutter HUD
 ## and the play-area text at DESIGN's coordinates (Layout & Spacing, Shapes), in one zone's
 ## colours. screenshot.gd saves it ×2 for sonlm's Deck-size look; test_palettes checks every
-## element sits in its region. A picture, not the HUD: Story 1.25 builds the real one, and nothing
-## under scripts/ may use this. ColorRects and Labels only; every colour from Palettes.
+## element sits in its region. A picture, not the HUD: Story 1.25 built the real one (ui/hud/, the
+## same coordinates), and nothing under scripts/ may use this. It stays for 1.26's digits and
+## 1.29's body lines. ColorRects and Labels only; every colour from Palettes.
 ## A helper, not a test (no test_/smoke_ prefix), and no class_name:
 ##   const DeckMock := preload("res://tests/deck_mock.gd")
 
@@ -47,8 +48,9 @@ static func build(zone: StringName) -> Control:
 	for x: int in [0, 59, 420, 479]:  # the inner and outer 1 px rules (O17)
 		_rect(root, Rect2(x, 0, 1, 270), rule, &"")
 
-	# Left gutter: heart centred x 30 at icon-top 10; pips x 26, y 24 + 10·n; held and carried rows.
-	_bitmap(root, Vector2(27, 10), HEART, label, &"left")
+	# Left gutter: heart at x 26, over the pips, at icon-top 10 (Story 1.25 D9: the mock had x 27, one
+	# pixel off them); pips x 26, y 24 + 10·n; held and carried rows.
+	_bitmap(root, Vector2(26, 10), HEART, label, &"left")
 	for n in 4:
 		var pip := Rect2(26, 24 + 10 * n, 7, 7)
 		if n < 3:

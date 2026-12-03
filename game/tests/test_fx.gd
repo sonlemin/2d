@@ -20,6 +20,9 @@ const DIM_TICKS_AC8 := 6  ## 100 ms of dim under reduce flashing
 const DIM_AC8 := 0.6  ## the dim's self_modulate
 const INVULN_TICKS := 36  ## Spec.INVULN_S (0.6 s) at 60 ticks/s: hits back to back as each invulnerability ends
 const RESPAWN_TICKS := 36  ## World's 0.6 s between a death and the next life (M1's wait, until the death card, 1.29)
+## Story 1.25 AC7, never read from Fx: two changes of the held ember's shape are at least this many
+## ticks apart, "never more than 3 times a second" (60 ticks a second / Spec.FLASH_HZ_MAX).
+const FLICKER_GAP_AC7 := 20
 ## Fx's shared materials (AR46, Story 1.12 D6): each one built once and reused, never one per effect,
 ## and the code-built effects free themselves. Story 1.16: the accessibility gate (AR57), the
 ## flash-rate table held to the cap (NFR8, UX-DR125), the reduced variants (UX-DR126/127) and
@@ -45,6 +48,7 @@ func run() -> void:
 	_test_hit_flash_flip()
 	_test_flash_cap()
 	_test_burst_gate()
+	_test_flicker()
 	await _test_popup_motion()
 	await _test_warm_up()
 	Game.reset_for_tests()
@@ -219,8 +223,8 @@ func _test_pulse_sampled() -> void:
 	check(over.x > Spec.PULSE_HZ_MAX and on.x <= Spec.PULSE_HZ_MAX, "the sampled measure tells a 2.1 Hz pulse (%.3f) from one on the %s Hz cap (%.3f)" % [over.x, Spec.PULSE_HZ_MAX, on.x])
 	for name: StringName in Fx.EFFECTS:
 		var e: Dictionary = Fx.EFFECTS[name]
-		if e.kind != Fx.Kind.PULSE:
-			continue
+		if e.kind != Fx.Kind.PULSE or not e.fn in ["", "pulse"]:
+			continue  # a pulse drawn by another Fx function is measured on that function (_test_flicker)
 		var v := _pulse_samples(e.hz)
 		var band := Rate.hz_band(Rate.turns(v), TICKS, 2)
 		check(band.x > 0.0 and band.x <= Spec.PULSE_HZ_MAX, "%s, sampled at 60 ticks/s, pulses at least %.3f times/s (cap %s)" % [name, band.x, Spec.PULSE_HZ_MAX])
@@ -396,6 +400,93 @@ func _test_burst_gate() -> void:
 	var every_18 := burst_sim(18)
 	check(every_18.size() >= 10 and every_18[1] - every_18[0] == 36, "...hits every 18 ticks: every second hit plays its burst (%d bursts in 600 ticks, the first two %d apart)" % [every_18.size(), every_18[1] - every_18[0]])
 	check(burst_sim(18, 600, true).size() == 1, "...and the wrong protocol is told apart: a quiet hit recorded as a burst would leave hits every 18 ticks silent after the first (the firing sample)")
+
+
+## The ticks at which the held ember's frame changes when a caller keeps HudEmbers' protocol: ask
+## Fx.flicker_next() once per tick with the ticks since its last change, and reset that count only
+## on a change. `on_at` says whether embers are held on a tick. Returns {changes, frames}.
+func flicker_sim(total: int, on_at: Callable, frame := 0, since := 0) -> Dictionary:
+	var changes: Array[int] = []
+	var frames: Array[int] = []
+	var last := -since
+	for t in total:
+		var next := Fx.flicker_next(frame, t - last, on_at.call(t))
+		if next != frame:
+			frame = next
+			last = t
+			changes.append(t)
+		frames.append(frame)
+	return {changes = changes, frames = frames}
+
+
+func _closest(ticks: Array[int]) -> int:
+	var best := 9999
+	for i in range(1, ticks.size()):
+		best = mini(best, ticks[i] - ticks[i - 1])
+	return best
+
+
+## Story 1.25 AC7 (NFR8, UX-DR125): the held ember's flicker changes shape at most every 20 ticks,
+## whatever the held pile does, and rests on the still ember under reduce flashing or with nothing
+## held.
+func _test_flicker() -> void:
+	Game.reset_for_tests()
+	check(FLICKER_GAP_AC7 == int(TICKS / Spec.FLASH_HZ_MAX) and Fx.FLICKER_TICKS >= FLICKER_GAP_AC7,
+			"Fx.FLICKER_TICKS (%d) is at least the %d ticks that make %s changes a second (60 / Spec.FLASH_HZ_MAX)" % [Fx.FLICKER_TICKS, FLICKER_GAP_AC7, Spec.FLASH_HZ_MAX])
+	var always := func(_t: int) -> bool: return true
+	var got := flicker_sim(int(SAMPLE_S * TICKS), always)
+	var changes: Array[int] = got.changes
+	var gaps := {}
+	for i in range(1, changes.size()):
+		gaps[changes[i] - changes[i - 1]] = true
+	check(changes.size() == 29 and changes[0] == FLICKER_GAP_AC7 and gaps.keys() == [FLICKER_GAP_AC7],
+			"flicker_next() with embers held for 10 s changes the frame exactly every %d ticks (%d changes, the first at tick %d, gaps %s)" % [FLICKER_GAP_AC7, changes.size(), changes[0] if not changes.is_empty() else -1, gaps.keys()])
+	# One pulse is two changes: there and back.
+	var hz := (changes.size() - 1) / 2.0 / ((changes[-1] - changes[0]) / TICKS)
+	var row: Dictionary = Fx.EFFECTS[&"held_flicker"]
+	check(is_equal_approx(hz, row.hz) and hz <= Spec.PULSE_HZ_MAX and hz * 2.0 <= Spec.FLASH_HZ_MAX,
+			"...%.2f pulses a second, the held_flicker row's hz (%s): within the %s Hz pulse cap, and %.1f changes a second (cap %s)" % [hz, row.hz, Spec.PULSE_HZ_MAX, hz * 2.0, Spec.FLASH_HZ_MAX])
+	check((got.frames as Array).all(func(f: int) -> bool: return f == 0 or f == 1), "...between frames 0 and 1 only")
+	# The held pile coming and going every 1 to 60 ticks (a bank, then a new hit), as the burst
+	# gate's case does: a free-running phase would change twice around each switch.
+	var worst := 9999
+	var worst_at := 0
+	var seen := 0
+	for every in range(1, 61):
+		var switching := func(t: int) -> bool: return (t / every) % 2 == 0
+		var c: Array[int] = flicker_sim(600, switching).changes
+		seen += c.size()
+		if _closest(c) < worst:
+			worst = _closest(c)
+			worst_at = every
+	check(seen > 100 and worst >= FLICKER_GAP_AC7, "embers held and banked every 1 to 60 ticks: no two changes are under %d ticks apart (closest %d, switching every %d ticks; %d changes seen)" % [FLICKER_GAP_AC7, worst, worst_at, seen])
+	# The measure tells a free-running flicker apart (the firing sample): the same switching with
+	# the frame taken straight from the tick's phase.
+	var free: Array[int] = []
+	var frame := 0
+	for t in 600:
+		var want := (t / FLICKER_GAP_AC7) % 2 if (t / 7) % 2 == 0 else 0
+		if want != frame:
+			frame = want
+			free.append(t)
+	check(_closest(free) < FLICKER_GAP_AC7, "...and a free-running phase with the pile switching every 7 ticks is told apart (its closest two changes are %d ticks apart)" % _closest(free))
+	# AC7's worst case: a change, a bank on the next tick, a hit on the tick after.
+	var case := func(t: int) -> bool: return t != 21
+	var wc: Array[int] = flicker_sim(120, case).changes
+	check(wc.slice(0, 3) == ([20, 40, 60] as Array[int]), "a change at tick 20, a bank at 21 and a new hit at 22: the next change waits for tick 40 (got %s)" % [wc.slice(0, 3)])
+	# From frame 1 with nothing held it returns to the still ember only once the gap has passed.
+	check(Fx.flicker_next(1, FLICKER_GAP_AC7 - 1, false) == 1 and Fx.flicker_next(1, FLICKER_GAP_AC7, false) == 0,
+			"from frame 1 with nothing held: frame 1 at %d ticks since the change, the still ember at %d" % [FLICKER_GAP_AC7 - 1, FLICKER_GAP_AC7])
+	check(Fx.flicker_next(0, 0, false) == 0 and Fx.flicker_next(0, 600, false) == 0, "...and with nothing held the still ember stays")
+	check(Fx.flicker_next(0, FLICKER_GAP_AC7 - 1, true) == 0 and Fx.flicker_next(0, FLICKER_GAP_AC7, true) == 1, "...with embers held, frame 0 turns at %d ticks and not one sooner" % FLICKER_GAP_AC7)
+	# Reduce flashing: back to the still ember, and it stays, whether switched on mid-flicker or not.
+	Game.settings.set_value(&"reduce_flashing", true)
+	check(Fx.flicker_next(1, 5, true) == 1 and Fx.flicker_next(1, FLICKER_GAP_AC7, true) == 0,
+			"reduce flashing switched on mid-flicker: frame 1 holds until the gap has passed, then the still ember")
+	var reduced := flicker_sim(600, always, 1, 5)
+	check(reduced.changes == ([FLICKER_GAP_AC7 - 5] as Array[int]) and reduced.frames[-1] == 0, "...and it stays the still ember for 10 s with embers held (changes at %s)" % [reduced.changes])
+	check(flicker_sim(600, always).changes.is_empty(), "...and from the still ember nothing changes at all")
+	Game.reset_for_tests()
 
 
 func _sparks(parent: Node) -> CPUParticles2D:

@@ -6,9 +6,21 @@ extends Node
 ## Then the Deck-size mocks (Story 1.18 D12, UX-DR131): deck_<zone>_x2.png for every zone, the
 ## 480x270 render of tests/deck_mock.gd resized x2 with nearest to exactly 960x540, which is what an
 ## integer x2 window shows. sonlm views them at Deck size (the story's Task 9 procedure).
+## Then the real gutter HUD (Story 1.25 D13): hud_<zone>_x2.png for every zone, world.tscn at
+## 3 HP, +1250 held, 386 carried and the autosave lantern, x2 the same way; and beside each,
+## hud_<zone>_carried16_x2.png, the same shot with the carried count's Label set to HudValueLarge
+## by this tool. That variant is a picture for the Deck-size look: no game code path draws it.
 
 const WorldScene := preload("res://scenes/world/world.tscn")
 const DeckMock := preload("res://tests/deck_mock.gd")
+## Zone -> [room, entry] for the HUD shots: the shipped shaft is violet; the other two zones have
+## only test rooms until E4 (t_zone_b has no P: the player hangs in its top opening, tick stopped).
+const HUD_ROOMS := {&"violet": [&"m1_shaft", &"spawn"], &"dusk": [&"t_zone_a", &"spawn"], &"umber": [&"t_zone_b", &"up"]}
+const HUD_CARRIED := 386  ## the 1.18 look's number (ledger: "1240 easy, 386 harder")
+const HUD_HITS := 72  ## counted hits for a four-digit held pile: 210 for the first 20 links, then 52 x 20 = +1250
+const CARRIED_CAP_TOP := 107  ## DESIGN "Carried row: text y 107"; the 16 px variant keeps it
+
+var _hud_player: Player
 
 
 func _shoot(path: String) -> void:
@@ -21,6 +33,61 @@ func _shoot(path: String) -> void:
 func _frames(n: int) -> void:
 	for i in n:
 		await get_tree().process_frame
+
+
+func _on_hud_spawned(player: Player) -> void:
+	_hud_player = player
+
+
+## The viewport, x2 with nearest to exactly 960x540. Never saved when the render is not 480x270:
+## resized, it would carry the `_x2` name without being an exact x2.
+func _shoot_x2(path: String) -> bool:
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img.get_size() != Vector2i(480, 270):
+		print("FAILED %s: the render is %s, not 480x270" % [path.get_file(), img.get_size()])
+		return false
+	img.resize(960, 540, Image.INTERPOLATE_NEAREST)
+	var err := img.save_png(path)
+	print(("saved " if err == OK else "FAILED ") + path)
+	return err == OK
+
+
+## Story 1.25 AC15: one zone's two HUD shots.
+func _shoot_hud(out: String, zone: StringName) -> bool:
+	Game.reset_for_tests()
+	var world: World = WorldScene.instantiate()
+	world.start_room = HUD_ROOMS[zone][0]
+	world.start_entry = HUD_ROOMS[zone][1]
+	world.player_spawned.connect(_on_hud_spawned)  # before add_child: the first spawn is inside it
+	add_child(world)
+	var player := _hud_player
+	player.set_physics_process(false)
+	# 3 HP with the crack and the blink over: Health.hit() with no invulnerability, since the
+	# stopped player would never count one down.
+	player.health.hit(&"spikes", 0.0)
+	for i in HUD_HITS:
+		player.chain.add_hit()
+	Game.dive.add_carried(HUD_CARRIED)
+	for i in 20:  # physics ticks, not frames: the crack lasts 12 of them
+		await get_tree().physics_frame
+	Game.save_succeeded.emit(1)  # last: the lantern holds for 1000 ms of wall clock
+	await _frames(3)
+	var ok: bool = await _shoot_x2(out.path_join("hud_%s_x2.png" % zone))
+	var labels := world.get_node("UI").find_children("*", "Label", true, false)
+	labels.sort_custom(func(a: Label, b: Label) -> bool: return a.global_position.y < b.global_position.y)
+	if labels.size() != 2 or (labels[0] as Label).text != "+1250" or (labels[1] as Label).text != str(HUD_CARRIED):
+		print("FAILED hud_%s: the HUD's two counts are not +1250 and %d (got %s)" % [zone, HUD_CARRIED, labels.map(func(l: Label) -> String: return l.text)])
+		ok = false
+	else:
+		var carried := labels[1] as Label
+		carried.theme_type_variation = ThemeBuilder.HUD_VALUE_LARGE
+		carried.position.y = CARRIED_CAP_TOP - TextStyle.CAP_TOP_LARGE
+		await _frames(3)
+		ok = await _shoot_x2(out.path_join("hud_%s_carried16_x2.png" % zone)) and ok
+	world.queue_free()
+	await _frames(1)
+	return ok
 
 
 func run() -> void:
@@ -70,5 +137,8 @@ func run() -> void:
 		ok = ok and err == OK
 		mock.queue_free()
 		await _frames(1)
-	Game.reset_for_tests()  # the chain above recorded a best chain on Game.slot
+	RoomLoader.add_root("res://tests/rooms/zones")
+	for zone: StringName in Palettes.zones():
+		ok = await _shoot_hud(out, zone) and ok
+	Game.reset_for_tests()  # the chains above recorded a best chain on Game.slot
 	print("PASS" if ok else "FAILED")

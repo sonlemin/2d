@@ -4,7 +4,7 @@ baseline_commit: 4af6f11
 
 # Story 1.25: Gutter HUD v2: frame, HP and embers
 
-Status: ready-for-dev
+Status: in-progress
 
 **Type:** dev, with a laptop look (Task 11): the Deck-size look at the carried count (a ledger item this story owns) and the first look at the pip crack, the held flicker and the autosave icon · **Epic:** 1, Kit v2: Fair Deaths, Full Move Set · **Checkpoint:** CP2 Kit (1.16–1.30) · **Branch:** `feat/m2-e1`
 
@@ -131,27 +131,27 @@ All coordinates are screen pixels of the 480 × 270 view. "Role" means `Game.pal
 
 ## Tasks / Subtasks
 
-- [ ] Task 1: `ChainState.held_changed` (AC1)
-  - [ ] read `tests/test_chain_state.gd` first; add the signal and its four emissions; add the new cases without editing an old one
-- [ ] Task 2: `HudArt` and `HudFrame` (AC3, AC9, AC10)
-  - [ ] `scripts/ui/hud/hud_art.gd`: the grids, the DESIGN tokens as consts, `runs()`, `outline()`
-  - [ ] `scripts/ui/hud/hud_frame.gd`: the four rules, the heart, the chain link
-- [ ] Task 3: `Fx`: `FLICKER_TICKS`, `flicker_next()`, the four `EFFECTS` rows (AC7, AC11)
-- [ ] Task 4: `HudPips` (AC4, AC5)
-- [ ] Task 5: `HudEmbers` (AC6, AC7)
-- [ ] Task 6: `HudSaveIcon` (AC8)
-- [ ] Task 7: `Gutters`: build the parts, bind once, `bind_player()`, route the signals, the blink on its physics tick (AC2, AC5, AC10)
-- [ ] Task 8: lint `raw_colour` with its samples (AC12)
-- [ ] Task 9: tests (AC13, AC14)
-  - [ ] `tests/smoke_hud.gd`
-  - [ ] `test_chain_state`, `test_fx`, `test_lint`, `smoke_world`, `deck_mock.gd`
-  - [ ] the six red-checks in a scratch copy, recorded
-  - [ ] the three probes of Risks and traps, recorded
-- [ ] Task 10: screenshots, docs, ledger, green, export (AC15, AC16)
-  - [ ] `tests/screenshot.gd`: the six HUD shots; run it under `xvfb-run` into `builds/shots-1.25/`
-  - [ ] DESIGN / EXPERIENCE first, then the code docs and `project-context.md`
-  - [ ] `deferred-work.md`: three closures now (the fourth waits for Task 11) and the new item
-  - [ ] `./run_tests.sh` → `== ALL GREEN`; `tools/export.sh` → `BUILD OK`
+- [x] Task 1: `ChainState.held_changed` (AC1)
+  - [x] read `tests/test_chain_state.gd` first; add the signal and its four emissions; add the new cases without editing an old one
+- [x] Task 2: `HudArt` and `HudFrame` (AC3, AC9, AC10)
+  - [x] `scripts/ui/hud/hud_art.gd`: the grids, the DESIGN tokens as consts, `runs()`, `outline()`
+  - [x] `scripts/ui/hud/hud_frame.gd`: the four rules, the heart, the chain link
+- [x] Task 3: `Fx`: `FLICKER_TICKS`, `flicker_next()`, the four `EFFECTS` rows (AC7, AC11)
+- [x] Task 4: `HudPips` (AC4, AC5)
+- [x] Task 5: `HudEmbers` (AC6, AC7)
+- [x] Task 6: `HudSaveIcon` (AC8)
+- [x] Task 7: `Gutters`: build the parts, bind once, `bind_player()`, route the signals, the blink on its physics tick (AC2, AC5, AC10)
+- [x] Task 8: lint `raw_colour` with its samples (AC12)
+- [x] Task 9: tests (AC13, AC14)
+  - [x] `tests/smoke_hud.gd`
+  - [x] `test_chain_state`, `test_fx`, `test_lint`, `smoke_world`, `deck_mock.gd`
+  - [x] the six red-checks in a scratch copy, recorded
+  - [x] the three probes of Risks and traps, recorded
+- [x] Task 10: screenshots, docs, ledger, green, export (AC15, AC16)
+  - [x] `tests/screenshot.gd`: the six HUD shots; run it under `xvfb-run` into `builds/shots-1.25/`
+  - [x] DESIGN / EXPERIENCE first, then the code docs and `project-context.md`
+  - [x] `deferred-work.md`: three closures now (the fourth waits for Task 11) and the new item
+  - [x] `./run_tests.sh` → `== ALL GREEN`; `tools/export.sh` → `BUILD OK`
 - [ ] Task 11: **laptop look (sonlm). HALT and ask; never fill in a verdict.** Recorded in the Debug Log with the date and the build.
   - [ ] hand over the shots and the build with the exact laptop lines (the jump-server form): the shots from `builds/shots-1.25/`, the web debug build and the Windows build of this story's version
   - [ ] **Deck-size look** (the 1.18 procedure): open each `hud_<zone>_x2.png` in a viewer that scales with nearest neighbour, zoom until the image is 11.3 cm wide, never 100 %. Is the carried count (`386`) readable beside the held count? Then the `_carried16_` shot of the same zone: better, worse, or no need?
@@ -288,8 +288,71 @@ Each has the default the story is written with.
 
 ### Agent Model Used
 
+Claude Fable 5.2 (claude-fable-5-2), 2026-12-03.
+
 ### Debug Log References
+
+**Probes on 4.7.2 (scratch copy of `game/`, 2026-12-03):**
+
+- **(a) `owner`:** inside `Gutters._ready()` `owner` is the `World` (`owner is World` true) both when a test instances `world.tscn` and when it runs as the main scene (`--quit-after 5`); the group `world` holds 0 nodes at that moment in both.
+- **(b) the UI layer's physics tick:** a counter node under `World/UI` got 60 `_physics_process` calls for 60 `physics_frame` signals while `SceneTree.paused` was true, and 31 in 513 ms of a `Game.clock.request(&"hitstop", 0.05, 0.5)`: 60 a real second through both.
+- **Frame numbering (asked for by the tick-by-tick tests):** `Engine.get_physics_frames()` read 9 at a `physics_frame` signal, 9 inside that iteration's `_physics_process`, and 10 at the next signal. So a hit dealt right after `await physics_frame` is on the HUD's tick 0 of that frame, as a hit from World's spike poll or the Player's contact poll is.
+- **(c) under a renderer** (`xvfb-run`, `opengl3`): on each of the crack's 12 ticks the 15 x 11 px box around the bottom pip held exactly two colours (HP `a9b4c2`, gutter `07060b`) and matched the cracked grid at a whole-pixel offset (8 grabs matched the tick's own offset with 0 wrong pixels of 165; the other 4, at ticks 2, 5, 8 and 11, were grabbed one rendered frame late and matched the next tick's picture, the outline in EMPTY `5c5c73` for tick 11): no in-between pixel, no smear. The held Label after `+1250` -> `+0`: one frame later x 22-30 held amber and gutter only, and x 31-58 was all gutter: nothing left behind.
+- **A `CanvasItem`'s `draw` signal fires under `--headless`,** once per `queue_redraw()`: `smoke_hud` `test_redraws` counts redraws with it (premise asserted there).
+
+**Red-checks (scratch copy; each mutant, then the checks that fail):**
+
+1. *No rebind on `player_spawned`* (`bind_player()` returns when a life is already bound): `smoke_hud` 8 FAIL: "after the respawn: 4 full pips at alpha 1.0, no crack", "a hit on the new player moves the pips", "...a hit counted on the new chain moves the held row", "the old life's Health and ChainState ... change nothing in the HUD", "...they hold no connection of the HUD's any more", "...the next life starts at 4 full pips", "...and the respawn fills them" (twice).
+2. *`held_changed` not emitted at the cap* (the emit moved under `if next != count`): `test_chain_state` "at the 20-link cap a hit emits held_changed (210 + 20, then + 20) and no changed (got [])"; `smoke_hud` "at 20 links a further hit still moves the held row: +230 (got '+210')".
+3. *The flicker toggling with no gap rule* (`flicker_next()` alternates on every ask while embers are held): `test_fx` 8 FAIL, among them "flicker_next() with embers held for 10 s changes the frame exactly every 20 ticks (600 changes, ... gaps [1])" and "...30.00 pulses a second ... 60.0 changes a second (cap 3.0)"; `smoke_hud` 4 FAIL: "with embers held the icon changes every 20 ticks exactly (125 changes, gaps [1])", "a change, a bank on the next tick and a hit on the tick after ...", "through all of it ... (closest 1, 230 changes)", "a held pile redraws only the embers, once per flicker frame (60 redraws in a second ...)". And the subtler one, *no gap rule on the way back only* (`flicker_next()` returns 0 at once when nothing is held or under reduce flashing): `test_fx` 5 FAIL: "embers held and banked every 1 to 60 ticks ... (closest 1 ...)", "a change at tick 20, a bank at 21 and a new hit at 22 ... (got [20, 21, 41])", "from frame 1 with nothing held ...", "reduce flashing switched on mid-flicker ..." (two lines); `smoke_hud` "through all of it ... no two changes were under 20 ticks apart (closest 1, 17 changes)".
+4. *The pip blink read after a death* (`_dead` ignored): `smoke_hud` "after player.died the row never blinks and never sits half-transparent ..." (the death in a dark phase) and "...at alpha 1.0 throughout: a dead life's pips never blink (alphas seen [[0.5, 26]])" (the lethal hit under reduce flashing). Under the defaults a lethal hit alone does not show it: the stuck `invuln` of 0.6 s falls on a lit phase, which is why both cases are there.
+5. *The hold counted from the signal* (`show_saved()` sets `_since_ms` to the wall clock): `smoke_hud` "the hold: shown at 999 ms, hidden at 1000 ms", "a second success at 600 ms starts the hold again ...", "the hold runs from the first frame the icon is processed, not from the signal ...".
+6. *A `Color("#ffd27a")` in `hud_embers.gd`:* `test_lint` "FAIL lint ui/hud/hud_embers.gd:72 raw_colour: UI colours come only from Palettes, by role ..."; `smoke_hud` stays green (the colour is the same), which is why the lint is the guard.
+
+**Runs:** `cd game && ./run_tests.sh` -> `== ALL GREEN (42 tests)`, 3,595 `ok` (3,380 before the story; one new file, `smoke_hud`, 153 `ok`). `tools/export.sh` -> `== BUILD OK builds/{{BUILD}}`, web download 11.1 MB (gzip), PCK files 130 / 130 / 130 / 139, web smoke 7 passed: `SMOKE boot ok` with no `console.error`, and `Display scale` passes unchanged with the outer rules on the edge columns (at the fractional step, x0.833 nearest, output column 0 reads source column 0 and column 399 reads 479, so both show the rule; the sample was not moved, the note in `smoke.spec.js` says what is there now). Screenshots: `xvfb-run ... tests/screenshot.gd builds/shots-1.25` -> 11 PNGs saved, `PASS`.
+
+**Task 11 (laptop look, sonlm):** not done yet. Handed over on 2026-12-03 with build `{{BUILD}}` and `builds/shots-1.25/`; no verdict is recorded here until sonlm gives one.
 
 ### Completion Notes List
 
+- **Tasks 1-10 are done; Task 11 is sonlm's laptop look and is open.** Status stays `in-progress` until it is done: the fourth ledger item ("Deck-size check: the carried count…"), DESIGN's `[ASSUMPTION — default, review]` tags on the HP pip and Ember counter rows, and DESIGN Typography's note on the carried count all wait for the verdicts.
+- **AC1:** `ChainState.held_changed(held)`: the last signal of `add_hit()` (every counted hit, the cap too), `break_chain()` / `break_by_hit()`, `toss_flare()` and `lose()`, only when the pile moved. `changed`, `banked` and `ended` keep their order and arguments; the 24 existing cases of `test_chain_state` are untouched (113 checks then, 132 now with 6 new cases).
+- **AC2, AC10:** `Gutters` adds `HudFrame`, `HudPips`, `HudEmbers`, `HudSaveIcon` after the strips, connects once to `Game.dive.carried_changed`, `Game.save_succeeded`, `Game.palette.changed` and (through `owner`) `World.player_spawned`, and `bind_player()` rebinds the per-life signals. It keeps the bound life's `ChainState` and `Health` (RefCounted, to disconnect them) and a `_dead` flag set on `player.died`; no `Player` variable anywhere under `ui/` (`smoke_hud` `test_sources` scans for one).
+- **AC3-AC9:** as specified; every position is built from `HudArt` consts. `HudArt` also carries `add()`, `place()` and `play()` beside the two functions the AC names, so the four parts share one draw path. `EMBER_ICON` and `AUTOSAVE_ICON` are held to their grids by `smoke_hud` `test_art` (the grids define the size).
+- **AC5, one tick of detail:** a hit dealt before the Player's own tick (World's spike poll; the test's hits) has spent one tick of invulnerability by the HUD's first picture, so the blink's first lit run is 11 ticks there and 12 for a hit from the Player's contact poll (a crawler, a lurker). The crack is 12 ticks either way. `smoke_hud` holds the run to the crack's length within a tick.
+- **AC6 fit, as measured:** `+999` ends at x 41 (DESIGN: x 42), `+1240` at x 46; the largest counts that end by x 58 are 6 digits after the `+` and 7 carried digits, as expected. Pinned in `smoke_hud` `_fit()`; the ledger item is owned by Story 5.16.
+- **AC7:** `Fx.flicker_next()` as specified; `HudEmbers` resets its tick count only on a change of frame, never on a new value, a new life or a redraw.
+- **AC8:** `HudSaveIcon.advance(now_ms)` is the whole rule; `_process` runs only while the lantern shows.
+- **AC11:** the four rows as specified; `test_fx` `_test_pulse_sampled` now samples only PULSE rows drawn by `pulse()` (or by no `Fx` function), since `held_flicker` is a PULSE drawn by `flicker_next()`, measured by the new `_test_flicker` (1.5 Hz, 3 changes a second).
+- **AC12:** `raw_colour` holds exactly the AC's patterns. Gaps seen and not put in the rule (ledger, Owner: Story 1.31): `Color()` with no argument, `Color.hex64(` / `from_ok_hsl(` / `from_rgbe9995(`, arithmetic on a palette colour, a literal passed in from outside `ui/`.
+- **AC13:** `tests/smoke_hud.gd`, 16 cases. Beyond the AC's list it also holds: `Gutters` alone leaves no connection behind when freed; one method connection per signal (`test_binding`); `bind_player()` clears a crack in flight; a pip healed mid-crack is full at once; a death in the blink's dark phase; redraw counts through the `draw` signal (AC10's last line).
+- **AC14:** `smoke_world` `test_framing` reads the strips as the `ColorRect` children and checks the parts' order; `smoke_palettes` not edited; `deck_mock.gd` heart at x 26 (`MOCK_COUNTS` unchanged).
+- **AC15:** six HUD shots, each checked to be a 480 x 270 render before the x2 resize; the tool also refuses to shoot the 16 px twin unless the two counts read `+1250` and `386`.
+- **AC16:** three ledger items closed, two added with owners (Story 5.16: counts wider than the gutter; Story 1.31: what `raw_colour` can't see). Docs: DESIGN (the three icon x ranges, the centre-column note, the HP pip and Ember counter rows), EXPERIENCE ("HP lost"), `project-context.md` (the 1.25 paragraph, the HUD part rule, the lint lists, the footer), `game-architecture.md` (UI as built, the tree's `ui/hud/`, the consistency row), `docs/architecture.md`, `component-inventory.md`, `source-tree-analysis.md`, `development-guide.md` (the lint row, "Add a HUD part"), `build.md` (the edge columns) and `game/README.md` (it said "There is no HUD for now").
+- **Not judged here:** how the crack, the blink, the flicker and the carried count look. Tests are green; it needs the laptop look (Task 11).
+
 ### File List
+
+New:
+
+- `game/scripts/ui/hud/hud_art.gd`, `hud_frame.gd`, `hud_pips.gd`, `hud_embers.gd`, `hud_save_icon.gd` (each with its `.gd.uid`)
+- `game/tests/smoke_hud.gd` (+ `.gd.uid`)
+
+Changed:
+
+- `game/scripts/ui/gutters.gd`
+- `game/scripts/rules/chain_state.gd`
+- `game/scripts/core/fx.gd`
+- `game/tests/test_chain_state.gd`, `test_fx.gd`, `test_lint.gd`, `smoke_world.gd`, `deck_mock.gd`, `screenshot.gd`
+- `game/README.md`
+- `tools/web_smoke/smoke.spec.js` (the note only)
+- `docs/architecture.md`, `docs/component-inventory.md`, `docs/source-tree-analysis.md`, `docs/development-guide.md`, `docs/build.md`
+- `_bmad-output/project-context.md`, `_bmad-output/game-architecture.md`
+- `_bmad-output/planning-artifacts/ux-designs/ux-pixel_art_game-2026-11-10/DESIGN.md`, `EXPERIENCE.md`
+- `_bmad-output/implementation-artifacts/deferred-work.md`, `sprint-status.yaml`, this story file
+
+Not in git (ignored `builds/`): `builds/shots-1.25/*.png`, `builds/{{BUILD}}/`.
+
+## Change Log
+
+- 2026-12-03: Tasks 1-10 implemented: `ChainState.held_changed`, the gutter HUD's left side (`ui/hud/`, `Gutters` as the binder), `Fx.flicker_next()` and four `EFFECTS` rows, the lint `raw_colour`, `smoke_hud`, the HUD shots, docs and ledger. Suite green, `BUILD OK`. Waiting for sonlm's laptop look (Task 11).

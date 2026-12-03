@@ -21,6 +21,11 @@ signal banked(amount: int)
 ## end (break_chain(): a landing, a Snuff, a cling timeout, a room exit). The player's bank-heal
 ## reads it (FR12, Story 1.19 D4). Never on a death (lose()), and never for a chain already at 0.
 signal ended(links: int, by_hit: bool)
+## The held pile moved, and holds `held` now (AR18; Story 1.25 D3): every counted hit, at the cap
+## too, where `changed` stays quiet ("hits past the cap keep paying" is where a player watches the
+## count); 0 on a break or a death; what is left after a Flare Toss. Always the last signal of its
+## method, and never when the pile did not move. The gutter's held row binds here.
+signal held_changed(held: int)
 
 # --- Tuning constants (addendum: "tuning constants to set in the MVP") ---
 const MAX_CHAIN := 20
@@ -47,6 +52,7 @@ func add_hit() -> void:
 	if next != count:
 		count = next
 		changed.emit(count)
+	held_changed.emit(held)  # ember_value() is at least 1, so a counted hit always moves the pile
 
 
 ## Safe end of a chain: the held embers are banked.
@@ -62,13 +68,16 @@ func break_by_hit() -> void:
 
 func _end(by_hit: bool) -> void:
 	var links := count
-	if held > 0:
+	var moved := held > 0
+	if moved:
 		var amount := held
 		held = 0
 		banked.emit(amount)
 	_reset_count()
 	if links > 0:
 		ended.emit(links, by_hit)
+	if moved:
+		held_changed.emit(held)
 
 
 ## The links a Flare Toss spends at `links`: half, rounded up (GDD Flare Toss: 8 -> 4 left, 5 -> 2
@@ -86,8 +95,9 @@ static func flare_cost(links: int) -> int:
 ## Story 1.23 D3). Under FLARE_MIN_LINKS it returns 0.0 and changes nothing. That also refuses a
 ## snuffed toss with no check here: a Snuff breaks the chain and a snuffed hit adds no link, so the
 ## count is 0 for as long as it lasts (D4).
-## A partial bank, never an end: it emits `banked` (when the share is > 0) and `changed`, both after
-## every field is set, and never `ended`, so a toss can't bank-heal (FR12).
+## A partial bank, never an end: it emits `banked` (when the share is > 0), `changed` and then
+## `held_changed` (when the share is > 0), all after every field is set, and never `ended`, so a
+## toss can't bank-heal (FR12).
 func toss_flare() -> float:
 	if count < FLARE_MIN_LINKS:
 		return 0.0
@@ -100,6 +110,8 @@ func toss_flare() -> float:
 	if share > 0:
 		banked.emit(share)
 	changed.emit(count)
+	if share > 0:
+		held_changed.emit(held)
 	return radius
 
 
@@ -108,6 +120,8 @@ func lose() -> int:
 	var lost := held
 	held = 0
 	_reset_count()
+	if lost > 0:
+		held_changed.emit(held)
 	return lost
 
 

@@ -54,7 +54,13 @@ pixel_art_game/
 │   │   │   ├── room_loader.gd    # ★ RoomLoader: parse, pure validate (file:row:col errors; the obj= rules), load, build, inspect()
 │   │   │   └── room.gd           # Room: a built room; spawn(), bounds(), entry_objects, entry_cell(), entry_position(), ground_below(), floor_spot(), touches_hazard()
 │   │   ├── ui/
-│   │   │   ├── gutters.gd        # Gutters: the two flat 60 px HUD strips
+│   │   │   ├── gutters.gd        # Gutters: the two flat 60 px HUD strips; builds the HUD parts and binds them (once to Game, again to every new player; Story 1.25)
+│   │   │   ├── hud/              # The gutter HUD's parts (Story 1.25; 1.26 and 1.27 add theirs): each a full-rect Control with shapes()
+│   │   │   │   ├── hud_art.gd        # HudArt: DESIGN's tokens, the icon grids, runs() / outline() / play()
+│   │   │   │   ├── hud_frame.gd      # HudFrame: the four 1 px rules, the heart, the chain link
+│   │   │   │   ├── hud_pips.gd       # HudPips: 4 HP pips, the crack and its shake, the blink's alpha
+│   │   │   │   ├── hud_embers.gd     # HudEmbers: the held and carried rows, the held ember's flicker
+│   │   │   │   └── hud_save_icon.gd  # HudSaveIcon: the lantern, 1000 ms of wall clock after a save
 │   │   │   ├── screen_router.gd  # ScreenRouter: one full-screen UI screen at a time
 │   │   │   └── theme_builder.gd  # ThemeBuilder: the one Theme in code (font, size 8, Label variations), play_text for UI over the play area
 │   │   ├── actors/
@@ -124,13 +130,14 @@ pixel_art_game/
 │   │   ├── smoke_flare.gd        # Flare Toss with a real tap and a real flare: toss, flight, burn, lure, cling toss, cap, a real World (Story 1.23)
 │   │   ├── smoke_player_input.gd # Movement pinned from M1 + PlayerInput intents on tests/rooms/input/t_input.txt
 │   │   ├── smoke_lurker.gd       # Light sensing on tests/rooms/sensing/: the M1 trace, LightSource, retargeting, stirring, Q1/Q2 (Story 1.20)
+│   │   ├── smoke_hud.gd          # The gutter HUD on world.tscn: frame, pips, ember rows, flicker, lantern, the rebind after a death (Story 1.25)
 │   │   ├── smoke_health.gd       # HP on world.tscn with tests/rooms/hazards/: contact, spikes, safe ground, bank-heal, death, flash, squash
 │   │   ├── smoke_dev_boot.gd     # A real boot with --room and a planted slot: DevTools applies before Game.boot() (own process)
 │   │   ├── smoke_dev_tools.gd    # DevTools in world.tscn: inert without args, the SMOKE boot marker, each arg, the overlay cycle, no F-key
 │   │   ├── smoke_a11y.gd         # The accessibility gate on m1_shaft: shake off, blink and steady variant, look-ahead on a pogo
 │   │   ├── smoke_palettes.gd     # The active zone in world.tscn on tests/rooms/zones/: boot, exit, respawn, same zone; gutters and popup
 │   │   ├── smoke_perf.gd         # The perf kit in world.tscn: --perf=3 in perf_worst, budget held every tick, the summary
-│   │   ├── screenshot.gd         # Renders 2 PNG screenshots + the ×2 Deck mock per zone (needs a real renderer: xvfb-run)
+│   │   ├── screenshot.gd         # Renders 2 PNG screenshots + the ×2 Deck mock per zone + the real HUD ×2 per zone, with a 16 px carried twin (needs a real renderer: xvfb-run)
 │   │   ├── deck_mock.gd          # Helper (not a test): the 480×270 gutter-HUD mock for the Deck-size check, one zone's colours
 │   │   ├── room_harness.gd       # Helper (not a test): a room standalone + test player + CameraRig + stub World
 │   │   ├── fixtures/             # Test data: lurker_trace_m1.json (the M1 lurker trace, recorded before Story 1.20; smoke_lurker replays it)
