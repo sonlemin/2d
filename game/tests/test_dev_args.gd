@@ -191,6 +191,8 @@ func _test_room_entry() -> void:
 		[[&"up", &"down"], &"up"],
 		[[&"down", &"up"], &"up"],
 		[[&"down"], &"down"],
+		[[&"anchor_a", &"down", &"station_a"], &"down"],
+		[[&"anchor_a", &"station_a"], &"anchor_a"],
 	]
 	for p: Array in picks:
 		var r := DevTools.pick_entry(p[0])

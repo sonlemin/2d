@@ -50,6 +50,11 @@ func _test_legend() -> void:
 		check(RoomLegend.is_persistent(ch) and RoomLegend.is_entry(ch) and RoomLegend.kind_of(ch) == want[ch][0],
 				"'%s' is persistent, an entry, of kind '%s' (got %s, %s, '%s')" % [ch, want[ch][0], RoomLegend.is_persistent(ch), RoomLegend.is_entry(ch), RoomLegend.kind_of(ch)])
 		check(not RoomLegend.is_in_wall(ch) and not row.get("killable", false) and not ch in RoomLegend.HAZARDS, "'%s' is not in-wall, killable or a hazard" % ch)
+	# Code review of 1.24: validate() holds an obj id to "<kind>_", so a persistent row with no kind
+	# would ask every id to start with "_". Every such row, the ones still to come included.
+	for ch: String in RoomLegend.SPAWNS:
+		if RoomLegend.is_persistent(ch):
+			check(RoomLegend.kind_of(ch) != "", "the persistent row '%s' has a kind: its obj ids start with it (got '%s')" % [ch, RoomLegend.kind_of(ch)])
 	for ch: String in ["c", "h", "L", "#", ".", "P", "^", "x"]:
 		check(not RoomLegend.is_persistent(ch) and not RoomLegend.is_entry(ch) and RoomLegend.kind_of(ch) == "",
 				"'%s' is not persistent, no entry, of no kind (near-miss; got %s, %s, '%s')" % [ch, RoomLegend.is_persistent(ch), RoomLegend.is_entry(ch), RoomLegend.kind_of(ch)])

@@ -167,15 +167,11 @@ func _check_tuning() -> void:
 
 # --- The harness ------------------------------------------------------------------------------
 
-## D3: the player starts where a diver would: `P`, else the top entry, else the bottom one.
+## D3: the player starts where a diver would: `P`, else the top entry, else the bottom one. A room
+## with none of them is entered at its first anchor or station (code review of 1.24: such a room
+## was skipped with an `ok`, its lurker guarantees unchecked). No room is like that yet.
 func _entry(rec: Dictionary) -> StringName:
-	for row: String in rec.grid:
-		if row.contains(RoomLegend.SPAWN):
-			return &"spawn"
-	for e: Dictionary in rec.exits:
-		if e.side == "up":
-			return &"up"
-	return &"down" if not rec.exits.is_empty() else &""
+	return RoomSweep.start_entry(rec)
 
 
 func _build(rec: Dictionary) -> void:

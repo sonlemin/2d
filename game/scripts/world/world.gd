@@ -118,7 +118,8 @@ func last_death_cost() -> Dictionary:
 	return _last_death.duplicate()  # a copy: no reader changes World's record (D2)
 
 
-## AR24: the one way into another room for an exit (and later a station or a scripted moment).
+## AR24: the one way into another room for an exit (and later fast travel or a scripted moment).
+## A rest stays in its room and goes through rest(), which rebuilds it on the same swap path.
 ## Deferred, so it never runs inside a physics callback; a second call before it runs is dropped.
 ## Ignored while the player is dead: the respawn rebuilds the respawn room anyway.
 func enter_room(room_id: StringName, entry: StringName) -> void:
@@ -153,7 +154,12 @@ func offer_respawn(entry: StringName) -> bool:
 
 
 ## The Lift Station's rest (FR28, AR25, Story 1.24 D7): one command. Ignored while a swap is
-## pending, the player is dead or the room has no such entry. It only claims the swap and defers the
+## pending, the player is dead or `station_id` is not one of the room's entry objects: `spawn`, `up`
+## and `down` are entries too, and a rest at `up` would write a resume point in the top opening,
+## where an arrival is still falling (code review of 1.24, sonlm). An anchor or a station always
+## stands on a floor (the validator's rule), so any entry object is a place to wake at; which kinds
+## may rest is their own business, and today only the station calls this.
+## It only claims the swap and defers the
 ## rest to the end of the frame: it is called from the Player's physics tick (through the station's
 ## interact()), where a room is never built, and the rest of that tick (a swing that kills, a
 ## contact hit) must be over before the dive is reset: a kill marked after the reset would leave
@@ -161,7 +167,7 @@ func offer_respawn(entry: StringName) -> bool:
 ## rest are ignored in between.
 ## Instant, with no input lock and no screen (D7): everything it changes is state.
 func rest(station_id: StringName) -> void:
-	if _swap_pending or not _player_alive() or not _room.has_entry(station_id):
+	if _swap_pending or not _player_alive() or not _room.entry_objects.has(station_id):
 		return
 	_swap_pending = true
 	_finish_rest.call_deferred(station_id)
@@ -176,6 +182,17 @@ func _finish_rest(station_id: StringName) -> void:
 		_swap_pending = false
 		return
 	var room_id := _room.id
+	# Code review of 1.24 (sonlm, 2026-12-03): the room is asked before anything changes. Built
+	# first and failed after, the rest was half done: healed, deposited and the dive emptied, then
+	# the player killed by _swap_room()'s backstop, with no save. A room file can only stop loading
+	# under a running game in an editor or debug run (a file edited on disk; never from a PCK), an
+	# environment error: one warning and no rest at all. inspect() neither builds nor pushes errors.
+	var info := RoomLoader.inspect(room_id)
+	if not info.known or not info.errors.is_empty() or not station_id in info.entries:
+		_swap_pending = false
+		push_warning("World: no rest at '%s': room '%s' can't be built again (%s)" % [station_id, room_id,
+				"no such room" if not info.known else "; ".join(info.errors.slice(0, 3)) if not info.errors.is_empty() else "the room has no such entry"])
+		return
 	var chain: ChainState = _player.chain
 	if chain.count > 0:
 		chain.break_chain()  # as at an exit: a cut never lands mid-chain. On the floor it is already 0
@@ -189,7 +206,9 @@ func _finish_rest(station_id: StringName) -> void:
 	# cell, flares go with the old room, a cache in this room is spawned again (AR13).
 	_swap_room(room_id, station_id, false)
 	if not _player_alive():
-		return  # the rebuild failed and _swap_room()'s backstop killed the player: no save, no `rested`
+		# The rebuild failed although the room was valid a moment ago, and _swap_room()'s backstop
+		# killed the player: no save, no `rested`. Not reached in a test (the check above refuses first).
+		return
 	# D8: a save that fails changes nothing else. Game warns and emits save_failed; the heal, the
 	# deposit and the new dive stay in memory. Unarmed (a test, a detached DevTools session) it
 	# writes nothing and the rest still stands.
@@ -278,7 +297,7 @@ func _on_exit_reached(target: StringName, entry: StringName) -> void:
 
 
 ## The only place a room is built (D1). `respawn`: a fresh Player at `entry` (boot and death);
-## otherwise the living player is carried over and placed (an exit).
+## otherwise the living player is carried over and placed (an exit, or a rest's rebuild).
 func _swap_room(room_id: StringName, entry: StringName, respawn: bool) -> void:
 	if not respawn and not _player_alive():
 		# Died between the crossing and the end of the frame: never build, visit or announce a room
@@ -333,7 +352,7 @@ func _swap_room(room_id: StringName, entry: StringName, respawn: bool) -> void:
 	_safe_pos = room.ground_below(entry)  # D6: seeded at every build, so per life and per room
 	_camera.apply_limits(room.bounds())
 	_camera.snap()
-	# Before the signals: a handler may call enter_room() again (a scripted moment, a station).
+	# Before the signals: a handler may call enter_room() again (a scripted moment).
 	_swap_pending = false
 	if respawn:
 		player_spawned.emit(_player)

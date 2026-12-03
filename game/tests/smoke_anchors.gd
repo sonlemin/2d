@@ -21,12 +21,13 @@ const ROOM := &"t_anchors"
 const STATION := &"station_t_anchors_top"
 const ANCHOR_1 := &"anchor_t_anchors_1"
 const ANCHOR_2 := &"anchor_t_anchors_2"
+## A copy of t_anchors written under TMP, which one case rewrites while its World runs.
+const BROKEN := &"t_rest_broken"
+const BROKEN_STATION := &"station_t_rest_broken_top"
 const WALKER_CELL := Vector2i(7, 18)
 ## Physics frames from a teleport to the tick after an anchor's poll has read it (see above).
 const STEP := 4
 
-## Counts Game's "can't save" warnings, as test_saves does. A push_warning's text arrives as `code`
-## (probed on 4.7.2); the mutex as in tests/runner.gd.
 ## An interactable with no shape: in range when told so, and it counts its interacts. For the
 ## Player's pick among several (AC6), which one station per room can't show.
 class Stub extends Node2D:
@@ -43,13 +44,17 @@ class Stub extends Node2D:
 		hits += 1
 
 
-class SaveWarnings extends Logger:
+## Counts the warnings that start with `prefix` (Game's "can't save" ones, as test_saves does;
+## World's refused rest). A push_warning's text arrives as `code` (probed on 4.7.2); the mutex as in
+## tests/runner.gd.
+class Warnings extends Logger:
+	var prefix := "Game: "
 	var _lock := Mutex.new()
 	var _count := 0
 
 	func _log_error(_function: String, _file: String, _line: int, code: String, _rationale: String,
 			_editor_notify: bool, error_type: int, _script_backtraces: Array[ScriptBacktrace]) -> void:
-		if error_type != ERROR_TYPE_WARNING or not code.begins_with("Game: "):
+		if error_type != ERROR_TYPE_WARNING or not code.begins_with(prefix):
 			return
 		_lock.lock()
 		_count += 1
@@ -101,6 +106,8 @@ func run() -> void:
 	await test_after_rest()
 	await test_cache_survives()
 	await test_refused()
+	await test_rest_entry_objects()
+	await test_rest_refused_by_a_broken_room()
 	await test_real_save()
 	await test_failed_save()
 	await test_standalone()
@@ -198,6 +205,12 @@ func _count(kind: String) -> int:
 
 func _p() -> Player:
 	return _spawned[-1]
+
+
+func _write(path: String, text: String) -> void:
+	var f := FileAccess.open(path, FileAccess.WRITE)
+	f.store_string(text)
+	f.close()
 
 
 func _room() -> Room:
@@ -324,6 +337,8 @@ func test_respawn_point() -> void:
 	await _stand_on(STATION)
 	check(_point() == [ROOM, STATION], "the station (row 3) is taken when the dive has no point (got %s)" % [_point()])
 	check(not _world.offer_respawn(STATION) and not _world.offer_respawn(&"spawn"), "offering the point itself again, or P on the same row, is false: an equal row is not deeper")
+	check(_world.offer_respawn(ANCHOR_1) and _point() == [ROOM, ANCHOR_1] and not _world.offer_respawn(STATION),
+			"offer_respawn() of a deeper entry is true and moves the point; of a higher one, false (got %s)" % [_point()])
 	await _stand_on(ANCHOR_1)
 	check(_point() == [ROOM, ANCHOR_1], "anchor 1 (row 8) is deeper: it replaces the station (got %s)" % [_point()])
 	await _stand_on(ANCHOR_2)
@@ -672,6 +687,72 @@ func test_refused() -> void:
 	await _free_world()
 
 
+## Code review of 1.24 (sonlm, 2026-12-03): rest() takes one of the room's entry objects only.
+## `spawn`, `up` and `down` are entries too (has_entry() is true for them), and a rest at `up` would
+## write a resume point in the top opening. An anchor is an entry object: it stands on a floor.
+func test_rest_entry_objects() -> void:
+	await _boot()
+	Game.dive.add_carried(30)
+	_p().health.reset(2)
+	_events.clear()
+	Game.dive.respawn_changed.connect(_on_respawn_changed)
+	Game.slot.deposited_changed.connect(_on_deposited)
+	for entry: StringName in [&"spawn", &"up", &"down"]:
+		check(_room().has_entry(entry) and not _room().entry_objects.has(entry), "(premise) '%s' is an entry of the room and no entry object" % entry)
+		_world.rest(entry)
+		await frames(2)
+		check(_events.is_empty() and Game.dive.carried == 30 and Game.slot.deposited == 0 and _p().health.hp == 2 and _point() == [&"", &""],
+				"rest('%s') does nothing: no signal, 30 carried, 0 deposited, HP 2, no point (got %s)" % [entry, _events])
+	_world.rest(ANCHOR_1)
+	await frames(2)
+	check(_events.has(["rested", ANCHOR_1, 30]) and Game.slot.deposited == 30 and _p().health.hp == Health.MAX and _point() == [ROOM, ANCHOR_1],
+			"(near-miss) rest() of an anchor's id rests there: an anchor is an entry object (got %s)" % [_events])
+	await _free_world()
+
+
+## Code review of 1.24 (sonlm, 2026-12-03): a room that can't be built again refuses the rest
+## before anything changes (it was healed, deposited, the dive emptied, then the player killed by
+## the swap's backstop with no save). The room is a copy of t_anchors under TMP, rewritten without
+## its station's obj= line while World stands in it, as an edited file under a debug run would be.
+func test_rest_refused_by_a_broken_room() -> void:
+	var warnings := Warnings.new()
+	warnings.prefix = "World: no rest"
+	OS.add_logger(warnings)
+	DirAccess.make_dir_recursive_absolute(TMP)
+	var path := TMP.path_join("%s.txt" % BROKEN)
+	var whole := FileAccess.get_file_as_string("res://tests/rooms/anchors/t_anchors.txt").replace(String(ROOM), String(BROKEN))
+	var broken := whole.replace("obj=%s@4,3\n" % BROKEN_STATION, "")
+	_write(path, whole)
+	RoomLoader.add_root(TMP)
+	check(RoomLoader.inspect(BROKEN).errors.is_empty() and BROKEN_STATION in RoomLoader.inspect(BROKEN).entries and broken != whole,
+			"(premise) the copy validates and lists its station (got %s)" % [RoomLoader.inspect(BROKEN).errors])
+	await _boot(BROKEN)
+	var p := _p()
+	p.health.reset(2)
+	Game.dive.add_carried(30)
+	Game.dive.respawn_changed.connect(_on_respawn_changed)
+	Game.slot.deposited_changed.connect(_on_deposited)
+	await _stand_on(BROKEN_STATION)
+	_write(path, broken)
+	check(not RoomLoader.inspect(BROKEN).errors.is_empty(), "(premise) rewritten, the file no longer validates (got %s)" % [RoomLoader.inspect(BROKEN).errors])
+	_events.clear()
+	warnings.take()
+	await _press_down()
+	check(_events.is_empty() and p.health.hp == 2 and Game.dive.carried == 30 and Game.slot.deposited == 0,
+			"↓ at the station of a room that no longer loads is no rest: no signal, HP 2, 30 carried, 0 deposited (got HP %d, %d, %d, %s)" % [p.health.hp, Game.dive.carried, Game.slot.deposited, _events])
+	check(not p.is_dead and _spawned.size() == 1 and _point() == [BROKEN, BROKEN_STATION] and is_instance_valid(_obj(BROKEN_STATION)),
+			"...the player lives, the old room stands and the point is as the touch left it (got %s)" % [_point()])
+	check(warnings.take() == 1, "...with one warning")
+	# The swap was released, so with the file whole again the next ↓ rests.
+	_write(path, whole)
+	await _press_down()
+	check(_events.has(["rested", BROKEN_STATION, 30]) and p.health.hp == Health.MAX and Game.slot.deposited == 30 and Game.dive.carried == 0,
+			"...and once the file is whole the next ↓ rests: the swap was released (got %s)" % [_events])
+	OS.remove_logger(warnings)
+	await _free_world()
+	DirAccess.remove_absolute(path)
+
+
 # --- A real save ------------------------------------------------------------------------------------
 
 ## FR29: the rest writes the resume save: the station as the resume point, the deposit, the new
@@ -691,7 +772,11 @@ func test_real_save() -> void:
 	_events.clear()
 	await _press_down()
 	check(_count("rested") == 1 and _count("saved") == 1 and _count("save_failed") == 0, "(premise) one rest, one save_succeeded (got %s)" % [_events])
-	check(_events.find(["saved", 1]) < _events.find(["rested", STATION, 30]) and _events.find(["room_entered", ROOM]) < _events.find(["saved", 1]), "...the save after the rebuild and before `rested` (got %s)" % [_events])
+	# find() is -1 for an event that never came, which is "before" everything: each must be there.
+	var built := _events.find(["room_entered", ROOM])
+	var saved := _events.find(["saved", 1])
+	var rested := _events.find(["rested", STATION, 30])
+	check(built >= 0 and built < saved and saved < rested, "...the save after the rebuild and before `rested` (got %s)" % [_events])
 	var file := _slot_file()
 	var slot: Dictionary = file.get("slot", {})
 	check(slot.get("resume_room") == "t_anchors" and slot.get("resume_entry") == "station_t_anchors_top", "the file's resume point is the room and the station (got '%s' / '%s')" % [slot.get("resume_room"), slot.get("resume_entry")])
@@ -714,7 +799,7 @@ func test_real_save() -> void:
 
 ## D8: a save that fails changes nothing else: memory stays the truth, and play goes on.
 func test_failed_save() -> void:
-	var warnings := SaveWarnings.new()
+	var warnings := Warnings.new()
 	OS.add_logger(warnings)
 	DirAccess.make_dir_recursive_absolute(TMP)
 	Game.store.dir = TMP
@@ -760,7 +845,7 @@ func test_standalone() -> void:
 	p.place_at(room.entry_position(ANCHOR_1))
 	await frames(STEP)
 	var anchor := _obj(ANCHOR_1, room)
-	check(Game.slot.has_flag(ANCHOR_1) and anchor.is_lit() and (anchor.get_node(^"Sprite") as Sprite2D).frame == 1, "standalone: walking onto an anchor lights it")
+	check(Game.slot.has_flag(ANCHOR_1) and anchor.is_lit() and (anchor.get_node(^"Sprite") as Sprite2D).frame == 1, "standalone: an anchor the player stands on lights")
 	check(Game.dive.respawn_room == &"" and Game.dive.respawn_entry == &"", "...and nothing else happens: no respawn point without World (got %s)" % [[Game.dive.respawn_room, Game.dive.respawn_entry]])
 	p.place_at(room.entry_position(STATION))
 	await frames(STEP)
@@ -774,7 +859,8 @@ func test_standalone() -> void:
 	Input.action_release("move_down")
 	await frames(2)
 	check(fired, "(premise) ↓ fired the interact intent")
-	check(p.health.hp == 2 and Game.dive.carried == 30 and Game.slot.deposited == 0 and is_instance_valid(station) and h.room == room, "standalone: ↓ at the station does nothing: HP 2, 30 carried, 0 deposited, the same room (got HP %d, %d, %d)" % [p.health.hp, Game.dive.carried, Game.slot.deposited])
+	check(p.health.hp == 2 and Game.dive.carried == 30 and Game.slot.deposited == 0 and is_instance_valid(station) and station.get_parent() == room and room.is_inside_tree() and not room.is_queued_for_deletion(),
+			"standalone: ↓ at the station does nothing: HP 2, 30 carried, 0 deposited, the room and its station still standing (got HP %d, %d, %d)" % [p.health.hp, Game.dive.carried, Game.slot.deposited])
 	RoomHarness.free_all(h)
 	await get_tree().process_frame
 	await frames(1)

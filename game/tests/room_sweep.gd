@@ -50,14 +50,16 @@ static func is_dev(path: String, root := ROOT) -> bool:
 ## The header facts the sweeps read, from RoomLoader.parse(). Lenient: a malformed exit, obj or
 ## cling line is skipped here, since validate() has already reported it as a FAIL.
 ## {id, path, grid, spine, exits: [{side, target, col}], objs: Array[String], clings: Array[Vector2i],
-## entry_cells: Array[Vector2i]}. `entry_cells` (Story 1.24): the cell of each `obj=` line whose grid
-## char is an entry kind (an anchor, a station), in header order: where a respawn can put the
-## player. A cell outside the grid or past a short row is skipped: record() also runs on files that
-## failed validation.
+## entry_cells: Array[Vector2i], entry_ids: Array[String]}. `entry_cells` (Story 1.24): the cell of
+## each `obj=` line whose grid char is an entry kind (an anchor, a station), in header order: where
+## a respawn can put the player; `entry_ids` are those lines' ids, index for index (the entry a room
+## with no `P` and no exit is loaded at). A cell outside the grid or past a short row is skipped:
+## record() also runs on files that failed validation.
 static func record(path: String, parsed: Dictionary) -> Dictionary:
 	var exits := []
 	var objs: Array[String] = []
 	var entry_cells: Array[Vector2i] = []
+	var entry_ids: Array[String] = []
 	var grid: Array = parsed.grid
 	var spine := false
 	for h: Dictionary in parsed.header:
@@ -77,8 +79,9 @@ static func record(path: String, parsed: Dictionary) -> Dictionary:
 					if cell.y < grid.size() and cell.x < String(grid[cell.y]).length() \
 							and RoomLegend.is_entry(String(grid[cell.y])[cell.x]):
 						entry_cells.append(cell)
+						entry_ids.append(m.get_string(1))
 	return {id = path.get_file().get_basename(), path = path, grid = parsed.grid, spine = spine,
-			exits = exits, objs = objs, clings = cling_stretches(parsed.header), entry_cells = entry_cells}
+			exits = exits, objs = objs, clings = cling_stretches(parsed.header), entry_cells = entry_cells, entry_ids = entry_ids}
 
 
 ## The `cling=<from>-<to>` stretches (D6) as Vector2i(from, to), rows inclusive, in header order.
@@ -283,9 +286,26 @@ static func arrival_errors(id: String, grid: Array[String], exits: Array, clear_
 	return errors
 
 
+## Where a test player starts in a room (smoke_rooms, D3): `spawn` when the grid has a `P`, else
+## `up`, else `down`, else the first entry object (Story 1.24: an anchor or a station is an entry
+## too), else "" (nothing to stand at).
+static func start_entry(rec: Dictionary) -> StringName:
+	for row: String in rec.grid:
+		if row.contains(RoomLegend.SPAWN):
+			return &"spawn"
+	for e: Dictionary in rec.exits:
+		if e.side == "up":
+			return &"up"
+	if not rec.exits.is_empty():
+		return &"down"
+	return StringName(rec.entry_ids[0]) if not rec.entry_ids.is_empty() else &""
+
+
 ## Story 1.24 D12: arrival_errors()'s rule for a second kind of arrival. A respawn puts the player
-## on an anchor's or a station's cell (record()'s `entry_cells`), and nothing may walk into a player
-## who has just appeared: no enemy spawns within `clear_cells` (Chebyshev) of one.
+## on an anchor's or a station's cell (record()'s `entry_cells`), and no enemy may spawn within
+## `clear_cells` (Chebyshev) of one. Spawn cells only: the sweep is static, so it never sees where
+## a walker walks or a hoverer drifts to afterwards (m1_shaft's hoverer on `anchor_m1_2`'s row was
+## measured by hand, Story 1.24's Completion Notes).
 static func respawn_errors(id: String, grid: Array[String], entry_cells: Array, clear_cells: int) -> Array[String]:
 	var errors: Array[String] = []
 	for cell: Vector2i in entry_cells:

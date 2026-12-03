@@ -205,9 +205,10 @@ func load_slot(n: int) -> SaveStore.Found:
 	return read.found
 
 
-## The resume save (R14): a station rest, arriving home, a quit at a lit anchor (their callers
-## arrive in Stories 1.24, 1.34 and E5). The slot's resume point follows the dive's respawn point
-## (D5), and the dive is written whole, so a load wakes the player there with what they carried.
+## The resume save (R14): a station rest (`World.rest()`, since Story 1.24), arriving home, a quit
+## at a lit anchor (those callers arrive in E5 and Story 1.34). The slot's resume point follows the
+## dive's respawn point (D5), and the dive is written whole, so a load wakes the player there with
+## what they carried.
 ## The slot's own resume point moves only once the file holds it (`_write_slot()`): a failed save
 ## leaves memory, the snapshot and the file agreeing.
 func save_now() -> Error:

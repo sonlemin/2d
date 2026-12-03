@@ -299,12 +299,16 @@ static func room_entry(id: String, info: Dictionary, known_ids: Array) -> Array:
 	return pick_entry(info.entries)
 
 
-## [entry, error]: `spawn` when the room has a `P`, else `up`, else `down`, by membership.
+## [entry, error]: `spawn` when the room has a `P`, else `up`, else `down`, by membership; else the
+## room's first entry object as inspect() lists them, sorted (Story 1.24: an anchor or a station is
+## an entry too, and a room may have nothing else; code review of 1.24).
 static func pick_entry(entries: Array) -> Array:
 	for e in ENTRY_ORDER:
 		if e in entries:
 			return [e, ""]
-	return [&"", "--room: the room has no P and no exit to start at"]
+	if not entries.is_empty():
+		return [entries[0], ""]
+	return [&"", "--room: the room has no P, no exit and no anchor or station to start at"]
 
 
 ## Names sorted as Strings: Array.sort() on StringNames is pointer order, not alphabetical (probed).

@@ -1125,10 +1125,13 @@ death
 
 rest at a Lift Station   (as built, Story 1.24)
   Player._handle_interact() → LiftStation.interact() → World.rest(station_id)
+    rest() takes an entry object's id only (an anchor, a station), never `spawn` / `up` / `down`
     rest() only claims the swap (_swap_pending) and defers the rest to the end of the frame: it runs
     inside the Player's physics tick, and a kill later in that tick must land before dive.reset()
   deferred finish:
     player died meanwhile? release the swap, stop (no heal, no deposit, no `rested`)
+    the room can't be built again (RoomLoader.inspect(); an edited file under a debug run)?
+      release the swap, one warning, stop: nothing has changed yet (code review of 1.24)
     → a live chain is banked (backstop; on the floor it is 0)
     → heal (health.heal(Health.MAX)) → deposit (slot.deposit_from(dive)) → dive.reset()
     → dive.set_respawn(room, station)

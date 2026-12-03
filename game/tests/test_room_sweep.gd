@@ -18,6 +18,7 @@ func run() -> void:
 	_test_room_files()
 	_test_is_dev()
 	_test_record()
+	_test_start_entry()
 	_test_ledge_rows()
 	_test_spine_gaps()
 	_test_stretch_widths()
@@ -78,7 +79,7 @@ func _test_record() -> void:
 	check(rec.exits == [{side = "up", target = "ok_min", col = 2}, {side = "down", target = "ok_min", col = 5}],
 			"record: the exits (got %s)" % [rec.exits])
 	check(rec.objs == (["a", "b"] as Array[String]), "record: the obj ids (got %s)" % [rec.objs])
-	check(rec.entry_cells == ([] as Array[Vector2i]), "record: no entry cells: neither obj line names an anchor or a station (near-miss; got %s)" % [rec.entry_cells])
+	check(rec.entry_cells == ([] as Array[Vector2i]) and rec.entry_ids == ([] as Array[String]), "record: no entry cells or ids: neither obj line names an anchor or a station (near-miss; got %s, %s)" % [rec.entry_cells, rec.entry_ids])
 	# Story 1.24: the cell of each obj= line whose grid char is an entry kind, in header order. A
 	# line on an empty cell, one outside the grid and one past a short row are skipped (record() also
 	# reads files that failed validation), and a malformed line as before.
@@ -87,8 +88,27 @@ func _test_record() -> void:
 			.replace("#.P.h.#", "#AP.h.#").replace("#c....#", "#c.S..#").replace("#.....#\n#c", "#....\n#c")
 	var rec2 := RoomSweep.record("res://x/ok_min.txt", RoomLoader.parse(with_entries))
 	check(rec2.entry_cells == ([Vector2i(3, 5), Vector2i(1, 2)] as Array[Vector2i]), "record: entry_cells are the station's and the anchor's cells, in header order, and nothing else (got %s)" % [rec2.entry_cells])
+	check(rec2.entry_ids == (["station_a", "anchor_a"] as Array[String]), "record: entry_ids are those two lines' ids, index for index (got %s)" % [rec2.entry_ids])
 	check(rec2.objs == (["station_a", "lamp", "anchor_a", "far", "short"] as Array[String]), "...while objs still lists every well-formed obj id (got %s)" % [rec2.objs])
 	check(rec.clings == ([Vector2i(1, 3), Vector2i(2, 6)] as Array[Vector2i]), "record: the cling stretches, a malformed one skipped (validate() names it) (got %s)" % [rec.clings])
+
+
+## Code review of 1.24: where smoke_rooms stands its player. An anchor or a station is an entry
+## too, so a room with no `P` and no exit is no longer skipped.
+func _test_start_entry() -> void:
+	var up := {side = "up", target = "x", col = 2}
+	var down := {side = "down", target = "x", col = 2}
+	var cases := [
+		[{grid = ["###", "#P#", "###"], exits = [up, down], entry_ids = ["station_a"]}, &"spawn", "a P wins over exits and objects"],
+		[{grid = ["#.#", "#.#", "#.#"], exits = [down, up], entry_ids = ["station_a"]}, &"up", "no P: the top entry, whatever the order"],
+		[{grid = ["###", "#.#", "#.#"], exits = [down], entry_ids = ["station_a"]}, &"down", "only a bottom exit"],
+		[{grid = ["###", "#S#", "###"], exits = [], entry_ids = ["station_a", "anchor_a"]}, &"station_a", "no P and no exit: the first entry object"],
+		[{grid = ["###", "#.#", "###"], exits = [], entry_ids = []}, &"", "none of them: nothing to stand at (near-miss)"],
+	]
+	for c: Array in cases:
+		var rec: Dictionary = c[0]
+		rec.entry_ids = Array(rec.entry_ids, TYPE_STRING, &"", null)
+		check(RoomSweep.start_entry(rec) == c[1], "start_entry: %s: '%s' (got '%s')" % [c[2], c[1], RoomSweep.start_entry(rec)])
 
 
 func _test_ledge_rows() -> void:

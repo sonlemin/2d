@@ -275,9 +275,9 @@ func room_items() -> Array[Dictionary]:
 		items.append({kind = &"exit", text = "%s -> %s" % [e.side, e.target], pos = rect.position,
 				rect = rect, side = e.side, target = e.target})
 	var names := PackedStringArray()
-	for entry in [&"spawn", &"up", &"down"]:
+	for entry: String in RoomLoader.ENTRY_NAMES:
 		if room.has_entry(entry):
-			names.append(String(entry))
+			names.append(entry)
 	for id: StringName in room.entry_objects:
 		names.append(String(id))
 	names.sort()  # as Strings: StringNames sort in pointer order
