@@ -40,6 +40,7 @@ const EMBER_TEXT_RISE := 1  ## DESIGN "icon y 96; text y 95": a row's 6 px caps 
 
 ## The four 1 px rules' x, left to right: outer, inner, inner, outer (UX-DR18, UX-DR30).
 const RULE_XS: Array[int] = [0, GUTTER_W - RULE, VIEW_W - GUTTER_W, VIEW_W - OUTER_RULE]
+const RULE_WS: Array[int] = [OUTER_RULE, RULE, RULE, OUTER_RULE]  ## each rule's width, in RULE_XS' order
 
 ## DESIGN Shapes, X = a drawn pixel (UX-DR22). The rows are copied from DESIGN: tests/deck_mock.gd
 ## holds the same ones, and game code may not load a test file (lint tests_ref).

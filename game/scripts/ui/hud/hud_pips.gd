@@ -17,7 +17,8 @@ extends Control
 const CRACK_TICKS := 12
 const SHAKE_STEP := 3  ## ticks each shake offset holds (50 ms)
 ## px in x per step: right, left, right, then still for the last three ticks. Drawn as an offset
-## inside the draw, never a node's position (D5).
+## inside the draw, never a node's position (D5). A crack tuned longer than the table (CRACK_TICKS
+## is tuned after play) holds its last entry, still, to its end.
 const SHAKE_X: Array[int] = [1, -1, 1, 0]
 
 var _hp := Health.MAX
@@ -85,7 +86,7 @@ func blink(alpha: float) -> void:
 ## UX-DR127: under reduced motion the cracked square sits still for the same ticks.
 func _shake_at(t: int) -> int:
 	@warning_ignore("integer_division")
-	return 0 if Fx.reduced_motion() else SHAKE_X[t / SHAKE_STEP]
+	return 0 if Fx.reduced_motion() else SHAKE_X[mini(t / SHAKE_STEP, SHAKE_X.size() - 1)]
 
 
 ## Every rect drawn now, {rect, color} in screen pixels.

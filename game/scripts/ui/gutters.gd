@@ -84,10 +84,10 @@ func bind_player(player: Player) -> void:
 	_embers.show_held(_chain.held)
 
 
-## The crack, the blink and the flicker count physics ticks (D7): the UI layer always processes, so
-## they run 60 a real second through a hitstop and a pause. The blink alone follows game time, on
-## purpose: it is the player's own health.invuln, read after the Player's tick (the UI layer comes
-## after the Player in the tree), so the pips and the sprite blink as one.
+## The crack and the flicker count physics ticks (D7): the UI layer always processes, so they run
+## 60 a real second through a hitstop and a pause. The blink alone follows game time, on purpose:
+## it is the player's own health.invuln, read after the Player's tick (the UI layer comes after
+## the Player in the tree), so the pips and the sprite blink as one.
 func _physics_process(_delta: float) -> void:
 	var now := Engine.get_physics_frames()
 	_pips.tick(now)
@@ -95,8 +95,11 @@ func _physics_process(_delta: float) -> void:
 	_embers.tick(now)
 
 
+## Whole while the tree is paused: game time stops there, so a pause that landed in the blink's
+## dark run would hide the pips for as long as it lasted, which is when a player who was just hit
+## reads their HP (code review of 1.25; sonlm, 2026-12-07). The blink picks up again on resume.
 func _blink_alpha() -> float:
-	if _health == null or _dead:
+	if _health == null or _dead or get_tree().paused:
 		return 1.0
 	return Fx.blink_alpha(_health.invuln)
 

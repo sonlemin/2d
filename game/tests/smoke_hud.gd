@@ -125,6 +125,7 @@ func run() -> void:
 	await test_pips()
 	await test_pips_reduced()
 	await test_lethal()
+	await test_pause()
 	await test_embers()
 	await test_tiers()
 	await test_rest()
@@ -614,10 +615,11 @@ func test_after_death() -> void:
 	old_health.reset(1)
 	old_chain.add_hit()
 	old_chain.add_hit()
+	var with_links := _held_text()  # read before lose(): a leak would show +3 here and +0 after it
 	old_chain.lose()
 	await frames(2)
 	var after := [_pips().shapes(), _held_text(), _carried_text(), _alpha()]
-	check(after == before, "the old life's Health and ChainState, driven directly (a hit, a heal, a reset, two links, a loss), change nothing in the HUD")
+	check(after == before and with_links == before[1], "the old life's Health and ChainState, driven directly (a hit, a heal, a reset, two links, a loss), change nothing in the HUD (held row '%s' with the old chain at 2 links)" % with_links)
 	check(old_health.changed.get_connections().is_empty() and old_health.damaged.get_connections().is_empty() and old_chain.held_changed.get_connections().is_empty(),
 			"...and they hold no connection of the HUD's any more")
 	await _free_world()
@@ -669,6 +671,10 @@ func test_pips() -> void:
 		want_rows.append(["full", "full", "full", ("crack%+d" % SHAKE[k] if SHAKE[k] != 0 else "crack0") if k < CRACK_TICKS else "empty"])
 	check(got.rows.slice(0, CRACK_TICKS + 3) == want_rows, "...cracked and shaken +1, +1, +1, -1, -1, -1, +1, +1, +1, 0, 0, 0 over ticks 0-11, then an outline from tick 12 (got %s)" % [got.rows.slice(0, CRACK_TICKS + 3).map(func(r: Array) -> String: return r[3])])
 	check(got.rows.slice(CRACK_TICKS).all(func(r: Array) -> bool: return r == ["full", "full", "full", "empty"]), "...and it stays an outline")
+	# CRACK_TICKS is tuned after play: a crack longer than the shake's table must hold still past
+	# it, never index outside it (the part's own rule, asked directly: the const can't be changed here).
+	check(_pips()._shake_at(0) == SHAKE[0] and _pips()._shake_at(CRACK_TICKS) == 0 and _pips()._shake_at(CRACK_TICKS * 4) == 0,
+			"...and a crack tuned longer than the shake's table holds still past it: offset 0 at ticks %d and %d" % [CRACK_TICKS, CRACK_TICKS * 4])
 	# The blink: the same value as Fx.blink_alpha(health.invuln) and as the player's sprite, on
 	# every tick; 2.5 Hz over the 0.6 s, lit 12 ticks, dark 9, lit 15; 1.0 after.
 	check(got.alphas == got.wants and got.alphas == got.sprites, "the row's alpha equals Fx.blink_alpha(health.invuln) and the player's sprite's alpha on each of %d ticks" % got.alphas.size())
@@ -772,6 +778,93 @@ func test_lethal() -> void:
 		await _free_world()
 
 
+# --- A pause and a hitstop (code review of Story 1.25) ------------------------------------------------
+
+## The crack and the flicker count physics ticks, and the UI layer always processes, so they run
+## 60 a real second through a pause and a hitstop. The blink follows game time, which a pause
+## stops: a pause that landed in the blink's dark run would hide the pips for as long as it
+## lasted, so while the tree is paused the row is drawn whole (sonlm, 2026-12-07).
+func test_pause() -> void:
+	await _boot(ZONE_A)
+	var p := _p()
+	var invuln_ticks := roundi(Spec.INVULN_S * TICKS)
+	var want := []
+	for k in CRACK_TICKS + 2:
+		want.append(("crack%+d" % SHAKE[k] if SHAKE[k] != 0 else "crack0") if k < CRACK_TICKS else "empty")
+	# A pause on the hit's own tick: the crack plays on, tick by tick.
+	await get_tree().physics_frame
+	p.hurt(&"crawler_walker")
+	get_tree().paused = true
+	var left := p.health.invuln
+	var rows := []
+	var alphas: Array[float] = []
+	for k in CRACK_TICKS + 2:
+		await get_tree().physics_frame
+		rows.append(_row()[3])
+		alphas.append(_alpha())
+	check(get_tree().paused and left > 0.0 and p.health.invuln == left, "(premise) the tree is paused and the invulnerability stands still at %.2f s" % left)
+	check(rows == want, "a pause on the hit's tick: the crack still plays its %d ticks, then an outline (got %s)" % [CRACK_TICKS, rows])
+	check(alphas.all(func(a: float) -> bool: return a == 1.0), "...and the row is whole for all of the pause (alphas %s)" % [_runs(alphas)])
+	get_tree().paused = false
+	alphas.clear()
+	var wants: Array[float] = []
+	for k in invuln_ticks + 3:
+		await get_tree().physics_frame
+		alphas.append(_alpha())
+		wants.append(Fx.blink_alpha(p.health.invuln))
+	check(alphas == wants and _runs(alphas.slice(0, invuln_ticks)).size() == 3 and alphas[-1] == 1.0,
+			"resumed, the blink runs the whole of its %s s: lit, dark, lit, equal to Fx.blink_alpha(health.invuln) on every tick (runs %s)" % [Spec.INVULN_S, _runs(alphas)])
+	# A pause in the blink's dark run: the pips come back at once and stay; dark again on resume.
+	p.health.reset(Spec.MAX_HP)
+	await get_tree().physics_frame
+	p.hurt(&"crawler_walker")
+	var dark: bool = await _until(func() -> bool: return _alpha() == 0.0, invuln_ticks)
+	get_tree().paused = true
+	left = p.health.invuln
+	alphas.clear()
+	for k in 30:
+		await get_tree().physics_frame
+		alphas.append(_alpha())
+	check(dark and left > 0.0 and p.health.invuln == left, "(premise) paused in the blink's dark run, with %.2f s of invulnerability left and standing still" % left)
+	check(alphas.all(func(a: float) -> bool: return a == 1.0), "a pause in the blink's dark run: the pips are whole from the next tick and for the 30 ticks of the pause, never hidden (alphas %s)" % [_runs(alphas)])
+	get_tree().paused = false
+	await frames(2)
+	check(_alpha() == 0.0 and Fx.blink_alpha(p.health.invuln) == 0.0, "...and on resume the blink picks up where it stopped: dark again (alpha %s, %.2f s left)" % [_alpha(), p.health.invuln])
+	await frames(invuln_ticks)
+	# The flicker through a pause: a change every 20 ticks, as ever.
+	p.set_physics_process(false)  # the floor tick would bank the chain
+	p.chain.add_hit()
+	var watch := FrameWatch.new()
+	watch.read = _held_frame
+	_world.get_node("UI").add_child(watch)
+	get_tree().paused = true
+	await frames(FLICKER_GAP * 4 + 5)
+	var still_paused := get_tree().paused
+	get_tree().paused = false
+	var gaps := {}
+	for i in range(1, watch.changes.size()):
+		gaps[watch.changes[i] - watch.changes[i - 1]] = true
+	check(still_paused and watch.changes.size() >= 3 and gaps.keys() == [FLICKER_GAP], "through a pause the held ember still changes every %d ticks (%d changes, gaps %s)" % [FLICKER_GAP, watch.changes.size(), gaps.keys()])
+	watch.queue_free()
+	p.chain.lose()
+	p.set_physics_process(true)
+	# A hitstop for the whole of a crack: the same 12 real ticks (the crack never reads game time).
+	p.health.reset(Spec.MAX_HP)
+	await get_tree().physics_frame
+	Game.clock.request(&"smoke_hud", 0.05, 0.5)
+	p.hurt(&"crawler_walker")
+	rows.clear()
+	var held := true
+	for k in CRACK_TICKS + 2:
+		await get_tree().physics_frame
+		rows.append(_row()[3])
+		held = held and Game.clock.is_active(&"smoke_hud")
+	check(held, "(premise) a x0.05 hitstop holds for all of the crack")
+	check(rows == want, "through a hitstop the crack is the same %d ticks, then an outline (got %s)" % [CRACK_TICKS, rows])
+	Game.clock.clear()
+	await _free_world()
+
+
 # --- AC6: the ember rows ----------------------------------------------------------------------------
 
 func test_embers() -> void:
@@ -830,7 +923,6 @@ func test_tiers() -> void:
 		check(_held_text() == "+0" and _carried_text() == want[tier], "a death on %s shows +0 at once and the carried row at %s (got '%s', '%s')" % [tier, want[tier], _held_text(), _carried_text()])
 		if tier == &"normal":
 			check(Game.slot.has_cache() and Game.slot.cache_amount == 30, "(premise) ...the 30 lie in the Ember Cache")
-		check(_icon().shapes().is_empty(), "...and no lantern: nothing saved")
 		await _free_world()
 
 
@@ -896,8 +988,15 @@ func test_flicker() -> void:
 	check(watch.changes.size() >= 6 and gaps.keys() == [FLICKER_GAP], "with embers held the icon changes every %d ticks exactly (%d changes, gaps %s)" % [FLICKER_GAP, watch.changes.size(), gaps.keys()])
 	check(watch.frames.all(func(f: int) -> bool: return f == 0 or f == 1) and watch.frames.has(0) and watch.frames.has(1),
 			"...between the ember and its one-pixel flicker frame, always amber (frames seen %s)" % [_runs(watch.frames).slice(0, 4)])
-	check(_grid(EMBER, HELD_ICON_AT).size() - _grid(EMBER_FLICKER, HELD_ICON_AT).size() == 1 and _embers().modulate == Color.WHITE,
-			"...the two frames differ by one pixel, and the part's colour and alpha never change")
+	# The two frames as drawn, each read from shapes() on a tick that shows it.
+	var drawn := {}
+	for f: int in [1, 0]:
+		if await _until(func() -> bool: return _held_frame() == f, FLICKER_GAP * 3):
+			drawn[f] = _band(_pixels(_embers().shapes()), HELD_ICON_AT.y, EMBER.size())
+	var ember_px: Dictionary = drawn.get(0, {})
+	var flicker_px: Dictionary = drawn.get(1, {})
+	check(drawn.size() == 2 and ember_px.size() - flicker_px.size() == 1 and flicker_px.keys().all(func(at: Vector2i) -> bool: return ember_px.has(at)) and _embers().modulate == Color.WHITE,
+			"...the flicker frame as drawn is the ember less one pixel (%d and %d px), and the part's colour and alpha never change" % [ember_px.size(), flicker_px.size()])
 	# AC7's worst case: a change, a bank on the next tick, a hit on the tick after.
 	var n := watch.changes.size()
 	await _until(func() -> bool: return watch.changes.size() > n, FLICKER_GAP * 2)
@@ -909,16 +1008,16 @@ func test_flicker() -> void:
 	await frames(FLICKER_GAP * 2)
 	check(watch.changes.size() > n + 1 and watch.changes[n + 1] - change == FLICKER_GAP, "a change, a bank on the next tick and a hit on the tick after: the next change is %d ticks on (got %d)" % [FLICKER_GAP, watch.changes[n + 1] - change if watch.changes.size() > n + 1 else -1])
 	# Reduce flashing switched on mid-flicker: back to the still ember once the gap has passed.
-	await _until(func() -> bool: return watch.frames[-1] == 1, FLICKER_GAP * 3)
+	check(await _until(func() -> bool: return watch.frames[-1] == 1, FLICKER_GAP * 3), "(premise) the icon is on its flicker frame when reduce flashing is switched on")
 	Game.settings.set_value(&"reduce_flashing", true)
 	watch.frames.clear()
 	await frames(FLICKER_GAP * 4)
 	check(watch.frames.slice(FLICKER_GAP + 1).all(func(f: int) -> bool: return f == 0), "reduce flashing switched on mid-flicker: the still ember within %d ticks, and it stays, with embers held" % FLICKER_GAP)
 	Game.settings.set_value(&"reduce_flashing", false)
 	# A respawn: the flicker's clock is not the life's.
-	await _until(func() -> bool: return watch.frames[-1] == 1, FLICKER_GAP * 3)
+	var on_flicker: bool = await _until(func() -> bool: return watch.frames[-1] == 1, FLICKER_GAP * 3)
 	p.die()
-	check(await _await_respawn(1), "(premise) a death and a respawn with the icon on its flicker frame")
+	check(await _await_respawn(1) and on_flicker, "(premise) a death and a respawn, the death with the icon on its flicker frame")
 	_p().set_physics_process(false)
 	_p().chain.add_hit()
 	await frames(FLICKER_GAP * 3)
@@ -960,10 +1059,11 @@ func test_save_icon() -> void:
 	# the show still gets its whole second.
 	Game.save_succeeded.emit(1)
 	icon.set_process(false)
-	icon.advance(Time.get_ticks_msec() + 60000)
-	icon.advance(Time.get_ticks_msec() + 60000 + HOLD_MS - 1)
+	var first_frame := Time.get_ticks_msec() + 60000  # read once: a tick of the clock between two reads would move the edge
+	icon.advance(first_frame)
+	icon.advance(first_frame + HOLD_MS - 1)
 	var late := icon.showing()
-	icon.advance(Time.get_ticks_msec() + 60000 + HOLD_MS + 50)
+	icon.advance(first_frame + HOLD_MS)
 	check(late and not icon.showing(), "the hold runs from the first frame the icon is processed, not from the signal: a first frame a minute late still shows it for the whole %d ms" % HOLD_MS)
 	icon.advance(123456)
 	check(not icon.showing(), "...and advance() on a hidden icon shows nothing")
@@ -994,6 +1094,10 @@ func test_real_save() -> void:
 	while Time.get_ticks_msec() - t0 < 1300:
 		await get_tree().process_frame
 	check(_icon().shapes().is_empty(), "...and hidden 1.3 s after the rest")
+	# A death is no save trigger, asked here because only an armed World can save at all.
+	_p().die()
+	check(await _await_respawn(1), "(premise) a death and a respawn with saves armed")
+	check(_saved == 1 and _icon().shapes().is_empty(), "a death with saves armed saves nothing: no save_succeeded, no lantern (%d save in all)" % _saved)
 	Game.save_succeeded.disconnect(_on_saved)
 	await _free_world()
 	_wipe_tmp()
@@ -1042,7 +1146,10 @@ func test_redraws() -> void:
 func test_sources() -> void:
 	var hits: Array[String] = []
 	var files := 0
-	var re := RegEx.create_from_string("(?m)^\\s*(static\\s+)?var\\s+\\w+\\s*(:\\s*Player\\b|:?=.*\\bas\\s+Player\\b)")
+	# A member starts its line; a local is indented. Anchored with no leading white space at all:
+	# under (?m) a `^\s*` starts its match on the blank line above an indented local (probed on
+	# 4.7.2), which then reads as a member.
+	var re := RegEx.create_from_string("(?m)^(static[ \\t]+)?var[ \\t]+\\w+[ \\t]*(:[ \\t]*(Array\\[)?Player\\b|:?=.*\\bas[ \\t]+Player\\b)")
 	for dir: String in ["res://scripts/ui", "res://scripts/ui/hud"]:
 		for f in DirAccess.get_files_at(dir):
 			if not f.ends_with(".gd"):
@@ -1050,8 +1157,9 @@ func test_sources() -> void:
 			files += 1
 			var src := FileAccess.get_file_as_string(dir.path_join(f))
 			for m in re.search_all(src):
-				# A local inside a function is indented; a member is not.
-				if not m.get_string().begins_with("\t"):
-					hits.append("%s: %s" % [f, m.get_string().strip_edges()])
+				hits.append("%s: %s" % [f, m.get_string().strip_edges()])
 	check(files >= 8 and hits.is_empty(), "no script under ui/ keeps a Player in a member variable (%d files; got %s)" % [files, hits])
-	check(re.search("var _player: Player") != null and re.search("\tvar world := owner as World") == null, "...and the scan tells `var _player: Player` from a World local (its firing sample and near-miss)")
+	var fires := ["var _player: Player", "static var last := body as Player", "var _lives: Array[Player] = []"]
+	var quiet := ["func f() -> void:\n\tvar a := 1\n\n\tvar p: Player = null", "\tvar q := body as Player", "func bind_player(player: Player) -> void:", "var world := owner as World"]
+	check(fires.all(func(s: String) -> bool: return re.search(s) != null) and quiet.all(func(s: String) -> bool: return re.search(s) == null),
+			"...and the scan tells a member (typed, cast, an array of them) from a local, after a blank line too, from a parameter and from a World member (%d firing samples, %d near-misses)" % [fires.size(), quiet.size()])

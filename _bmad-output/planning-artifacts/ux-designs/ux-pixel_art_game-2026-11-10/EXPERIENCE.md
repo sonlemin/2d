@@ -225,7 +225,7 @@ Behaviour and copy only. DESIGN.md Components gives the visual spec under the sa
 |---|---|---|
 | Alert | Lurker telegraph (GDD Lurker) | The alert frame pulses on both gutters (≤ 2 Hz) and the alert eye shows. Lasts the telegraph, at least 400 ms. Overlapping telegraphs merge: the frame stays until the last one ends, and the pulse does not restart. [ASSUMPTION — default, review] |
 | Stirring | Lurker stirs off-screen | Off-screen edge cue on that side (E1) + panned sound (E3). With visual sound cues on (E7), an edge marker shows too. |
-| Invulnerability | Hit taken | Pips blink for 0.6 s (Game Feel & Juice); steady transparency under reduce flashing. |
+| Invulnerability | Hit taken | Pips blink for 0.6 s (Game Feel & Juice); steady transparency under reduce flashing. While the game is paused the pips are drawn whole: the blink's timer stops with the game, and a pause in its dark part would hide them (Story 1.25 code review, sonlm 2026-12-07). The blink goes on when the game resumes. |
 | Cling | Holding Jump at a wall while falling | Links stay lit; the grace bar and the cling cue drain; at empty the chain breaks and banks. Light drops per GDD. |
 | Flare ready | Chain ≥2 | The meter has reached the notch at segment 2. |
 | Flare thrown | Tap Light inside the tap window | Half the chain goes (GDD Flare Toss); the meter drops; the flare burns in the world for 4 s and fades over its last 1 s. |

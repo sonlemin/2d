@@ -47,14 +47,6 @@ func show_carried(carried: int) -> void:
 	_carried_label.text = str(carried)
 
 
-func held_label() -> Label:
-	return _held_label
-
-
-func carried_label() -> Label:
-	return _carried_label
-
-
 ## Once per physics tick, with the frame number: the flicker (Fx.flicker_next() holds the rate and
 ## reads reduce flashing). Redraws only on a change of frame.
 func tick(now: int) -> void:

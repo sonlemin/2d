@@ -111,7 +111,7 @@ const EFFECTS := {
 	&"pip_crack": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "reduced motion: no shake",
 			why = "one per hit on the player, and hits are at least the 0.6 s invulnerability apart: a 7 x 7 pip changes shape for 12 ticks, shaken 1 px, and empties to an outline; nothing flashes (hud_pips.gd, Story 1.25 D6)"},
 	&"pip_blink": {kind = Kind.BLINK, hz = INVULN_BLINK_HZ, fn = "", reduced = "reduce flashing: steady transparency (STEADY_ALPHA)",
-			why = "the gutter's pip row draws blink_alpha() of the same health.invuln as the player's sprite, read on the tick after the Player's, so the two blink as one (gutters.gd, Story 1.25)"},
+			why = "the gutter's pip row draws blink_alpha() of the same health.invuln as the player's sprite, read on the tick after the Player's, so the two blink as one; while the tree is paused the row is whole, since the timer stands still and a pause in the dark run would hide the pips (gutters.gd, Story 1.25)"},
 	&"autosave_icon": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
 			why = "the gutter's lantern appears once per save and is steady for its whole 1000 ms hold (hud_save_icon.gd, Story 1.25; UX-DR41)"},
 	&"anchor_light": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",

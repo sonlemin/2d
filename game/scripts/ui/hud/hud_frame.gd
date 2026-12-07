@@ -16,8 +16,8 @@ func _ready() -> void:
 func shapes() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var rule := Game.palette.color(Palettes.Role.RULE)
-	for x in HudArt.RULE_XS:
-		out.append({rect = Rect2(x, 0, HudArt.RULE, HudArt.VIEW_H), color = rule})
+	for i in HudArt.RULE_XS.size():
+		out.append({rect = Rect2(HudArt.RULE_XS[i], 0, HudArt.RULE_WS[i], HudArt.VIEW_H), color = rule})
 	var label := Game.palette.color(Palettes.Role.LABEL)
 	HudArt.add(out, HudArt.runs(HudArt.HEART, Vector2i(HudArt.LEFT_ICON_X, HudArt.ICON_TOP)), label)
 	HudArt.add(out, HudArt.runs(HudArt.LINK, Vector2i(HudArt.RIGHT_ICON_X, HudArt.ICON_TOP)), label)

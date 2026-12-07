@@ -23,6 +23,9 @@ const RESPAWN_TICKS := 36  ## World's 0.6 s between a death and the next life (M
 ## Story 1.25 AC7, never read from Fx: two changes of the held ember's shape are at least this many
 ## ticks apart, "never more than 3 times a second" (60 ticks a second / Spec.FLASH_HZ_MAX).
 const FLICKER_GAP_AC7 := 20
+## A PULSE row drawn by its own Fx function -> the case that measures that function's rate. A
+## PULSE whose `fn` is neither here nor pulse() fails _test_pulse_sampled (code review of 1.25).
+const PULSE_MEASURED := {"flicker_next": "_test_flicker"}
 ## Fx's shared materials (AR46, Story 1.12 D6): each one built once and reused, never one per effect,
 ## and the code-built effects free themselves. Story 1.16: the accessibility gate (AR57), the
 ## flash-rate table held to the cap (NFR8, UX-DR125), the reduced variants (UX-DR126/127) and
@@ -223,8 +226,11 @@ func _test_pulse_sampled() -> void:
 	check(over.x > Spec.PULSE_HZ_MAX and on.x <= Spec.PULSE_HZ_MAX, "the sampled measure tells a 2.1 Hz pulse (%.3f) from one on the %s Hz cap (%.3f)" % [over.x, Spec.PULSE_HZ_MAX, on.x])
 	for name: StringName in Fx.EFFECTS:
 		var e: Dictionary = Fx.EFFECTS[name]
-		if e.kind != Fx.Kind.PULSE or not e.fn in ["", "pulse"]:
-			continue  # a pulse drawn by another Fx function is measured on that function (_test_flicker)
+		if e.kind != Fx.Kind.PULSE or PULSE_MEASURED.has(e.fn):
+			continue  # a pulse drawn by its own Fx function is measured on that function
+		if not e.fn in ["", "pulse"]:
+			check(false, "%s is a PULSE drawn by Fx.%s(), which nothing measures: sample it here or name its case in PULSE_MEASURED" % [name, e.fn])
+			continue
 		var v := _pulse_samples(e.hz)
 		var band := Rate.hz_band(Rate.turns(v), TICKS, 2)
 		check(band.x > 0.0 and band.x <= Spec.PULSE_HZ_MAX, "%s, sampled at 60 ticks/s, pulses at least %.3f times/s (cap %s)" % [name, band.x, Spec.PULSE_HZ_MAX])

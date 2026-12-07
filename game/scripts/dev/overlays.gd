@@ -387,12 +387,13 @@ func _draw_light_marks(marks: Node2D) -> void:
 	else:
 		marks.draw_arc(Vector2.ZERO, m.reach, 0.0, TAU, 64, CYAN, 1.0)
 		_text(marks, Vector2(8, 14), "notice reach %d px" % m.reach, CYAN)
-	# Story 1.19 D8: no HP HUD exists until the pips (1.25), and the laptop check needs one.
+	# Story 1.19 D8: the HP and the invulnerability left as numbers. The gutter's pips (1.25) show
+	# the HP; the seconds are only here.
 	var player := source.get_parent() as Player
 	if player != null:
 		_text(marks, Vector2(8, 24), hp_text(player.health.hp, player.health.invuln), CYAN)
-		# Story 1.24 D15: until the HUD's ember rows (1.25) and the Pause tab (1.34) this line is the
-		# only way to see a rest at the laptop.
+		# Story 1.24 D15: the gutter shows the carried count (1.25) and never the deposited total, so
+		# until the Pause tab (1.34) this line is the only way to see a rest's deposit at the laptop.
 		_text(marks, Vector2(8, 34), ember_text(Game.dive.carried, Game.slot.deposited), CYAN)
 
 
