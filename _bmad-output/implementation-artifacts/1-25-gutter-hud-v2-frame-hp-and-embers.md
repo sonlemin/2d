@@ -335,7 +335,7 @@ Claude Fable 5.2 (claude-fable-5-2), 2026-12-03.
 
 **Runs:** `cd game && ./run_tests.sh` -> `== ALL GREEN (42 tests)`, 3,595 `ok` (3,380 before the story; one new file, `smoke_hud`, 153 `ok`). `tools/export.sh` at the commit `1d3513f` (clean tree) -> `== BUILD OK builds/20261203-1d3513f`, web download 11.1 MB (gzip; raw 40.8 MB), PCK files windows 130 / linux 130 / web 130 / web_debug 139, 102 s, web smoke 7 passed (a first run on the uncommitted tree, `20261203-3dabe43-dirty`, gave the same numbers): `SMOKE boot ok` with no `console.error`, and `Display scale` passes unchanged with the outer rules on the edge columns (at the fractional step, x0.833 nearest, output column 0 reads source column 0 and column 399 reads 479, so both show the rule; the sample was not moved, the note in `smoke.spec.js` says what is there now). Screenshots: `xvfb-run ... tests/screenshot.gd builds/shots-1.25` -> 11 PNGs saved, `PASS`.
 
-**Task 11 (laptop look, sonlm):** not done yet; it comes after the code review (sonlm, 2026-12-03). Handed over on 2026-12-03 with build `20261203-1d3513f` and `builds/shots-1.25/`; since the code review the build to look at is the patched one, `20261207-1d3513f-dirty` (the review's fixes, not committed yet; the shots still hold, no patch changes a pixel of them). No verdict is recorded here until sonlm gives one.
+**Task 11 (laptop look, sonlm):** not done yet; it comes after the code review (sonlm, 2026-12-03). Handed over on 2026-12-03 with build `20261203-1d3513f` and `builds/shots-1.25/`; since the code review the build to look at is the patched one, `20261207-145a9de` (the review's commit, clean tree; the shots still hold, no patch changes a pixel of them). No verdict is recorded here until sonlm gives one.
 
 ### Completion Notes List
 
@@ -376,10 +376,11 @@ Changed:
 - `_bmad-output/planning-artifacts/ux-designs/ux-pixel_art_game-2026-11-10/DESIGN.md`, `EXPERIENCE.md`
 - `_bmad-output/implementation-artifacts/deferred-work.md`, `sprint-status.yaml`, this story file
 
-Not in git (ignored `builds/`): `builds/shots-1.25/*.png`, `builds/20261203-1d3513f/`, `builds/20261207-1d3513f-dirty/`.
+Not in git (ignored `builds/`): `builds/shots-1.25/*.png`, `builds/20261203-1d3513f/`, `builds/20261207-1d3513f-dirty/` (the review's run), `builds/20261207-145a9de/` (the build for Task 11).
 
 ## Change Log
 
 - 2026-12-03: Tasks 1-10 implemented: `ChainState.held_changed`, the gutter HUD's left side (`ui/hud/`, `Gutters` as the binder), `Fx.flicker_next()` and four `EFFECTS` rows, the lint `raw_colour`, `smoke_hud`, the HUD shots, docs and ledger. Suite green, `BUILD OK`. Waiting for sonlm's laptop look (Task 11).
 - 2026-12-03: Status set to `review` with Task 11 open: sonlm reviews first, then does the laptop look.
 - 2026-12-07: Code review (Review Findings above): one independent layer (the Blind Hunter) and two passes done in the reviewing session. 1 decision by sonlm (the pip row is drawn whole while the tree is paused) and 11 patches, all applied: the shake's index is bounded, `HudArt.RULE_WS`, `HudEmbers`' two unused accessors removed, two overlay comments, `PULSE_MEASURED` in `test_fx`, and in `smoke_hud` the new `test_pause` (a pause and a hitstop) and six stronger or repaired checks (164 checks; 153 before). Changed in the review: `game/scripts/ui/gutters.gd`, `game/scripts/ui/hud/hud_art.gd`, `hud_frame.gd`, `hud_pips.gd`, `hud_embers.gd`, `game/scripts/core/fx.gd`, `game/scripts/dev/overlays.gd`, `game/tests/smoke_hud.gd`, `game/tests/test_fx.gd`, `docs/architecture.md`, `docs/component-inventory.md`, `_bmad-output/game-architecture.md`, `_bmad-output/project-context.md`, EXPERIENCE.md. `./run_tests.sh`: `== ALL GREEN (42 tests)`, 3,606 `ok`; `tools/export.sh`: `BUILD OK builds/20261207-1d3513f-dirty`. Status → `in-progress`, not `done`: Task 11, sonlm's laptop look, is still open.
+- 2026-12-07: The review committed as `145a9de`; `tools/export.sh` from the clean tree: `BUILD OK builds/20261207-145a9de` (web download 11.1 MB gzip, PCK files 130 / 130 / 130 / 139, the web smoke 7 passed). That is the build for Task 11.
