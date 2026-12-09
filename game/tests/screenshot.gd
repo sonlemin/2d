@@ -6,10 +6,12 @@ extends Node
 ## Then the Deck-size mocks (Story 1.18 D12, UX-DR131): deck_<zone>_x2.png for every zone, the
 ## 480x270 render of tests/deck_mock.gd resized x2 with nearest to exactly 960x540, which is what an
 ## integer x2 window shows. sonlm views them at Deck size (the story's Task 9 procedure).
-## Then the real gutter HUD (Story 1.25 D13): hud_<zone>_x2.png for every zone, world.tscn at
-## 3 HP, +1250 held, 386 carried and the autosave lantern, x2 the same way; and beside each,
-## hud_<zone>_carried16_x2.png, the same shot with the carried count's Label set to HudValueLarge
-## by this tool. That variant is a picture for the Deck-size look: no game code path draws it.
+## Then the real gutter HUD (Story 1.25 D13), world.tscn at 3 HP, +1250 held, 386 carried and the
+## autosave lantern, twice for every zone: hud_<zone>_x2.png, 960x540, what a x2 window shows (the
+## Steam Deck, the web page: the stacked ember block), and hud_<zone>_x3.png, 1440x810, what a x3
+## window shows (the side-by-side ember rows). The tool gives Game.display each window size itself
+## (Display.apply(), its per-frame check of the real window stopped), so the shots don't depend on
+## the size of the xvfb screen.
 
 const WorldScene := preload("res://scenes/world/world.tscn")
 const DeckMock := preload("res://tests/deck_mock.gd")
@@ -18,7 +20,6 @@ const DeckMock := preload("res://tests/deck_mock.gd")
 const HUD_ROOMS := {&"violet": [&"m1_shaft", &"spawn"], &"dusk": [&"t_zone_a", &"spawn"], &"umber": [&"t_zone_b", &"up"]}
 const HUD_CARRIED := 386  ## the 1.18 look's number (ledger: "1240 easy, 386 harder")
 const HUD_HITS := 72  ## counted hits for a four-digit held pile: 210 for the first 20 links, then 52 x 20 = +1250
-const CARRIED_CAP_TOP := 107  ## DESIGN "Carried row: text y 107"; the 16 px variant keeps it
 
 var _hud_player: Player
 
@@ -39,22 +40,22 @@ func _on_hud_spawned(player: Player) -> void:
 	_hud_player = player
 
 
-## The viewport, x2 with nearest to exactly 960x540. Never saved when the render is not 480x270:
-## resized, it would carry the `_x2` name without being an exact x2.
-func _shoot_x2(path: String) -> bool:
+## The viewport, x`n` with nearest to exactly 480n x 270n. Never saved when the render is not
+## 480x270: resized, it would carry the `_x<n>` name without being an exact multiple.
+func _shoot_scaled(path: String, n: int) -> bool:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	if img.get_size() != Vector2i(480, 270):
 		print("FAILED %s: the render is %s, not 480x270" % [path.get_file(), img.get_size()])
 		return false
-	img.resize(960, 540, Image.INTERPOLATE_NEAREST)
+	img.resize(480 * n, 270 * n, Image.INTERPOLATE_NEAREST)
 	var err := img.save_png(path)
 	print(("saved " if err == OK else "FAILED ") + path)
 	return err == OK
 
 
-## Story 1.25 AC15: one zone's two HUD shots.
-func _shoot_hud(out: String, zone: StringName) -> bool:
+## Story 1.25 AC15: one zone's HUD shot as a x`n` window shows it.
+func _shoot_hud(out: String, zone: StringName, n: int) -> bool:
 	Game.reset_for_tests()
 	var world: World = WorldScene.instantiate()
 	world.start_room = HUD_ROOMS[zone][0]
@@ -69,22 +70,22 @@ func _shoot_hud(out: String, zone: StringName) -> bool:
 	for i in HUD_HITS:
 		player.chain.add_hit()
 	Game.dive.add_carried(HUD_CARRIED)
-	for i in 20:  # physics ticks, not frames: the crack lasts 12 of them
+	# World's boot started the display on the real window; from here this tool is the window.
+	Game.display.set_process(false)
+	Game.display.apply(Vector2i(480 * n, 270 * n))
+	if not is_equal_approx(Game.display.scale, float(n)):
+		print("FAILED hud_%s_x%d: Game.display.scale is %s" % [zone, n, Game.display.scale])
+		return false
+	for i in 40:  # physics ticks, not frames: the crack lasts 30 of them (HudPips.CRACK_TICKS)
 		await get_tree().physics_frame
 	Game.save_succeeded.emit(1)  # last: the lantern holds for 1000 ms of wall clock
 	await _frames(3)
-	var ok: bool = await _shoot_x2(out.path_join("hud_%s_x2.png" % zone))
+	var ok: bool = await _shoot_scaled(out.path_join("hud_%s_x%d.png" % [zone, n]), n)
 	var labels := world.get_node("UI").find_children("*", "Label", true, false)
 	labels.sort_custom(func(a: Label, b: Label) -> bool: return a.global_position.y < b.global_position.y)
 	if labels.size() != 2 or (labels[0] as Label).text != "+1250" or (labels[1] as Label).text != str(HUD_CARRIED):
 		print("FAILED hud_%s: the HUD's two counts are not +1250 and %d (got %s)" % [zone, HUD_CARRIED, labels.map(func(l: Label) -> String: return l.text)])
 		ok = false
-	else:
-		var carried := labels[1] as Label
-		carried.theme_type_variation = ThemeBuilder.HUD_VALUE_LARGE
-		carried.position.y = CARRIED_CAP_TOP - TextStyle.CAP_TOP_LARGE
-		await _frames(3)
-		ok = await _shoot_x2(out.path_join("hud_%s_carried16_x2.png" % zone)) and ok
 	world.queue_free()
 	await _frames(1)
 	return ok
@@ -139,6 +140,7 @@ func run() -> void:
 		await _frames(1)
 	RoomLoader.add_root("res://tests/rooms/zones")
 	for zone: StringName in Palettes.zones():
-		ok = await _shoot_hud(out, zone) and ok
+		for n: int in [2, 3]:
+			ok = await _shoot_hud(out, zone, n) and ok
 	Game.reset_for_tests()  # the chains above recorded a best chain on Game.slot
 	print("PASS" if ok else "FAILED")

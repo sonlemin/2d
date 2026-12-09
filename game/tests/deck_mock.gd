@@ -49,7 +49,9 @@ static func build(zone: StringName) -> Control:
 		_rect(root, Rect2(x, 0, 1, 270), rule, &"")
 
 	# Left gutter: heart at x 26, over the pips, at icon-top 10 (Story 1.25 D9: the mock had x 27, one
-	# pixel off them); pips x 26, y 24 + 10·n; held and carried rows.
+	# pixel off them); pips x 26, y 24 + 10·n; held and carried rows. This is Story 1.18's mock: in
+	# the game the pips are hearts and no heart icon stands over them (sonlm's look of Story 1.25,
+	# 2026-12-10); the real HUD's shots are hud_<zone>_x2.png and hud_<zone>_x3.png.
 	_bitmap(root, Vector2(26, 10), HEART, label, &"left")
 	for n in 4:
 		var pip := Rect2(26, 24 + 10 * n, 7, 7)
@@ -57,6 +59,9 @@ static func build(zone: StringName) -> Control:
 			_rect(root, pip, hp, &"left")
 		else:
 			_outline(root, pip, empty, &"left")
+	# The ember rows as Story 1.18 mocked them (8 px, beside their icons): the game's layout at a
+	# pixel scale of 3 or more. At x2 and smaller it stacks them at 16 px (sonlm's looks of Story
+	# 1.25, 2026-12-09 and 2026-12-10).
 	_bitmap(root, Vector2(14, 96), EMBER, Palettes.AMBER, &"left")
 	_text(root, "+1240", Vector2(22, 95), Palettes.AMBER, &"left")
 	_bitmap(root, Vector2(14, 108), EMBER, hp, &"left")

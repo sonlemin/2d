@@ -56,10 +56,10 @@ pixel_art_game/
 │   │   ├── ui/
 │   │   │   ├── gutters.gd        # Gutters: the two flat 60 px HUD strips; builds the HUD parts and binds them (once to Game, again to every new player; Story 1.25)
 │   │   │   ├── hud/              # The gutter HUD's parts (Story 1.25; 1.26 and 1.27 add theirs): each a full-rect Control with shapes()
-│   │   │   │   ├── hud_art.gd        # HudArt: DESIGN's tokens, the icon grids, runs() / outline() / play()
-│   │   │   │   ├── hud_frame.gd      # HudFrame: the four 1 px rules, the heart, the chain link
-│   │   │   │   ├── hud_pips.gd       # HudPips: 4 HP pips, the crack and its shake, the blink's alpha
-│   │   │   │   ├── hud_embers.gd     # HudEmbers: the held and carried rows, the held ember's flicker
+│   │   │   │   ├── hud_art.gd        # HudArt: DESIGN's tokens, the icon grids, runs() / outline() / play(), stacked_at()
+│   │   │   │   ├── hud_frame.gd      # HudFrame: the four 1 px rules (the chain link is hidden until 1.26)
+│   │   │   │   ├── hud_pips.gd       # HudPips: 4 HP pips (hearts), the crack and its shake; never blinks
+│   │   │   │   ├── hud_embers.gd     # HudEmbers: the held and carried rows in two layouts (set_stacked()), the held ember's flicker
 │   │   │   │   └── hud_save_icon.gd  # HudSaveIcon: the lantern, 1000 ms of wall clock after a save
 │   │   │   ├── screen_router.gd  # ScreenRouter: one full-screen UI screen at a time
 │   │   │   └── theme_builder.gd  # ThemeBuilder: the one Theme in code (font, size 8, Label variations), play_text for UI over the play area
@@ -137,7 +137,7 @@ pixel_art_game/
 │   │   ├── smoke_a11y.gd         # The accessibility gate on m1_shaft: shake off, blink and steady variant, look-ahead on a pogo
 │   │   ├── smoke_palettes.gd     # The active zone in world.tscn on tests/rooms/zones/: boot, exit, respawn, same zone; gutters and popup
 │   │   ├── smoke_perf.gd         # The perf kit in world.tscn: --perf=3 in perf_worst, budget held every tick, the summary
-│   │   ├── screenshot.gd         # Renders 2 PNG screenshots + the ×2 Deck mock per zone + the real HUD ×2 per zone, with a 16 px carried twin (needs a real renderer: xvfb-run)
+│   │   ├── screenshot.gd         # Renders 2 PNG screenshots + the ×2 Deck mock per zone + the real HUD ×2 per zone (needs a real renderer: xvfb-run)
 │   │   ├── deck_mock.gd          # Helper (not a test): the 480×270 gutter-HUD mock for the Deck-size check, one zone's colours
 │   │   ├── room_harness.gd       # Helper (not a test): a room standalone + test player + CameraRig + stub World
 │   │   ├── fixtures/             # Test data: lurker_trace_m1.json (the M1 lurker trace, recorded before Story 1.20; smoke_lurker replays it)

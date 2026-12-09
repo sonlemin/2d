@@ -1,25 +1,29 @@
 class_name HudPips
 extends Control
-## The four HP pips of the left gutter (Story 1.25 AC4, AC5; UX-DR32, UX-DR21, UX-DR138). Full =
-## a filled square in the HP role; empty = a 1 px outline in the EMPTY role, never a dim fill. HP
-## is lost from the bottom pip up (the HUD mock's 3 / 4). A lost pip cracks and shakes for
-## CRACK_TICKS, then is an outline (D6, tune after play); a heal, a rest or a respawn shows the new
+## The four HP pips of the left gutter (Story 1.25 AC4, AC5; UX-DR32, UX-DR21, UX-DR138), each a
+## heart (sonlm at the look, 2026-12-10: hearts instead of squares, and no heart icon over them).
+## Full = the heart in the HP role; empty = its 1 px outline in the EMPTY role, never a dim fill.
+## HP is lost from the bottom pip up (the HUD mock's 3 / 4). A lost pip is the cracked heart for
+## CRACK_TICKS, shaking for most of them, then an outline; a heal, a rest or a respawn shows the new
 ## HP at once, with no cue (UX gives a heal no animation).
-## Gutters routes the life's Health here and ticks it; this part holds no state object. The
-## invulnerability blink is the row's `modulate.a`, set by Gutters (blink()): alpha is not shape,
-## so it needs no redraw.
+## Gutters routes the life's Health here and ticks it; this part holds no state object.
+## The row never blinks and is never transparent (sonlm, 2026-12-10: "the healthbar shouldn't
+## disappear for a moment ... Keep it constant"). Until then its alpha followed the player's
+## invulnerability blink; nothing here writes `modulate` now.
 ## Time is physics ticks (D7): they run 60 a real second through a hitstop, and
 ## `delta / Engine.time_scale` misreads on the frame a hit lands.
 
-## Ticks (200 ms) a lost pip is the cracked square: the invulnerability blink's first lit run, so
-## the pip cracks while the row is lit, the row goes dark as the crack ends, and it comes back with
-## the pip as an outline (D6; EXPERIENCE Game Feel "HP lost").
-const CRACK_TICKS := 12
+## Ticks (500 ms) a lost pip is the cracked heart (DESIGN Components, HP pip; EXPERIENCE Game
+## Feel "HP lost"). Was 12 (200 ms) with a shake of 1 px: sonlm at the laptop look, 2026-12-09, "it
+## barely shakes". Shorter than the invulnerability (36 ticks, and more through a hitstop), so no
+## hit lands on a pip that is still cracked, and shorter than World's respawn delay, so a lethal
+## hit's crack is over before the next life.
+const CRACK_TICKS := 30
 const SHAKE_STEP := 3  ## ticks each shake offset holds (50 ms)
-## px in x per step: right, left, right, then still for the last three ticks. Drawn as an offset
-## inside the draw, never a node's position (D5). A crack tuned longer than the table (CRACK_TICKS
-## is tuned after play) holds its last entry, still, to its end.
-const SHAKE_X: Array[int] = [1, -1, 1, 0]
+## px in x per step: six steps of 2 px (right first), two of 1 px, then still for the last six
+## ticks. Drawn as an offset inside the draw, never a node's position (D5). A crack tuned longer
+## than the table holds its last entry, still, to its end.
+const SHAKE_X: Array[int] = [2, -2, 2, -2, 2, -2, 1, -1, 0]
 
 var _hp := Health.MAX
 var _crack_start := -1  # Engine.get_physics_frames() of the hit whose crack is drawing; -1 none
@@ -77,13 +81,7 @@ func tick(now: int) -> void:
 		queue_redraw()
 
 
-## The invulnerability blink (EFFECTS pip_blink): the whole row's alpha.
-func blink(alpha: float) -> void:
-	if modulate.a != alpha:
-		modulate.a = alpha
-
-
-## UX-DR127: under reduced motion the cracked square sits still for the same ticks.
+## UX-DR127: under reduced motion the cracked heart sits still for the same ticks.
 func _shake_at(t: int) -> int:
 	@warning_ignore("integer_division")
 	return 0 if Fx.reduced_motion() else SHAKE_X[mini(t / SHAKE_STEP, SHAKE_X.size() - 1)]
@@ -96,13 +94,12 @@ func shapes() -> Array[Dictionary]:
 	var empty := Game.palette.color(Palettes.Role.EMPTY)
 	for n in Health.MAX:
 		var at := Vector2i(HudArt.PIP_X, HudArt.VALUE_TOP + HudArt.PIP_PITCH * n)
-		var square := Rect2(at, Vector2i(HudArt.PIP_SIZE, HudArt.PIP_SIZE))
 		if n < _hp:  # a pip that is full by the current HP never shows a crack
-			out.append({rect = square, color = full})
+			HudArt.add(out, HudArt.runs(HudArt.HEART, at), full)
 		elif _crack_start >= 0 and n >= _crack_from and n < _crack_to:
-			HudArt.add(out, HudArt.runs(HudArt.PIP_CRACK, at + Vector2i(_offset, 0)), full)
+			HudArt.add(out, HudArt.runs(HudArt.HEART_CRACK, at + Vector2i(_offset, 0)), full)
 		else:
-			HudArt.add(out, HudArt.outline(square), empty)
+			HudArt.add(out, HudArt.runs(HudArt.HEART_EMPTY, at), empty)
 	return out
 
 

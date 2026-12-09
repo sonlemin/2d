@@ -3,10 +3,10 @@ extends Control
 ## The two HUD gutters either side of the 360 px play area (UX-DR18), and the gutter HUD's binder
 ## (Story 1.25; FR36, AR39). Flat strips: their fill and the clear colour follow the active zone's
 ## gutter role (Story 1.18, UX-DR4). Over the strips, four parts built in code (no .tscn, D15), in
-## this order: HudFrame (rules, heart, chain link), HudPips, HudEmbers, HudSaveIcon; Stories 1.26
+## this order: HudFrame (rules), HudPips, HudEmbers, HudSaveIcon; Stories 1.26
 ## and 1.27 add theirs after them. A part draws; this script listens and routes.
 ## Bound once, in _ready(), to what lasts all session (Game.dive, Game.save_succeeded,
-## Game.palette) and to World.player_spawned; bound again by bind_player() to every new life's
+## Game.palette, Game.display) and to World.player_spawned; bound again by bind_player() to every new life's
 ## ChainState and Health (AR39: per-life objects are rebound on player_spawned, and nothing keeps
 ## a previous player). Every connection is a method, never a lambda (a captured RefCounted leaks),
 ## and no Player node is kept: only the two per-life state objects, to drop their connections.
@@ -21,7 +21,6 @@ var _embers: HudEmbers
 var _save_icon: HudSaveIcon
 var _chain: ChainState  # the bound life's, kept only to disconnect it at the next bind
 var _health: Health
-var _dead := false  # the bound life ended: its pips never blink (a dead player's invuln stops counting down)
 
 
 func _ready() -> void:
@@ -51,6 +50,11 @@ func _ready() -> void:
 	Game.dive.carried_changed.connect(_embers.show_carried)
 	_embers.show_carried(Game.dive.carried)
 	Game.save_succeeded.connect(_on_save_succeeded)
+	# The ember rows' layout follows the pixel scale (sonlm, 2026-12-10). Game.boot() starts the
+	# display inside World._ready(), after this: the first scale arrives through the signal. A
+	# World built later in the same session (a test) reads the scale that is already there.
+	Game.display.scale_changed.connect(_on_scale_changed)
+	_on_scale_changed(Game.display.scale)
 	# D2: World is reached through `owner`, the scene's root for every node of world.tscn. The
 	# first player_spawned is emitted inside World._ready(), which runs after this one, and the
 	# group `world` is still empty here: never look World up by group. Built alone (a test), there
@@ -61,7 +65,7 @@ func _ready() -> void:
 
 
 ## World.player_spawned (boot and every respawn): drops the last life's ChainState and Health and
-## follows the new one's, showing its values at once with no crack and no blink left over. A rest
+## follows the new one's, showing its values at once with no crack left over. A rest
 ## keeps its Player and emits no player_spawned: the HUD follows it through the signals alone.
 func bind_player(player: Player) -> void:
 	if _chain != null:
@@ -71,37 +75,22 @@ func bind_player(player: Player) -> void:
 		_health.damaged.disconnect(_on_damaged)
 	_chain = player.chain
 	_health = player.health
-	_dead = player.is_dead
 	_chain.held_changed.connect(_embers.show_held)
 	_health.changed.connect(_pips.show_hp)
 	_health.damaged.connect(_on_damaged)
-	# The old Player is freed with its own connections; this one is new, so never connected twice.
-	if not player.died.is_connected(_on_player_died):
-		player.died.connect(_on_player_died)
 	_pips.clear_crack()
 	_pips.show_hp(_health.hp)
-	_pips.blink(_blink_alpha())
 	_embers.show_held(_chain.held)
 
 
 ## The crack and the flicker count physics ticks (D7): the UI layer always processes, so they run
-## 60 a real second through a hitstop and a pause. The blink alone follows game time, on purpose:
-## it is the player's own health.invuln, read after the Player's tick (the UI layer comes after
-## the Player in the tree), so the pips and the sprite blink as one.
+## 60 a real second through a hitstop and a pause. Nothing in the HUD follows game time: the pip
+## row blinked with the player's invulnerability until sonlm's look of 2026-12-10 ("the healthbar
+## shouldn't disappear for a moment"), and is whole at all times since.
 func _physics_process(_delta: float) -> void:
 	var now := Engine.get_physics_frames()
 	_pips.tick(now)
-	_pips.blink(_blink_alpha())
 	_embers.tick(now)
-
-
-## Whole while the tree is paused: game time stops there, so a pause that landed in the blink's
-## dark run would hide the pips for as long as it lasted, which is when a player who was just hit
-## reads their HP (code review of 1.25; sonlm, 2026-12-07). The blink picks up again on resume.
-func _blink_alpha() -> float:
-	if _health == null or _dead or get_tree().paused:
-		return 1.0
-	return Fx.blink_alpha(_health.invuln)
 
 
 ## Health.damaged comes before Health.changed, with the HP already lowered: the pips learn both
@@ -110,11 +99,10 @@ func _on_damaged(amount: int, _cause: StringName) -> void:
 	_pips.crack(_health.hp, amount, Engine.get_physics_frames())
 
 
-## A lethal hit also starts invulnerability, and a dead player never counts it down: without this
-## the pips of a dead life would blink, or sit half-transparent, until the respawn.
-func _on_player_died() -> void:
-	_dead = true
-	_pips.blink(1.0)
+## Game.display.scale_changed (a resize, the first window): the ember rows' layout, DESIGN's rule
+## in HudArt.stacked_at().
+func _on_scale_changed(pixel_scale: float) -> void:
+	_embers.set_stacked(HudArt.stacked_at(pixel_scale))
 
 
 ## The slot number is ignored: any written slot is a save (UX-DR41).

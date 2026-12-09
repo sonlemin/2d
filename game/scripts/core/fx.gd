@@ -107,11 +107,9 @@ const EFFECTS := {
 	&"flare_light": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
 			why = "a toss adds one steady light at the pre-toss radius where the player's own light already is, while the player's eases down to the new chain (flare.gd, player.gd): brightness steps once and never blinks; the cap's swap removes one light as it adds one, and a toss needs a Light tap and 2 links, so four taps from a full chain are the most before the next pogo"},
 	&"held_flicker": {kind = Kind.PULSE, hz = 60.0 / (2 * FLICKER_TICKS), fn = "flicker_next", reduced = "reduce flashing: the still ember",
-			why = "one pixel of the gutter's 5 x 5 held ember changes at most every FLICKER_TICKS (20), 3 changes a second, in the same colour and alpha: a change of shape, never of brightness (hud_embers.gd, Story 1.25 D7)"},
+			why = "two cells of the top edge of the gutter's held ember (2 px of the 5 x 5 grid side by side; 8 px of 10 x 10 in the stacked block; sonlm's looks of 2026-12-10) change at most every FLICKER_TICKS (20), 3 changes a second, in the same colour and alpha: a change of shape, never of brightness (hud_embers.gd, Story 1.25 D7)"},
 	&"pip_crack": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "reduced motion: no shake",
-			why = "one per hit on the player, and hits are at least the 0.6 s invulnerability apart: a 7 x 7 pip changes shape for 12 ticks, shaken 1 px, and empties to an outline; nothing flashes (hud_pips.gd, Story 1.25 D6)"},
-	&"pip_blink": {kind = Kind.BLINK, hz = INVULN_BLINK_HZ, fn = "", reduced = "reduce flashing: steady transparency (STEADY_ALPHA)",
-			why = "the gutter's pip row draws blink_alpha() of the same health.invuln as the player's sprite, read on the tick after the Player's, so the two blink as one; while the tree is paused the row is whole, since the timer stands still and a pause in the dark run would hide the pips (gutters.gd, Story 1.25)"},
+			why = "one per hit on the player, and hits are at least the 0.6 s invulnerability apart: a 7 x 7 heart pip changes shape for 30 ticks, shaken 2 px then 1 px for the first 24, and empties to an outline; nothing flashes, and the row never blinks (hud_pips.gd, Story 1.25 D6; lengthened from 12 ticks and 1 px at sonlm's look, 2026-12-09; the row's blink removed at the look of 2026-12-10)"},
 	&"autosave_icon": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
 			why = "the gutter's lantern appears once per save and is steady for its whole 1000 ms hold (hud_save_icon.gd, Story 1.25; UX-DR41)"},
 	&"anchor_light": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
@@ -210,8 +208,8 @@ static func reduced_motion() -> bool:
 
 ## The invulnerability blink's alpha with `remaining` s of it left: lit for INVULN_LIT of each
 ## 1 / INVULN_BLINK_HZ period, dark for the rest (M1's 0.25 s of 0.4 s), or STEADY_ALPHA throughout
-## under reduce flashing (UX-DR126). 1.0 once it is over. The gutter's pip row draws the same value
-## from the same health.invuln (EFFECTS pip_blink, Story 1.25).
+## under reduce flashing (UX-DR126). 1.0 once it is over. The player's sprite alone: the gutter's
+## pip row drew it too until sonlm's look of 2026-12-10, and is whole at all times since.
 static func blink_alpha(remaining: float) -> float:
 	if remaining <= 0.0:
 		return 1.0

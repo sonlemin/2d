@@ -388,7 +388,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   [UX: DESIGN → Layout & Spacing] [Owner: E1]
 - UX-DR19: HUD spacing tokens:
   - Icons and values: icon-top 10, value-top 24, gutter-icon 7, ember-icon 5.
-  - Pips and embers: pip-size 7, pip-pitch 10, ember-row-pitch 12, ember-text-offset 8.
+  - Pips and embers: pip-size 7, pip-pitch 10, ember-row-pitch 12, ember-text-offset 8; the stacked ember block (Story 1.25, UX-DR33): ember-block-top 120, ember-block-icon 10, ember-text-drop 12, ember-block-pitch 34, ember-block-scale-max 2.
   - Meter: segment 12×6, pitch 9, base-y 258.
   - Notch 3×6, notch-offset 2. Grace bar width 2, gap 2.
   - Alert: frame 1, eye-top 68, eye 7×5.
@@ -414,7 +414,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - The menu's "lantern glow" is the ember cursor alone: no halo, no light band.
   [UX: DESIGN → Shapes, Elevation & Depth, Do's and Don'ts] [Owner: E1]
 - UX-DR22: Default icon art (D4), `X` = drawn pixel:
-  - Heart 7×7: `.XX.XX.|XXXXXXX|XXXXXXX|XXXXXXX|.XXXXX.|..XXX..|...X...`
+  - Heart 7×7: `.XX.XX.|XXXXXXX|XXXXXXX|XXXXXXX|.XXXXX.|..XXX..|...X...`. Since sonlm's look of Story 1.25 (2026-12-10) the heart is the HP pip itself, with an empty frame `.XX.XX.|X..X..X|X.....X|X.....X|.X...X.|..X.X..|...X...` and a cracked frame `.XX.XX.|XXX.XXX|XXXX.XX|XXX.XXX|.X.XXX.|..X.X..|...X...`; no heart icon stands over the pips.
   - Chain link 7×7: `..XXX..|.X...X.` ×5 `|..XXX..`
   - Eye open 7×5: `..XXX..|.X...X.|X..X..X|.X...X.|..XXX..`
   - Eye half 7×3: `.XXXXX.|X..X..X|.XXXXX.`
@@ -438,7 +438,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - Death-card ember count: 500 ms.
   - Menu repeat: 400 ms, then every 80 ms.
   - Alert pulse ≤ 2 Hz, and at least 400 ms per alert.
-  - Invulnerability blink: 2.5 Hz for 0.6 s.
+  - Invulnerability blink: 2.5 Hz for 0.6 s (the player; the HP pips never blink, sonlm 2026-12-10).
   - Autosave icon: at least 1000 ms.
   - "Not saved" note: 3 s.
   - Death card: skip lockout 0.6 s, auto-advance about 3 s.
@@ -465,20 +465,24 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - Present in every scene, including the hub and the Weaver arena.
   [UX: DESIGN → Components > Gutter, Layout & Spacing; EXPERIENCE → Component Patterns] [Owner: E1 (arena E2, hub E5)]
 - UX-DR31: Gutter icons, static, in the label colour:
-  - Heart: left gutter, 7×7, centred x 30, top y 10.
-  - Chain link: right gutter, 7×7, centred x 450, top y 10.
+  - Heart: left gutter, 7×7, centred x 30, top y 10. Removed at the Story 1.25 look (sonlm, 2026-12-10): the four pips are hearts, and nothing stands over them.
+  - Chain link: right gutter, 7×7, centred x 450, top y 10. Hidden at the Story 1.25 look (sonlm, 2026-12-10: alone it reads as a 0) until Story 1.26 puts the chain number under it and redraws or drops it.
   - No ember section icon: y 80 stays empty, and the held/carried row icons act as the header.
   [UX: DESIGN → Layout & Spacing > Gutter HUD coordinates] [Owner: E1]
 - UX-DR32: HP pips:
-  - 4 vertical 7×7 squares at 10 px pitch: x 26, y 24 + 10·n for n = 0–3, ending at y 60.
+  - 4 vertical 7×7 squares at 10 px pitch: x 26, y 24 + 10·n for n = 0–3, ending at y 60. Hearts since sonlm's look of Story 1.25 (2026-12-10), at the same places: full = the heart, empty = its 1 px outline; the row never blinks.
   - Full = filled in the HP colour. Empty = 1 px outline in the Empty colour.
   - Updates on hit and heal; a lost pip becomes an outline.
   [UX: DESIGN → Components > HP pip; EXPERIENCE → Component Patterns] [Owner: E1]
 - UX-DR33: Ember counter, two rows in the left gutter:
-  - Held row: icon at x 14, y 96, `+N` text at x 22, y 95, both amber. The icon flickers while held > 0. Held counts up with hits.
+  - Held row: icon at x 14, y 96, `+N` text at x 22, y 95, both amber. The icon flickers while held > 0 (its top edge narrowed to one cell and back, two cells of shape; sonlm's looks of 2026-12-10: one cell went unnoticed, four were "a little distracting"). Held counts up with hits.
   - Carried row: solid icon (no flicker) at x 14, y 108, count at x 22, y 107, both in the HP colour.
+  - Changed at the Story 1.25 looks (sonlm, 2026-12-09 and 2026-12-10): the 8 px counts could not be read at Deck size, and the stacked 16 px block looked "a bit off" on a large screen. So the two rows above show at a pixel scale of ×3 or larger, and at ×2 or smaller (Steam Deck, the 960×540 web page) the HUD draws the stacked block by itself:
+    - Held: a 10×10 icon (the ember ×2) at x 25–34, top y 120, and `+N` at 16 px centred under it, cap top y 132, both amber.
+    - Carried: a solid 10×10 icon, top y 154, and the count at 16 px centred under it, cap top y 166, both in the HP colour.
+    - A count wider than the 58 px usable gutter at 16 px (100,000 and up) is drawn at 8 px (the agent's default at Story 1.25; a stopgap until Story 5.16's short form).
   - On bank, held moves to carried. On rest, carried flies to the bank.
-  - Must fit `+999` (about 20 px, x 22–42) and `+1240` (about 25 px, to x 47).
+  - Must fit `+999` (about 20 px, x 22–42) and `+1240` (about 25 px, to x 47); stacked, `+999` (38 px at 16 px) and `+1240` (48 px) in the 58 px usable gutter.
   [UX: DESIGN → Components > Ember counter, Typography > Measured widths; EXPERIENCE → Component Patterns] [Owner: E1]
 - UX-DR34: Chain number:
   - Right gutter, centred x 450, top y 24; ends by y 56 at 32 px.
@@ -808,6 +812,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - Meter, notch and grace bar: as the default layout.
   [UX: DESIGN → Large HUD layout; EXPERIENCE → Component Patterns] [Owner: E7]
 - UX-DR103: Large HUD capacity: `+999` (about 40 px) and `+1240` (about 50 px) at 16 px must fit 58 px. Six characters (`+12400`, about 60 px) don't fit; that case is open (O12). [UX: DESIGN → Large HUD layout] [Owner: E7]
+  - Story 1.25 (2026-12-09, 2026-12-10): the ember block of UX-DR102 is built and shows by itself at a pixel scale of ×2 or smaller (UX-DR33), so this capacity is tested there. Measured: `+999` 38 px, `+1250` 48 px, `+99999` 58 px (it fits); 100,000 and up are drawn at 8 px. What is left for E7 is the option that shows the block at every scale, the chain icon and the alert eye; the 14×14 heart has no place since the pips are hearts (ledger, Story 7.4).
 
 #### Flows
 
@@ -829,7 +834,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   4. The telegraph shows the frame and eye for 0.9 s.
   5. Tapping Light inside the window does a Flare Toss (allowed because the meter is past the notch), removing the hatched top half.
   6. Pogo to a ledge: the chain banks with a chord.
-  - Failure path: a pip cracks and becomes an outline, the pips blink, and the segments fall away and dim.
+  - Failure path: a pip cracks and becomes an outline, the player blinks, and the segments fall away and dim.
   [UX: EXPERIENCE → J2] [Owner: E1 (audio parts E3)]
 - UX-DR107: J3, death and cache run:
   1. The death card shows cause, tip and tier line, with gutter losses.
@@ -918,7 +923,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - Hit flash → a short dim.
   - Pogo sparks → smaller.
   - Alert frame → solid, no pulse.
-  - Invulnerability (pips and player) 2.5 Hz blink → steady transparency.
+  - Invulnerability (the player; the pips never blink, sonlm 2026-12-10) 2.5 Hz blink → steady transparency.
   - Bank burst and bloom → toned down.
   [UX: EXPERIENCE → Game Feel & Juice] [Owner: E1]
 - UX-DR127: Reduced motion (toggle):
@@ -957,7 +962,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - The meter empties.
   - Under reduced motion the popup does not rise.
   [UX: EXPERIENCE → Game Feel & Juice, State Patterns > Chain bank] [Owner: E1 (chord E3)]
-- UX-DR138: HP lost: the pip cracks and shakes, then becomes an outline (no shake under reduced motion). Then the invulnerability blink: pips blink at 2.5 Hz for 0.6 s. [UX: EXPERIENCE → Game Feel & Juice, State Patterns > Invulnerability] [Owner: E1]
+- UX-DR138: HP lost: the pip cracks and shakes, then becomes an outline (no shake under reduced motion). Then the invulnerability blink, 2.5 Hz for 0.6 s, on the player only: the pips never blink and are always drawn whole (sonlm at the Story 1.25 look, 2026-12-10; until then the pips blinked too). [UX: EXPERIENCE → Game Feel & Juice, State Patterns > Invulnerability] [Owner: E1]
 - UX-DR139: Chain break: segments fall away and dim with no flash, and the number returns to 0 in the Empty colour. Chain 0 shows all segments as outlines, with the notch still visible. [UX: EXPERIENCE → State Patterns > Chain break / Chain 0] [Owner: E1]
 - UX-DR140: Flare thrown: half the chain goes (GDD Flare Toss), the meter drops, and the flare burns in the world for 4 s, fading over its last 1 s (diegetic flare burn). [UX: EXPERIENCE → State Patterns > Flare thrown, HUD & Diegetic UI] [Owner: E1]
 - UX-DR141: Chain at cap (20): the meter is full and hits still pay. Any extra cue at the cap is open (O11). [UX: EXPERIENCE → State Patterns > Chain at cap] [Owner: E1 (base), E7 (O11)]
@@ -1022,7 +1027,7 @@ Also stated:
 - O9: Hub and Layer 2 palettes, their UI tokens and floor checks, and the landing-arena UI palette. [Owner: E5/E6]
 - O10: Whether the Weaver's bite telegraph shows the alert frame; how the Swing unlock is shown; how a phase-2 respawn reaches the landing arena. [Owner: E2/E6]
 - O11: Extra cue at chain cap. [Owner: E7]
-- O12: Large HUD ember display above 4 digits; text scale layout for menus, speech and journal. [Owner: E7]
+- O12: Large HUD ember display above 4 digits; text scale layout for menus, speech and journal. [Owner: E7] The ember half has a default since Story 1.25 (2026-12-09): 8 px for a count wider than the gutter at 16 px; the agent's default, a stopgap until Story 5.16's short form.
 - O14: Mono audio and separate sliders [Owner: E3]; the full list of visual sound cues [Owner: E7].
 - O15: Accessibility persona or test pass (colour-blind sim, sound off, ×2). [Owner: E7]
 - O18: Tab widths and CJK glyph size for later localisation. [Owner: ? (post-M2)]
@@ -1990,13 +1995,13 @@ So that the play area stays clear and I always know what I'm risking.
 
 **Given** the gutters
 **When** they draw
-**Then** the two 60 px gutters beside the 360 px play area have the 1 px inner and outer rules in the zone rule colour, the heart icon (left, centred x 30, y 10) and chain-link icon (right, centred x 450, y 10), and no text except numbers (UX-DR14, UX-DR22, UX-DR30, UX-DR31)
+**Then** the two 60 px gutters beside the 360 px play area have the 1 px inner and outer rules in the zone rule colour, the heart icon (left, centred x 30, y 10) and chain-link icon (right, centred x 450, y 10), and no text except numbers (UX-DR14, UX-DR22, UX-DR30, UX-DR31; the heart icon was removed at sonlm's look of 2026-12-10, when the pips became hearts, and the chain-link icon is hidden since the same day until Story 1.26)
 **And** the M1 bottom controls bar and debug label HUD are gone; hierarchy is chain number, then HP, then embers; deposited embers never show on the dive HUD; only in-world UI, the death card and the station menu may cover the play area; all positions and timings use the DESIGN.md spacing and motion tokens; shapes are square, whole-pixel, empty = 1 px outline (UX-DR19, UX-DR21, UX-DR24, UX-DR26, UX-DR27, UX-DR28)
 
 **Given** HP and embers
 **When** they change
-**Then** 4 pips at x 26, y 24 + 10·n fill or outline (UX-DR32); the held row (amber, flickering while > 0) and carried row (solid, HP colour) sit at y 96 and y 108 and fit `+999` and `+1240` (UX-DR33)
-**And** a lost pip cracks, shakes (no shake under reduced motion) and outlines, then the pips blink at 2.5 Hz for 0.6 s, holding steady transparency instead under reduce flashing (UX-DR138, UX-DR126)
+**Then** 4 pips at x 26, y 24 + 10·n fill or outline (UX-DR32); the held row (amber, flickering while > 0) and carried row (solid, HP colour) sit at y 96 and y 108 and fit `+999` and `+1240` (UX-DR33; since sonlm's looks of 2026-12-09 and 2026-12-10 the rows are stacked at 16 px, icons at y 120 and y 154, while the pixel scale is ×2 or smaller; and the pips are hearts)
+**And** a lost pip cracks, shakes (no shake under reduced motion) and outlines, then the pips blink at 2.5 Hz for 0.6 s, holding steady transparency instead under reduce flashing (UX-DR138, UX-DR126; removed at sonlm's look of 2026-12-10: the pips never blink)
 **And** the held row's flicker runs at ≤ 3 changes per second through the Fx gate and is steady under reduce flashing
 **And** on `save_succeeded` the steady lantern autosave icon (left gutter, y 252) shows for ≥ 1000 ms (UX-DR41)
 

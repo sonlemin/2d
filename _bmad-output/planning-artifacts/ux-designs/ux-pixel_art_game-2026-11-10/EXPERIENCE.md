@@ -94,7 +94,7 @@ The [HUD mock](mockups/key-hud.html) draws these states.
 | Element | Where | Shows | Diegetic? |
 |---|---|---|---|
 | Gutter icon | Both gutters, top | Heart, ember, chain link in place of text labels | No |
-| HP pip | Left gutter | 4 HP; empty pips are outlines | No |
+| HP pip | Left gutter | 4 HP as hearts; empty pips are outlines | No |
 | Ember counter | Left gutter | Held `+N` (flickering icon), carried count (solid icon) | No |
 | Chain number | Right gutter | Links, large | No |
 | Chain meter | Right gutter | 20 segments to the cap | No |
@@ -186,7 +186,7 @@ Behaviour and copy only. DESIGN.md Components gives the visual spec under the sa
 |---|---|
 | Gutter | Always present, in every scene including the hub and the Weaver arena. Tint follows the active palette zone and cross-fades at a zone boundary (Game Feel & Juice). |
 | Gutter icon | Static. Icons replace text labels, so the gutters carry no localised text. |
-| HP pip | Updates on hit and heal. A lost pip becomes an outline. Invulnerability blink per Game Feel & Juice. |
+| HP pip | Updates on hit and heal. A lost pip becomes an outline. The row never blinks and is always drawn whole (sonlm, 2026-12-10); the invulnerability blink is the player's alone. |
 | Ember counter | Held counts up with hits; its icon flickers while held embers exist. On bank, held moves to carried. On rest, carried flies to the bank. |
 | Chain number | Counts links. Size steps per Game Feel & Juice. Shows 0 in the empty colour. |
 | Chain meter | Fills one segment per link up to 20. During cling the links stay lit. On chain break, segments fall away and dim. |
@@ -217,7 +217,7 @@ Behaviour and copy only. DESIGN.md Components gives the visual spec under the sa
 | Death card | See State Patterns. |
 | Credits screen | Scroll or page through the credits; back returns to Options. |
 | Autosave icon | Shown while saving, for at least 1000 ms, steady (no blink). [ASSUMPTION — default, review] On failure (log 2026-11-11): the icon turns into the crossed icon, the field note "Not saved" shows for 3 s, and the crossed icon stays until a save succeeds. The save retries at the next rest, and the Pause note in the Pause tab explains the fix. |
-| Large HUD | Accessibility option. Swaps the gutter layout (DESIGN Layout & Spacing); numbers and icons double and the ember block stacks in the lower left gutter. No behaviour change. |
+| Large HUD | Accessibility option. Swaps the gutter layout (DESIGN Layout & Spacing); numbers and icons double and the ember block stacks in the lower left gutter. No behaviour change. Since Story 1.25 the HUD already draws the ember block that way by itself while the view's pixel scale is ×2 or smaller (sonlm, 2026-12-10; DESIGN Gutter HUD coordinates); the option shows it at every scale and changes the chain icon and the alert eye. |
 
 ## State Patterns
 
@@ -225,7 +225,7 @@ Behaviour and copy only. DESIGN.md Components gives the visual spec under the sa
 |---|---|---|
 | Alert | Lurker telegraph (GDD Lurker) | The alert frame pulses on both gutters (≤ 2 Hz) and the alert eye shows. Lasts the telegraph, at least 400 ms. Overlapping telegraphs merge: the frame stays until the last one ends, and the pulse does not restart. [ASSUMPTION — default, review] |
 | Stirring | Lurker stirs off-screen | Off-screen edge cue on that side (E1) + panned sound (E3). With visual sound cues on (E7), an edge marker shows too. |
-| Invulnerability | Hit taken | Pips blink for 0.6 s (Game Feel & Juice); steady transparency under reduce flashing. While the game is paused the pips are drawn whole: the blink's timer stops with the game, and a pause in its dark part would hide them (Story 1.25 code review, sonlm 2026-12-07). The blink goes on when the game resumes. |
+| Invulnerability | Hit taken | The player blinks for 0.6 s (Game Feel & Juice); steady transparency under reduce flashing. The pips do not blink: the row is drawn whole at all times (sonlm at the Story 1.25 look, 2026-12-10: "the healthbar shouldn't disappear for a moment"; until then the pips blinked with the player). |
 | Cling | Holding Jump at a wall while falling | Links stay lit; the grace bar and the cling cue drain; at empty the chain breaks and banks. Light drops per GDD. |
 | Flare ready | Chain ≥2 | The meter has reached the notch at segment 2. |
 | Flare thrown | Tap Light inside the tap window | Half the chain goes (GDD Flare Toss); the meter drops; the flare burns in the world for 4 s and fades over its last 1 s. |
@@ -277,8 +277,8 @@ UI-side decisions only. This table owns event → response, and other sections p
 | Link gained | Chain number moves up 1 px for 67 ms, then returns; one meter segment fills | Same |
 | Chain 3 / 6 / 10 | Chain number steps 24 → 26 → 28 → 32 px with the music layer (DESIGN Typography) | Same |
 | Bank | The bank popup rises and fades over 600 ms, then ember sprites fly from the player into the left-gutter counter, which counts up | Popup does not rise |
-| HP lost | Pip cracks and shakes for 200 ms, then becomes an outline (DESIGN Components, HP pip) | No shake: the cracked pip sits still for the same 200 ms |
-| Invulnerable | Pips blink at 2.5 Hz | Same |
+| HP lost | Pip cracks for 500 ms and shakes for the first 400 ms, then becomes an outline (DESIGN Components, HP pip) | No shake: the cracked pip sits still for the same 500 ms |
+| Invulnerable | Player blinks at 2.5 Hz; the pips stay whole (sonlm, 2026-12-10) | Same |
 | Chain break | Segments fall away and dim, no flash | Same |
 | Rest | Embers count into the bank | Same |
 | Menu move | Ember cursor eases 120 ms and flickers | Cursor jumps |
@@ -294,7 +294,7 @@ Reduce flashing (Accessibility, E1) changes these effects (log 2026-11-11):
 | Hit flash | Flash | A short dim |
 | Pogo sparks | Full | Smaller |
 | Alert frame | Pulses ≤ 2 Hz | Solid, no pulse |
-| Invulnerability | Pips (and player) blink at 2.5 Hz | Steady transparency |
+| Invulnerability | Player blinks at 2.5 Hz (the pips never blink; sonlm, 2026-12-10) | Steady transparency |
 | Bank burst and bloom | Full | Toned down |
 
 Note (2026-11-22, Story 1.19, sonlm): the white hit flash (67 ms) shows at most once per second; a hit inside that second shows only the blink. With the 2.5 Hz blink, hits back to back at the 0.6 s invulnerability would otherwise reach 4 flashes per second. The dim under reduce flashing (60% for 100 ms) shows on every hit. The second carries across a death, and a killing blow inside it shows no white: the death card is its feedback (sonlm, 2026-11-22, code review of Story 1.19).
@@ -315,7 +315,7 @@ Note (2026-11-22, Story 1.19, sonlm): the white hit flash (67 ms) shows at most 
 | Brightness | 4 levels in Options > Accessibility, replacing the M1 F1 hotkey; moves to Options > Video in E7. It changes only the world's ambient level: never light radii, what predators sense, the reserved colours or the HUD | E1 (decided 2026-11-12, A1) |
 | Rebinding | Every action, both devices | E7 |
 | Hold↔toggle | Cling toggle and Snuff toggle in Options > Accessibility (O13) | E1 |
-| Large HUD | Numbers and icons ×2, ember block stacked in the lower left gutter (DESIGN Layout & Spacing) | E7 |
+| Large HUD | Numbers and icons ×2, ember block stacked in the lower left gutter (DESIGN Layout & Spacing); the ember block already shows by itself at a pixel scale of ×2 or smaller since Story 1.25 | E7 |
 | Text scale | Menus, speech, journal. [OPEN] Layout. | E7 |
 | Timing assists | Game speed and timing assists. Separate settings, not difficulty. Runs that use them are kept out of Guild records. | E7 |
 | Visual sound cues | On-screen markers for predator sounds | E7 [ASSUMPTION] |
@@ -389,7 +389,7 @@ Failure path: Son dies before the station. The death card names the cause, and S
 5. **Climax:** Son taps V for Flare Toss. The meter is past the notch, so the toss is allowed. The hatched top half of the lit stack goes, and the flare draws the lurker while it burns its 4 s, fading over the last one.
 6. Son pogoes to a ledge. The chain banks and the music resolves on a chord.
 
-Failure path: the bite lands. An HP pip cracks and becomes an outline, the pips blink, and the chain breaks (segments fall away and dim).
+Failure path: the bite lands. An HP pip cracks and becomes an outline, the player blinks, and the chain breaks (segments fall away and dim).
 
 ### J3 — Death and cache run (Normal)
 
@@ -563,7 +563,7 @@ None (O1 decided 2026-11-11).
 - O9. [OPEN] Hub and Layer 2 palettes (GDD open), their UI tokens and floor checks (E5/E6).
 - O10. [OPEN] Whether the Weaver's bite telegraph shows the alert frame; how the Swing unlock is shown; how a phase-2 respawn reaches the landing arena (E2/E6).
 - O11. [OPEN] Extra cue at chain cap (E7).
-- O12. [OPEN] Large HUD ember display above 4 digits; text scale layout for menus, speech and journal (E7).
+- O12. [OPEN] Large HUD ember display above 4 digits; text scale layout for menus, speech and journal (E7). The ember half has a default since Story 1.25 (2026-12-09), which built the stacked 16 px block (shown at a pixel scale of ×2 or smaller since 2026-12-10): a count wider than the usable gutter at 16 px is drawn at 8 px (DESIGN Components, Ember counter); the agent's default, a stopgap until Story 5.16's short form.
 - O14. [OPEN] Hearing: mono audio and separate sliders (E3); the full list of visual sound cues (E7).
 - O15. [OPEN] An accessibility persona or test pass (colour-blind sim, sound off, ×2) (E7).
 - O18. [OPEN] Tab widths and CJK glyph size for later localisation.
