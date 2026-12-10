@@ -48,6 +48,7 @@ func run() -> void:
 		"test_grace_refill_mid_drain",
 		"test_grace_zero",
 		"test_grace_is_silent_and_apart",
+		"test_links_always_hold_embers",
 	]:
 		call(t)
 	if _failures == 0:
@@ -610,3 +611,39 @@ func test_grace_is_silent_and_apart() -> void:
 	c.break_chain()
 	c.lose()
 	check(c.cling_left == 0.75 and c.cling_grace == 1.0, "a cling, a hit, a toss, a break and a death leave the grace alone (got %s of %s)" % [c.cling_left, c.cling_grace])
+
+
+## A chain with links always holds embers (a counted hit pays at least 1, a toss leaves the
+## larger half), so every `ended` comes right after that break's own `banked`. Player._on_banked()
+## rests on it: a toss's share it stored is always written over before an end reads it, and is
+## never shown as a later end's bank (code review of Story 1.26).
+func test_links_always_hold_embers() -> void:
+	var bare := []  # "links / tosses" where the chain had links and no embers
+	var unpaired := []  # "links / by_hit" where the break's signals were not banked, then ended
+	for links in range(1, ChainStateScript.MAX_CHAIN + 4):
+		for by_hit: bool in [false, true]:
+			for tossed: bool in [false, true]:
+				var c = ChainStateScript.new()
+				var said: Array[String] = []
+				c.banked.connect(func(n: int) -> void: said.append("banked %d" % n))
+				c.ended.connect(func(_l: int, h: bool) -> void: said.append("ended %s" % h))
+				for i in links:
+					c.add_hit()
+				var tosses := 0
+				while tossed and c.count >= ChainStateScript.FLARE_MIN_LINKS:
+					c.toss_flare()
+					tosses += 1
+					if c.held <= 0:
+						bare.append("%d / %d" % [links, tosses])
+				if c.count <= 0 or c.held <= 0:
+					bare.append("%d / %d" % [links, tosses])
+				said.clear()
+				var held: int = c.held
+				if by_hit:
+					c.break_by_hit()
+				else:
+					c.break_chain()
+				if said != ["banked %d" % held, "ended %s" % by_hit]:
+					unpaired.append("%d / %s" % [links, by_hit])
+	check(bare.is_empty(), "from 1 link to past the cap, tossed down to 1 link or not, a chain with links always holds at least 1 ember (bare at %s)" % [bare])
+	check(unpaired.is_empty(), "...so every break of it emits `banked` with what was held and then `ended`, by a hit or not (wrong at %s)" % [unpaired])

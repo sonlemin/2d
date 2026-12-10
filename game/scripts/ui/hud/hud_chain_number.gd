@@ -14,7 +14,8 @@ extends Control
 ## Time is physics ticks: they run 60 a real second through a hitstop, and every hit starts one.
 
 ## Ticks (67 ms) the number stands CHAIN_POP higher after a link (DESIGN Typography, Chain number:
-## "for 67 ms (4 frames at 60 fps)"). A verdict at the laptop look.
+## "for 67 ms (4 frames at 60 fps)"). Kept at Story 1.26's laptop look (sonlm, 2026-12-10); still a
+## default until Story 1.30's review of the HUD defaults.
 const POP_TICKS := 4
 
 var _count := 0

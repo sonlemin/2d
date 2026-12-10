@@ -11,8 +11,9 @@ extends Node2D
 ## pause and a hitstop, as the grace itself does.
 ## Not a light and no LightSource: a predator senses nothing of it. Unshaded, or the room's
 ## darkness would hide it (a cling drops the light to its base).
-## Drawn as whole-pixel rects from shapes(), which a headless test reads (_draw() does not run
-## there). Fx.EFFECTS row cling_drain.
+## Drawn as whole-pixel rects from shapes(), which a headless test reads: _draw() runs there too
+## (probed on 4.7.2, code review of 1.26), but its pixels can't be read back. Fx.EFFECTS row
+## cling_drain.
 
 const WIDTH := 2  ## DESIGN spacing cling-cue-width 2px
 const HEIGHT := 8  ## DESIGN spacing cling-cue-height 8px

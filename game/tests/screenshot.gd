@@ -158,6 +158,8 @@ func _shoot_sheet(out: String) -> bool:
 		await _frames(1)
 		if img.get_size() != Vector2i(480, 270):
 			print("FAILED digits_sheet: page %d rendered %s, not 480x270" % [i + 1, img.get_size()])
+			for page in pages.slice(i + 1):  # built up front and never added: freed here, or they are left as orphans
+				page.queue_free()
 			return false
 		img.convert(Image.FORMAT_RGBA8)
 		sheet.blit_rect(img, Rect2i(0, 0, 480, 270), Vector2i(0, 270 * i))

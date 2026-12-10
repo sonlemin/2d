@@ -310,6 +310,10 @@ func _on_exit_reached(target: StringName, entry: StringName) -> void:
 	var chain: ChainState = _player.chain
 	if chain.count > 0:
 		chain.break_chain()  # FR6, ADR-2 backstop: a cut never lands mid-chain; banks like a landing
+		# The bank's popup is this room's and goes with it, and its embers fly (Story 1.26 D11).
+		# Its sparks would be played into this room by the Player's tick of this same frame and
+		# freed unseen: dropped, so they leave the burst's gate alone (code review of 1.26).
+		_player.drop_bank_burst()
 	enter_room(target, entry)
 
 

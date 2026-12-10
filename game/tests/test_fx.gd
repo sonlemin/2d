@@ -552,10 +552,16 @@ func _test_popup_motion() -> void:
 		var alpha_last := 1.0
 		var rose := 0  # frames on which the alpha went up
 		var sank := 0  # frames on which the popup moved down
+		# The longest frame after the first, s. The times below are sums of frame times judged to
+		# 0.1 s; the popup's tween counts the same frames, so a long one moves both alike (the
+		# first is 0.14 s on every run: it holds the test's own work before the loop). Printed so
+		# a failure on a busy host says what it was (code review of 1.26).
+		var worst := 0.0
 		var left := 600
 		while left > 0:
 			left -= 1
 			await get_tree().process_frame
+			worst = maxf(worst, get_process_delta_time()) if left < 599 else 0.0
 			if not is_instance_valid(l):
 				break
 			t += get_process_delta_time()
@@ -566,7 +572,7 @@ func _test_popup_motion() -> void:
 			if l.modulate.a == 1.0:
 				whole_until = t
 		var name := "under reduced motion" if reduced else "at the defaults"
-		check(not is_instance_valid(l) and absf(t - POPUP_S) < 0.1, "popup() %s frees itself %s s after it is made (lived %.2f s)" % [name, POPUP_S, t])
+		check(not is_instance_valid(l) and absf(t - POPUP_S) < 0.1, "popup() %s frees itself %s s after it is made (lived %.2f s; longest frame %.2f s)" % [name, POPUP_S, t, worst])
 		check(absf(whole_until - POPUP_HOLD_S) < 0.1 and rose == 0 and alpha_last < 0.35,
 				"...whole for the first %s s, then it only fades (whole until %.2f s, last alpha seen %.2f, %d frames brighter than the one before)" % [POPUP_HOLD_S, whole_until, alpha_last, rose])
 		if reduced:
@@ -643,16 +649,18 @@ func _test_bank_burst() -> void:
 	var t := 0.0
 	var alpha_last := b.modulate.a
 	var rose := 0
+	var worst := 0.0  # the longest frame after the first, s: printed, as in _test_popup_motion()
 	var left := 600
 	while left > 0 and is_instance_valid(b):
 		left -= 1
 		await get_tree().process_frame
+		worst = maxf(worst, get_process_delta_time()) if left < 599 else 0.0
 		if not is_instance_valid(b):
 			break
 		t += get_process_delta_time()
 		rose += 1 if b.modulate.a > alpha_last + 0.0001 else 0
 		alpha_last = b.modulate.a
-	check(not is_instance_valid(b) and absf(t - BANK_BURST_S) < 0.1 and rose == 0 and alpha_last < 0.2, "...the bloom only fades, and frees itself %s s in (lived %.2f s, last alpha seen %.2f, %d frames brighter)" % [BANK_BURST_S, t, alpha_last, rose])
+	check(not is_instance_valid(b) and absf(t - BANK_BURST_S) < 0.1 and rose == 0 and alpha_last < 0.2, "...the bloom only fades, and frees itself %s s in (lived %.2f s, last alpha seen %.2f, %d frames brighter; longest frame %.2f s)" % [BANK_BURST_S, t, alpha_last, rose, worst])
 	await get_tree().create_timer(0.3, true, false, false).timeout
 	check(not is_instance_valid(p), "...and the sparks free themselves after their lifetime")
 	Game.settings.set_value(&"reduce_flashing", true)

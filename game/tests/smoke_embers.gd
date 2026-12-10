@@ -15,6 +15,7 @@ extends Node
 
 const WorldScene := preload("res://scenes/world/world.tscn")
 const EmberCacheScene := preload("res://scenes/objects/ember_cache.tscn")
+const RoomHarness := preload("res://tests/room_harness.gd")
 const Spec := preload("res://tests/spec.gd")
 const TMP := "user://smoke_embers_tmp"
 ## m1_shaft spots on clean floor, away from P, the walkers and the hoverers' drift: the right wall
@@ -93,6 +94,7 @@ func run() -> void:
 	await test_saves()
 	await test_unknown_room()
 	await test_cache_hunt_harmless()
+	await test_standalone_recovery()
 	Game.reset_for_tests()
 	for f in DirAccess.get_files_at(TMP):
 		DirAccess.remove_absolute(TMP.path_join(f))
@@ -523,3 +525,35 @@ func test_cache_hunt_harmless() -> void:
 	await frames(30)
 	check(hits.is_empty() and l.state != Lurker.State.HUNT, "...with no damage and no new hunt in the 30 ticks after (got %s, state %s)" % [hits, Lurker.State.keys()[l.state]])
 	await _free_world()
+
+
+## Story 1.26 AC4: a cache in a room loaded standalone recovers silently. The harness has a node
+## in group `world` (lurkers and popups ask it) with no show_banked(), which is the path the
+## cache's has_method() guard is for: the embers are carried again, nothing is shown, and nothing
+## is a script error (the runner fails on one). No case held it until the code review of 1.26.
+func test_standalone_recovery() -> void:
+	var h := RoomHarness.build(self, &"t_spikes")  # P stands on a ledge, clear of the spikes
+	var p: Player = h.player
+	var room: Room = h.room
+	await frames(4)  # the player has landed
+	var stub: Node = get_tree().get_first_node_in_group(&"world")
+	Game.dive.add_carried(9)
+	Game.slot.apply_death(Game.dive, 0, room.id, p.position)
+	check(stub == h.world and not stub.has_method(&"show_banked") and Game.slot.has_cache() and Game.slot.cache_amount == 9 and Game.dive.carried == 0,
+			"(premise) a standalone room: the node in group `world` has no show_banked(), and the slot holds a cache of 9")
+	var before: Array = room.get_children().filter(func(n: Node) -> bool: return n is Label).map(func(n: Node) -> int: return n.get_instance_id())
+	var cache: EmberCache = room.spawn(EmberCacheScene, p.position)
+	var cache_id := cache.get_instance_id()
+	var took := false
+	for i in 12:  # an Area2D lists a body two physics frames after it is placed (probed, Story 1.24)
+		await frames(1)
+		if not Game.slot.has_cache():
+			took = true
+			break
+	await frames(2)
+	var labels: Array = room.get_children().filter(func(n: Node) -> bool: return n is Label and n.get_instance_id() not in before)
+	check(took and Game.dive.carried == 9 and not is_instance_id_valid(cache_id), "a cache touched there is recovered: the 9 are carried again and the node is gone (carried %d)" % Game.dive.carried)
+	check(labels.is_empty(), "...silently: no text in the room (got %d)" % labels.size())
+	RoomHarness.free_all(h)
+	await frames(2)
+	Game.reset_for_tests()

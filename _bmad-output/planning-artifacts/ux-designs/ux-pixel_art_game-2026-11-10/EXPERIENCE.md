@@ -195,7 +195,7 @@ Behaviour and copy only. DESIGN.md Components gives the visual spec under the sa
 | Flare cost hatch | Hatches the lit segments a toss would take. Shows only while a lurker is stirring or hunting and the chain is ≥ 2; hides at once when either stops being true (log 2026-11-11). A "show while V held" variant was dropped, since holding V is Snuff. |
 | Alert frame | Shows on both gutters while a lurker telegraph runs, pulsing at 2 Hz or slower. Pips, numbers and meter keep their colours. |
 | Alert eye | Shows and hides with the alert frame. |
-| Cling cue | Appears full by the player while clinging, drains top-down in step with the grace bar, refills on a pogo hit, and hides when the cling ends. [ASSUMPTION — default, review] |
+| Cling cue | Appears by the player with the grace that is left when a cling starts with a chain, and drains top-down in step with the grace bar. A landing or a pogo hit refills the grace; a new cling does not. Hidden when the cling ends, when the grace runs out, and at chain 0, where there is nothing to lose (Story 1.26). [ASSUMPTION — default, review] |
 | Off-screen edge cue | Shows on the side where a lurker stirs (GDD Lurker), level with it and tracking its height. The eye opens wider as it stirs: closed, half, open (log 2026-11-11). [ASSUMPTION] The glow pulses at 2 Hz, matching the lurker eye pulse. The glow never drops below its floor (DESIGN Colors). |
 | Glyph prompt | Appears above an interactable when the player is in range and hides out of range, at once, with no bob. Stays clamped inside the play area. The glyph follows the last-used device. [ASSUMPTION — default, review] |
 | Speech box | Opens on ↓ at an NPC. One line at a time; confirm advances. [OPEN] Typewriter reveal or instant; skip rules; line length. |
@@ -229,7 +229,7 @@ Behaviour and copy only. DESIGN.md Components gives the visual spec under the sa
 | Cling | Holding Jump at a wall while falling | Links stay lit; the grace bar and the cling cue drain together; at empty the chain breaks and banks, and both go. With no chain, neither shows. Light drops per GDD. |
 | Flare ready | Chain ≥2 | The meter has reached the notch at segment 2. |
 | Flare thrown | Tap Light inside the tap window | Half the chain goes (GDD Flare Toss); the meter drops at once and the number shows the new count with no pop; no popup; the flare burns in the world for 4 s and fades over its last 1 s. |
-| Chain bank | Landing / Snuff / cling timeout / room exit | Held → carried with popup and chord; the meter empties at once, with no fall; the banked embers fly into the carried row. At a room exit the popup goes with the old room and the embers fly through the cut. |
+| Chain bank | Landing / Snuff / cling timeout / room exit | Held → carried with popup and chord; the meter empties at once, with no fall; the banked embers fly into the carried row. At a room exit the popup goes with the old room and the embers fly through the cut: the flight is the exit's cue (sonlm, 2026-12-10). A bank on the very tick the player dies shows nothing of itself (sonlm, 2026-12-10). |
 | Chain break | Chain lost to a hit, or a death | Meter segments fall away and dim over 300 ms. No flashing. The number returns to 0. No popup. |
 | Chain 0 | No links | The number shows 0 in the label colour; all segments are outlines; the notch stays visible. |
 | Chain at cap | 20 links | Meter full; hits still pay (GDD). [OPEN] Any extra cue at cap. |
@@ -496,7 +496,7 @@ The open-item triage filled these (log 2026-11-11). Each is tagged `[ASSUMPTION 
 
 | # | Item | Default | Spec |
 |---|---|---|---|
-| D1 | Chain number steps and pop | Hand-pixelled numerals at 24 / 26 / 28 / 32 px for 0–2 / 3–5 / 6–9 / 10+ links; pop = up 1 px for 67 ms | DESIGN Typography |
+| D1 | Chain number steps and pop | Pixel-grid numerals at 24 / 26 / 28 / 32 px (24 and 32 are the UI font ×3 and ×4, 26 and 28 hand-pixelled) for 0–2 / 3–5 / 6–9 / 10+ links; pop = up 1 px for 67 ms | DESIGN Typography |
 | D2 | Text outline | 1 px, 4-sided, zone surface colour, only for text and cues over the play area | DESIGN Typography |
 | D3 | Cling cue and grace-bar colour | Cue = 2 × 8 px bar beside the player, drains top-down; both in the zone HP colour | DESIGN Components |
 | D4 | Icon art and ember header | 7 × 7 heart and chain link, 7 × 5 eye, 7 × 7 lantern (pixel art in Shapes); no ember section icon | DESIGN Shapes |

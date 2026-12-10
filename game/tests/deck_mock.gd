@@ -16,7 +16,6 @@ extends RefCounted
 ## they draw the regions themselves.
 const REGION := &"region"
 const CHAIN_PEAK_SIZE := 32  ## DESIGN chain-number-peak (10 links and up)
-const CHAIN_BASE_SIZE := 24  ## DESIGN chain-number (0–2 links)
 const CHAIN_X := 450  ## DESIGN Gutter HUD coordinates "Chain number: centred x 450"
 const VALUE_TOP := 24  ## DESIGN spacing value-top
 const SHEET_ZONE := &"violet"  ## the art sheet's first page: the zone of the shipped shaft, the one a build shows today
@@ -255,17 +254,15 @@ static func _bitmap(root: Control, at: Vector2, rows: Array, c: Color, region: S
 			_rect(root, Rect2(at.x + start, at.y + y, x - start, 1), c, region)
 
 
-## A Label whose cap top lands on `cap_at` (Story 1.17: Labels sit at y − CAP_TOP). Size 8 uses the
-## HudValue variation (DESIGN hud-value); larger sizes stand in for the chain numerals.
-static func _text(root: Control, s: String, cap_at: Vector2, c: Color, region: StringName, font_size := TextStyle.SIZE) -> Label:
+## A Label whose cap top lands on `cap_at` (Story 1.17: Labels sit at y − CAP_TOP), in the
+## HudValue variation (DESIGN hud-value). The chain number is drawn from HudDigits, never as text
+## (Story 1.26; _number()).
+static func _text(root: Control, s: String, cap_at: Vector2, c: Color, region: StringName) -> Label:
 	var l := Label.new()
 	l.text = s
-	if font_size == TextStyle.SIZE:
-		l.theme_type_variation = ThemeBuilder.HUD_VALUE
-	else:
-		l.add_theme_font_size_override(&"font_size", font_size)
+	l.theme_type_variation = ThemeBuilder.HUD_VALUE
 	l.add_theme_color_override(&"font_color", c)
-	l.position = Vector2(cap_at.x, cap_at.y - cap_top(font_size))
+	l.position = Vector2(cap_at.x, cap_at.y - cap_top(TextStyle.SIZE))
 	if region != &"":
 		l.set_meta(REGION, region)
 	root.add_child(l)

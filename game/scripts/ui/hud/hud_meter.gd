@@ -16,8 +16,8 @@ extends Control
 ## and this part keeps no clock for it. The fall counts physics ticks, 60 a real second.
 ## Nothing here writes `modulate`: a falling segment's alpha is its own colour's.
 
-## Ticks (300 ms) a broken chain's segments fall and fade (EXPERIENCE Game Feel, "Chain lost";
-## a verdict at the laptop look).
+## Ticks (300 ms) a broken chain's segments fall and fade (EXPERIENCE Game Feel, "Chain break").
+## Kept at Story 1.26's laptop look (sonlm, 2026-12-10).
 const FALL_TICKS := 18
 ## The fall's distance at tick t is t * t / FALL_DIVISOR px, whole: 0, 3, 12 and 24 px at t 0, 6,
 ## 12 and 17. Gravity's shape, in screen pixels.
@@ -27,6 +27,9 @@ var _count := 0
 var _fall_start := -1  # Engine.get_physics_frames() of the break whose fall is drawing; -1 none
 var _fall_count := 0  # segments 1 to _fall_count are the ones falling
 var _fall_t := 0  # the fall's tick as last drawn
+## The fall that was drawing when the last break started its own, as (start, count, tick); x -1
+## none. A safe end has no fall, so clear_fall() puts this one back (code review of 1.26).
+var _under := Vector3i(-1, 0, 0)
 var _cling := false  # show_cling()'s last `on`
 var _fraction := 0.0  # show_cling()'s last fraction
 var _grace := 0  # the grace bar's height in px as last drawn; 0 none
@@ -43,10 +46,12 @@ func lit() -> int:
 
 ## ChainState.changed, on physics frame `now`. Higher: the new segments are lit at once. Lower
 ## and above 0 (a toss): the spent ones are outlines at once. 0 from a live chain: outlines at
-## once, and those segments start to fall; a break during a fall restarts it with the new ones.
+## once, and those segments start to fall; a break during a fall restarts it with the new ones
+## (a hit's break; a safe end's is taken back by clear_fall(), and the first fall goes on).
 func show_count(count: int, now: int) -> void:
 	if count == _count:
 		return
+	_under = Vector3i(_fall_start, _fall_count, _fall_t) if count == 0 else Vector3i(-1, 0, 0)
 	if count == 0:
 		_fall_start = now
 		_fall_count = _count
@@ -56,11 +61,16 @@ func show_count(count: int, now: int) -> void:
 	queue_redraw()
 
 
-## ChainState.ended(_, false), through Gutters: a safe end has no fall.
+## ChainState.ended(_, false), through Gutters: a safe end has no fall. A hit's fall that was
+## drawing when this end came goes on (DESIGN Components, Chain meter: a new chain during a fall
+## lights its segments under the falling ones; a hit, one link and a landing fit in its 18 ticks).
 func clear_fall() -> void:
 	if _fall_start < 0:
 		return
-	_fall_start = -1
+	_fall_start = _under.x
+	_fall_count = _under.y
+	_fall_t = _under.z
+	_under = Vector3i(-1, 0, 0)
 	queue_redraw()
 
 
@@ -68,6 +78,7 @@ func clear_fall() -> void:
 func reset(count: int) -> void:
 	_count = count
 	_fall_start = -1
+	_under = Vector3i(-1, 0, 0)
 	_cling = false
 	_fraction = 0.0
 	_grace = 0
@@ -101,7 +112,8 @@ func tick(now: int) -> void:
 		return
 	var t := now - _fall_start
 	if t >= FALL_TICKS:
-		clear_fall()
+		_fall_start = -1
+		queue_redraw()
 	elif t != _fall_t:
 		_fall_t = t
 		queue_redraw()

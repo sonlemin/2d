@@ -176,8 +176,8 @@ NFR4: Memory ≤ 512 MB RAM on desktop, ≤ 300 MB in a web tab.
 NFR5: Web build: 60 FPS in desktop Chrome or Firefox on the laptop at the 960×540 (×2) embed; download under 30 MB; playable within 10 s on a 50 Mbps link; pauses when the tab loses focus.
 NFR6: Display: 480×270 viewport, integer scaling only (×2, ×3, ×4), nearest filtering, letterboxed; on web, if the window is below ×2 the click-to-play gate suggests fullscreen.
 NFR7: Platforms: Windows and Linux desktop, web/itch.io for playtests; Godot 4.7.2, GDScript only, GL Compatibility renderer.
-NFR8: Flash safety: no more than 3 flashes per second anywhere (pulses ≤ 2 Hz, blinks 2.5 Hz); every flashing, shaking, pulsing or easing effect honours reduce flashing, screen shake and reduced motion; the cap is checked for every new effect from E1 on. The hit burst (sparks, chain popup, light swell, camera kick) plays at most once per 1/3 s of real time; a hit inside that gap counts in full and plays no burst (sonlm, 2026-11-29). Sprite motion that is part of a warning or of hit feedback (the lurker's shiver and eye-open, the pogo squash) is exempt from reduced motion, which covers UI easing and popups.
-NFR9: Colour is never the only signal: every telegraph also has a shape, a motion and a sound cue. Reserved colours: chain-light amber `#ffd27a` (the player's light, embers, flare, chain popups, the menu cursor; nothing else) and predator red `#d9473f` (light-hunting danger only).
+NFR8: Flash safety: no more than 3 flashes per second anywhere (pulses ≤ 2 Hz, blinks 2.5 Hz); every flashing, shaking, pulsing or easing effect honours reduce flashing, screen shake and reduced motion; the cap is checked for every new effect from E1 on. The hit burst (sparks on a kill, and for a counted pogo hit the light swell and camera kick; the popup over each hit was removed, sonlm 2026-12-10) plays at most once per 1/3 s of real time; a hit inside that gap counts in full and plays no burst (sonlm, 2026-11-29). A bank's sparks and bloom are one of these bursts, with the one gap in both directions (Story 1.26); the bank popup, small text that only fades, has no gate (sonlm, 2026-12-10). Sprite motion that is part of a warning or of hit feedback (the lurker's shiver and eye-open, the pogo squash) is exempt from reduced motion, which covers UI easing and popups.
+NFR9: Colour is never the only signal: every telegraph also has a shape, a motion and a sound cue. Reserved colours: chain-light amber `#ffd27a` (the player's light, embers, flare, the chain number and meter, the bank popup, the menu cursor; nothing else) and predator red `#d9473f` (light-hunting danger only).
 NFR10: Pillar 2 fairness guarantees (tested): every predator hunt of the player is telegraphed on screen for ≥ 0.75 s; an escape taken in time (landing, Snuff, cling) always works; no off-screen ambush.
 NFR11: Determinism: no randomness in level behaviour (only camera shake may use `randf`).
 NFR12: Steam Deck legibility: at ×2 (960×540, letterboxed) the HUD and all text are readable; checked in E1 with the font choice, full pass in E7.
@@ -451,7 +451,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
 ##### HUD-wide rules
 - UX-DR26: HUD posture: always visible, compact, non-diegetic, in the side gutters. It never fades and nothing hides during play. The M1 bottom controls bar is removed; its contents move to the Pause tab controls reference. [UX: EXPERIENCE → Foundation, HUD & Diegetic UI] [Owner: E1]
 - UX-DR27: Every HUD element stays inside the gutters. Only these may cover the play area:
-  - in-world UI: glyph prompts, cling cue, off-screen edge cue, bank popup, "Not saved" note;
+  - in-world UI: glyph prompts, cling cue, off-screen edge cue, bank popup, the banked embers on their way to the left gutter (Story 1.26), "Not saved" note;
   - the speech box;
   - the death card;
   - the station menu.
@@ -2022,7 +2022,7 @@ So that I feel every link and know when a cling will run out.
 
 **Given** the chain
 **When** it grows
-**Then** the amber number (0 in the Label colour: sonlm's pick, 2026-12-10) steps 24 → 26 → 28 → 32 px at 3 / 6 / 10 with a 1 px pop for 67 ms, its digits hand-pixelled at each of the 4 sizes as text grids in code (`ui/hud/hud_digits.gd`, drawn as rects like the HUD icons; sonlm, 2026-12-10: not sprites, since the lone 0 takes a zone colour and a test reads rects), drafted by Claude and approved by sonlm before commit; the 20-segment meter at x 444 fills bottom-up; the flare notch sits beside segment 2 (UX-DR13, UX-DR34, UX-DR35, UX-DR37, UX-DR135, UX-DR136)
+**Then** the amber number (0 in the Label colour: sonlm's pick, 2026-12-10) steps 24 → 26 → 28 → 32 px at 3 / 6 / 10 with a 1 px pop for 67 ms, its digits pixel grids at each of the 4 sizes (24 and 32 are the UI font ×3 and ×4, 26 and 28 hand-pixelled), as text grids in code (`ui/hud/hud_digits.gd`, drawn as rects like the HUD icons; sonlm, 2026-12-10: not sprites, since the lone 0 takes a zone colour and a test reads rects), drafted by Claude and approved by sonlm before commit; the 20-segment meter at x 444 fills bottom-up; the flare notch sits beside segment 2 (UX-DR13, UX-DR34, UX-DR35, UX-DR37, UX-DR135, UX-DR136)
 
 **Given** a bank
 **When** the chain ends safely

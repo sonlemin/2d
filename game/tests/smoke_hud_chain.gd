@@ -62,12 +62,14 @@ const CAP := 6  ## DESIGN Typography: Fusion's cap at 8 px
 const POPUP_S := 0.6  ## EXPERIENCE Game Feel, Bank: "rises and fades over 600 ms"
 const BANK_SPARKS := 12  ## AC3: sparks in a bank's burst
 const BANK_SPARKS_REDUCED := 6  ## AC3: under reduce flashing
+const BLOOM_PX := 32.0  ## AC3: the bank's bloom is 32 px across
 const KILL_SPARKS := 14  ## Fx.EFFECTS pogo_sparks: a kill's burst (M1's count)
 const FLY_MAX := 5  ## AC9: embers at most in one bank's flight
 const FLY_STAGGER := 3  ## AC9: ticks from one ember leaving to the next
 const FLY_TICKS := 18  ## AC9: ticks an ember is in the air
 const EMBER := [".XXX.", "XXXXX", "XXXXX", "XXXXX", ".XXX."]  ## DESIGN Shapes: the 5 x 5 ember
 const CARRIED_CENTRE := Vector2(16.5, 110.5)  ## DESIGN "Carried row: icon x 14, y 108": the 5 x 5 icon's centre, side by side
+const CARRIED_CENTRE_STACKED := Vector2(30.0, 159.0)  ## DESIGN Gutter HUD coordinates, the stacked block: the carried ember drawn x2 at x 25-34, y 154-163
 const GUTTER := 60.0  ## DESIGN spacing gutter-width: the play area starts one gutter into the view
 const WALL_R := 330.0  ## t_fast_fall: the body touching the right wall (column 21)
 const WALL_L := 22.0  ## ...and the left one (column 0), below P's ledge
@@ -168,15 +170,18 @@ func run() -> void:
 	await test_fall()
 	await test_grace()
 	await test_cue_sides()
+	await test_cling_redraws()
 	await test_bank()
 	await test_bank_gate()
 	await test_landing_kill()
+	await test_bank_on_death_tick()
 	await test_flight()
 	await test_snap()
 	await test_no_bank()
 	await test_binding()
 	await test_zones()
 	await test_redraws()
+	await test_flight_stacked()
 	_release_all()
 	Game.reset_for_tests()
 	_wipe_tmp()
@@ -355,6 +360,16 @@ func _fx_new() -> Dictionary:
 	var labels := _new("Label").map(func(n: Label) -> String: return n.text)
 	var blooms := _new("Sprite2D").filter(func(n: Sprite2D) -> bool: return n.material == Fx.additive() and n.texture == preload("res://art/light.png") and n.get_parent() == _room()).size()
 	return {labels = labels, sparks = sparks, blooms = blooms}
+
+
+## The bank bursts under `room` now: {sparks, blooms}, counted by what a bank plays (12 sparks, a
+## 32 px additive bloom), so a new room's warm-up items (one particle, a whole light sprite) are
+## not among them.
+func _bank_bursts(room: Node) -> Dictionary:
+	var sparks := room.find_children("*", "CPUParticles2D", true, false).filter(func(n: CPUParticles2D) -> bool: return n.amount == BANK_SPARKS).size()
+	var blooms := room.find_children("*", "Sprite2D", true, false).filter(func(n: Sprite2D) -> bool:
+		return n.material == Fx.additive() and n.texture != null and is_equal_approx(n.texture.get_width() * n.scale.x, BLOOM_PX)).size()
+	return {sparks = sparks, blooms = blooms}
 
 
 # --- Reading what is drawn --------------------------------------------------------------------------
@@ -742,14 +757,14 @@ func test_meter() -> void:
 			var r: Rect2 = s.rect
 			outside += 1 if r.position.x < USABLE[0] or r.end.x - 1 > USABLE[1] else 0
 	check(wrong.is_empty(), "at 0, 1, 2, 12 and 20 links the meter is 20 segments of 12 x 6 at x 444-455, segment n's top at y 258 - 9 (n - 1): the first `count` filled amber, the others 1 px outlines in the EMPTY role #%s, lit() the count, no pixel twice (wrong at %s)" % [_role("empty"), wrong])
-	check(_seg_at(1) == Vector2i(444, 258) and _seg_at(20) == Vector2i(444, 87), "(premise) segment 1 covers y 258-263 and segment 20 y 87-92")
+	check(HudMeter.segment(1) == Rect2(444, 258, 12, 6) and HudMeter.segment(20) == Rect2(444, 87, 12, 6), "HudMeter.segment(): segment 1 covers x 444-455, y 258-263 and segment 20 y 87-92 (got %s and %s)" % [HudMeter.segment(1), HudMeter.segment(20)])
 	check(outside == 0 and _bad == 0, "...no rect outside x 421-478, every one a whole-pixel rect (%d outside, %d bad)" % [outside, _bad])
 	var notch := _rect(NOTCH.position.x, NOTCH.position.y, NOTCH.size.x, NOTCH.size.y)
 	var at_20 := _px(_meter().shapes())
 	p.chain.lose()
 	await frames(FALL_TICKS + 2)
 	var at_0 := _px(_meter().shapes())
-	check(notch.keys().all(func(at: Vector2i) -> bool: return at_20.get(at) == _role("label") and at_0.get(at) == _role("label")) and notch.size() == 18,
+	check(notch.keys().all(func(at: Vector2i) -> bool: return at_20.get(at) == _role("label") and at_0.get(at) == _role("label")),
 			"the flare notch: 3 x 6 at x 458-460, y 249-254, beside segment 2, in the LABEL role #%s at 20 links and at 0" % _role("label"))
 	await _free_world()
 
@@ -821,6 +836,26 @@ func test_fall() -> void:
 	check(_eq(again.still, _want_meter(0)) and again.falling.map(func(f: Dictionary) -> Rect2: return f.rect) == [Rect2(444, 258, 12, 6), Rect2(444, 249, 12, 6)] and again.falling.all(func(f: Dictionary) -> bool: return f.alpha == 1.0),
 			"...and a second break restarts the fall with those 2, at their own places and full alpha (falling %s)" % [again.falling])
 	await frames(FALL_TICKS + 2)
+	# A safe end inside a hit's fall (code review of 1.26): a hit breaks 6, one new link, then a
+	# safe end 5 ticks in (a landing, a Snuff). The safe end has no fall of its own, and the hit's
+	# goes on: DESIGN, "a new chain during a fall lights its segments under the falling ones".
+	for i in 6:
+		p.chain.add_hit()
+	await get_tree().physics_frame
+	p.chain.break_by_hit()
+	await frames(5)  # tick 4's picture
+	p.chain.add_hit()
+	p.chain.break_chain()
+	var kept := _meter_read(0)
+	var kept_rects: Array = kept.falling.map(func(f: Dictionary) -> Rect2: return f.rect)
+	var want_kept: Array = range(1, 7).map(func(n: int) -> Rect2: return Rect2(_seg_at(n).x, _seg_at(n).y + 1, SEG.x, SEG.y))  # 4 * 4 / 12 = 1 px
+	check(_eq(kept.still, _want_meter(0)) and kept_rects == want_kept, "a safe end 5 ticks into a hit's fall leaves it falling: the hit's 6 segments where tick 4 drew them, and no seventh (falling %s)" % [kept_rects])
+	await frames(1)
+	var kept_next := _meter_read(0)
+	check(kept_next.falling.size() == 6 and kept_next.falling[0].rect == Rect2(_seg_at(1).x, _seg_at(1).y + 2, SEG.x, SEG.y) and kept_next.falling.all(func(f: Dictionary) -> bool: return is_equal_approx(f.alpha, 1.0 - 5.0 / FALL_TICKS)),
+			"...it goes on from its own tick, the 5th: 2 px lower at alpha 1 - 5 / 18 (falling %s)" % [kept_next.falling])
+	await frames(FALL_TICKS - 5)
+	check(_meter_read(0).falling.is_empty(), "...and is gone after its own 18 ticks")
 	# Safe ends: no fall. A real landing, then a Snuff.
 	for i in 6:
 		p.chain.add_hit()
@@ -972,6 +1007,9 @@ func test_cue_sides() -> void:
 	check(cue.find_children("*", "PointLight2D", true, false).is_empty() and not cue.is_in_group(&"light_source") and cue.get_child_count() == 0,
 			"...not a light and no LightSource: a predator senses nothing of it")
 	check(Game.palette.changed.get_connections().any(func(c: Dictionary) -> bool: return (c.callable as Callable).get_object() == cue), "...and it redraws on Game.palette.changed")
+	var sprite := p.get_node("Sprite") as Sprite2D
+	check(sprite.position == Vector2.ZERO and sprite.get_rect() == Rect2(-SPRITE_HALF.x, -SPRITE_HALF.y, 2 * SPRITE_HALF.x, 2 * SPRITE_HALF.y),
+			"(premise) the sprite the cue stands beside is %d x %d, centred on the player: the rects below are measured from the scene's sprite, not from a copy of the cue's numbers (got %s)" % [2 * SPRITE_HALF.x, 2 * SPRITE_HALF.y, sprite.get_rect()])
 	for side: int in [1, -1]:
 		var clung: bool = await _start_cling(WALL_R if side > 0 else WALL_L, 4)
 		await frames(3)
@@ -992,6 +1030,40 @@ func test_cue_sides() -> void:
 # --- AC2, AC3, AC4: a safe end shows the bank ---------------------------------------------------------
 
 ## A real landing with 4 links: the popup, the sparks and the bloom, chain_banked and World's relay.
+## AC7, AC8: the grace bar and the cue redraw only when their picture changes. A cling with one
+## link: at a full grace the bar is 6 px and the cue 8 px, so over the cling's 60 ticks the meter
+## redraws once per height of the bar and the cue once per height of its own, never every tick;
+## with the chain banked and the cling going on bare, neither redraws at all.
+func test_cling_redraws() -> void:
+	await _boot(FALL)
+	await _clear_crawlers()
+	var p := _p()
+	_meter().draw.connect(_count_draw.bind("meter"))
+	_cue().draw.connect(_count_draw.bind("cue"))
+	var clung: bool = await _start_cling(WALL_R, 1)
+	_draws.clear()
+	var bars := {}
+	var cues := {}
+	var ticks := 0
+	while p.chain.count == 1 and ticks < 120:
+		var r := _cling_row(1)
+		bars[r.bar] = true
+		cues[r.cue] = true
+		await get_tree().physics_frame
+		ticks += 1
+	await frames(2)
+	var meter_draws: int = _draws.get("meter", 0)
+	var cue_draws: int = _draws.get("cue", 0)
+	check(clung and ticks >= 50 and bars.size() == 6 and cues.size() == 8, "(premise) a cling with 1 link drains for about a second: the bar passes 6 heights and the cue 8 (%d ticks, %d and %d)" % [ticks, bars.size(), cues.size()])
+	# The first height may have been drawn before the count began; the bank's tick redraws the meter once more.
+	check(meter_draws >= bars.size() - 1 and meter_draws <= bars.size() + 1, "over that cling the meter redraws once per height of the grace bar and once for the bank, not every tick (%d redraws over %d ticks)" % [meter_draws, ticks])
+	check(cue_draws >= cues.size() - 1 and cue_draws <= cues.size(), "...and the cue once per height of its own (%d redraws)" % cue_draws)
+	_draws.clear()
+	await frames(30)
+	check(p.cling_side() == 1 and p.chain.count == 0 and _draws.is_empty(), "...and with the chain banked and the cling going on, neither redraws (got %s)" % [_draws])
+	await _free_world()
+
+
 func test_bank() -> void:
 	await _boot(FALL)
 	await _clear_crawlers()
@@ -1037,14 +1109,18 @@ func test_bank() -> void:
 	_place(Vector2(FALL_X, 300.0))
 	await frames(2)
 	_banks.clear()
-	for i in 8:
+	for i in 5:
 		p.chain.add_hit()
 	_fx_new()
+	var carried_was := Game.dive.carried
 	p.chain.toss_flare()
 	var after_toss := _fx_new()
-	check(p.chain.count == 4 and p.chain.held == 18 and after_toss.labels.is_empty() and _banks.is_empty(), "(premise) a toss from 8 banks its share of 18 with no popup and leaves 4 links holding 18")
+	# From 5 links holding 15 the toss spends 3 and banks 9, and 2 links holding 6 are left: the
+	# two amounts differ, so a popup showing the toss's share would read +9 (code review of 1.26:
+	# a toss from 8 banked 18 and left 18).
+	check(p.chain.count == 2 and p.chain.held == 6 and Game.dive.carried - carried_was == 9 and after_toss.labels.is_empty() and _banks.is_empty(), "(premise) a toss from 5 banks its share of 9 with no popup and leaves 2 links holding 6")
 	banked = await _until(func() -> bool: return not _banks.is_empty(), 60)
-	check(banked and _banks[0].links == 4 and _banks[0].embers == 18 and _banks[0].text == "x4 +18", "the landing after a toss shows its own bank, 'x4 +18' (got '%s')" % (_banks[0].text if banked else ""))
+	check(banked and _banks[0].links == 2 and _banks[0].embers == 6 and _banks[0].text == "x2 +6", "the landing after a toss shows its own bank, 'x2 +6', never the toss's 9 (got '%s')" % (_banks[0].text if banked else ""))
 	# Reduce flashing: 6 sparks at half alpha, no bloom. The gate is open again by now.
 	await frames(_gap + 2)
 	Game.settings.set_value(&"reduce_flashing", true)
@@ -1174,19 +1250,55 @@ func test_landing_kill() -> void:
 	await _free_world()
 
 
+## Code review of 1.26 (sonlm, 2026-12-10): a bank on the tick the player dies shows nothing. The
+## landing banks the chain, and a lethal touch later in that same tick kills (the contact poll runs
+## after the landing break): no popup, no chain_banked, no flight, no sparks. The embers did bank
+## (Story 1.19 D3: a hit on an escape tick finds the chain already banked), so the death's cost
+## takes them as carried embers. AC2's "a dead player plays none", for the whole bank.
+func test_bank_on_death_tick() -> void:
+	await _boot(FALL)
+	await _clear_crawlers()
+	var p := _p()
+	_place(Vector2(FALL_X, 300.0))
+	await frames(2)
+	for i in 4:
+		p.chain.add_hit()
+	_banks.clear()
+	_flown.clear()
+	_fx_new()
+	# The Player's own handler is connected first (in its _ready()), so this one runs after it and
+	# still inside the landing's break_chain(): the place in the tick where a contact hit kills.
+	var ended_at: Array[int] = []
+	var kill := func(_links: int, _by_hit: bool) -> void:
+		ended_at.append(Engine.get_physics_frames())
+		p.die()
+	p.chain.ended.connect(kill, CONNECT_ONE_SHOT)
+	var died: bool = await _until(func() -> bool: return p.is_dead, 60)
+	var row := _carried_text()
+	var air := _embers().in_flight()
+	await frames(3)
+	var fx := _fx_new()
+	check(died and ended_at.size() == 1 and Game.slot.has_cache() and Game.slot.cache_amount == 10 and Game.dive.carried == 0,
+			"(premise) the landing banked the 10 and the player died later in that tick: on Normal the 10 lie in the cache")
+	check(_banks.is_empty() and _flown.is_empty() and fx.labels.is_empty() and fx.sparks.is_empty() and fx.blooms == 0,
+			"a bank on the tick the player dies shows nothing: no popup, no sparks, no bloom, no chain_banked, no embers_banked (labels %s, sparks %s, banks %d)" % [fx.labels, fx.sparks, _banks.size()])
+	check(air == 0 and row == "0", "...nothing flies, and the carried row is the true 0 on that tick (got '%s', %d in the air)" % [row, air])
+	await _free_world()
+
+
 # --- AC9: banked embers fly into the carried row ------------------------------------------------------
 
 ## Every pixel the flying embers must cover at tick `t` of a bank of `k` embers that left `from`:
 ## ember i leaves at tick 3 i and is in the air for 18 ticks, drawn as the 5 x 5 ember centred on
 ## from.lerp(target, u x u), u = ticks in the air / 18, on whole pixels.
-func _want_flying(from: Vector2, t: int, k: int) -> Dictionary:
+func _want_flying(from: Vector2, t: int, k: int, target := CARRIED_CENTRE) -> Dictionary:
 	var out := {}
 	for i in k:
 		var left := FLY_STAGGER * i
 		if t < left or t >= left + FLY_TICKS:
 			continue
 		var u := float(t - left) / FLY_TICKS
-		var at := (from.lerp(CARRIED_CENTRE, u * u) - Vector2(EMBER.size(), EMBER.size()) * 0.5).round()
+		var at := (from.lerp(target, u * u) - Vector2(EMBER.size(), EMBER.size()) * 0.5).round()
 		out.merge(_in(_grid(EMBER, Vector2i(at)), AMBER))
 	return out
 
@@ -1260,6 +1372,51 @@ func test_flight() -> void:
 	check(_eq(_px(_embers().flying()), _want_flying(Vector2(0, 269), 0, 5)) and _embers().in_flight() == 5, "a bank from outside the view starts on the view's edge, its `from` clamped to (0, 269)")
 	await frames(FLY_STAGGER * (FLY_MAX - 1) + FLY_TICKS + 2)
 	check(_embers().in_flight() == 0 and _carried_text() == str(carried), "(premise) ...and lands; the row is the true count again")
+	await _free_world()
+
+
+## AC9: the flight ends on "the centre of the carried icon in the layout in force, read every
+## tick". The stacked block is the layout at a pixel scale of x2 and smaller (the Steam Deck, the
+## 960 x 540 web page). Last in run(): it leaves a window size behind in Game.display.
+func test_flight_stacked() -> void:
+	await _boot(ZONE_A)
+	var p := _p()
+	p.set_physics_process(false)
+	Game.display.apply(Vector2i(960, 540))
+	var last := FLY_STAGGER * (FLY_MAX - 1) + FLY_TICKS
+	for i in 6:
+		p.chain.add_hit()
+	_flown.clear()
+	await get_tree().physics_frame
+	p.chain.break_chain()  # tick 0
+	var from: Vector2 = _flown[0].at_view if _flown.size() == 1 else Vector2.INF
+	var off := []
+	var apart := 0  # ticks on which the side-by-side line would have been wrong (the first ticks of a flight barely move)
+	for kk in range(1, last + 2):
+		await get_tree().physics_frame
+		var t := kk - 1
+		var got := _px(_embers().flying())
+		if not _eq(got, _want_flying(from, t, FLY_MAX, CARRIED_CENTRE_STACKED)):
+			off.append(t)
+		apart += 0 if _eq(got, _want_flying(from, t, FLY_MAX)) else 1
+	check(Game.display.scale == 2.0 and _flown.size() == 1 and apart >= last / 2, "(premise) a 960 x 540 window is the stacked block, and the two layouts' lines differ on most ticks of this flight (%d of %d)" % [apart, last])
+	check(off.is_empty() and _embers().flying().is_empty() and _carried_text() == "21", "in the stacked block a bank of 21 flies to the x2 carried ember's centre, (30, 159), on every tick, and the row reads 21 (wrong ticks %s)" % [off])
+	# A change of layout mid-flight: the embers in the air bend to the new icon from that tick on.
+	for i in 6:
+		p.chain.add_hit()
+	_flown.clear()
+	await get_tree().physics_frame
+	p.chain.break_chain()
+	from = _flown[0].at_view if _flown.size() == 1 else Vector2.INF
+	await frames(7)  # tick 6's picture
+	var before := _eq(_px(_embers().flying()), _want_flying(from, 6, FLY_MAX, CARRIED_CENTRE_STACKED))
+	Game.display.apply(Vector2i(1440, 810))  # x3: the side-by-side rows
+	var bent := _eq(_px(_embers().flying()), _want_flying(from, 6, FLY_MAX))
+	await frames(1)
+	check(before and Game.display.scale == 3.0 and bent and _eq(_px(_embers().flying()), _want_flying(from, 7, FLY_MAX)),
+			"a change of layout mid-flight (x2 to x3 at tick 6): the embers in the air head for the side-by-side icon at once and on the next tick")
+	await frames(last)
+	check(_embers().in_flight() == 0 and _carried_text() == "42", "(premise) ...and land: the row reads 42")
 	await _free_world()
 
 
@@ -1346,6 +1503,50 @@ func test_snap() -> void:
 	check(not _room().get_children().any(func(n: Node) -> bool: return n is Label and n.text == "x3 +6"), "...so the new room holds no popup")
 	check(_flown.size() == 1 and _flown[0].amount == 6 and _embers().in_flight() > 0 and int(_carried_text()) + _embers().in_flight() == 6 and not _embers().flying().is_empty(),
 			"...and the 6 embers fly through the cut: in the air in the new room, shown + in the air = 6 (got '%s', %d in the air)" % [_carried_text(), _embers().in_flight()])
+	await _free_world()
+	# 5. The same cut with the Player ticking (code review of 1.26). World banks the chain in its
+	# own tick, before the Player's tick of that frame, and the swap frees the old room before a
+	# frame is drawn: a burst played there is seen by no one. It is dropped and leaves the burst's
+	# gate as it was, so a kill right after the arrival keeps its sparks.
+	await _boot(SWAP_A)
+	p = _p()
+	old_room = _room()
+	_banks.clear()
+	_flown.clear()
+	_place(Vector2(32.0, old_room.bounds().end.y - 40.0))  # in the air over the floor hole at columns 1-2
+	for i in 3:
+		p.chain.add_hit()
+	var stamp := p.last_burst_frame
+	var crossed: bool = await _until(func() -> bool: return _room().id == SWAP_B, 60)
+	await frames(2)
+	b = _banks[0] if _banks.size() == 1 else {}
+	check(crossed and stamp < 0 and not b.is_empty() and b.text == "x3 +6" and b.room == old_room and _flown.size() == 1,
+			"(premise) the falling player crossed the exit with 3 links and the burst's gate open: the chain banked, its popup the old room's, the embers flying (bank %s)" % [b.get("text")])
+	var cut_fx := _bank_bursts(_room())
+	check(p.last_burst_frame == stamp and Fx.burst_allowed(p.last_burst_frame, Engine.get_physics_frames()) and cut_fx.sparks == 0 and cut_fx.blooms == 0,
+			"a room exit's bank plays no sparks and no bloom anywhere and does not stamp the burst's gate: nothing of it was seen (last_burst_frame %d, was %d; in the new room %s)" % [p.last_burst_frame, stamp, cut_fx])
+	await _free_world()
+	# 6. A rest with a live chain and the Player ticking (AC2). The bank is made in the rest's
+	# deferred finish, outside the Player's tick: its popup goes with the old room, the deposit
+	# ends its flight, and its sparks and bloom play at the end of the Player's next tick, in the
+	# rebuilt room, where the player now stands.
+	await _boot(ANCHORS)
+	p = _p()
+	p.set_physics_process(false)
+	for i in 6:
+		p.chain.add_hit()
+	_banks.clear()
+	_world.rest(STATION)
+	await frames(1)  # the rest finished after the last frame's ticks
+	var rested_room := _room()
+	var before_tick := _bank_bursts(rested_room)
+	p.set_physics_process(true)
+	await frames(2)
+	var rest_fx := _bank_bursts(rested_room)
+	check(_banks.size() == 1 and _banks[0].room != rested_room and Game.slot.deposited == 21 and p.chain.count == 0 and before_tick.sparks == 0 and before_tick.blooms == 0,
+			"(premise) the rest banked the 6 links in the old room and deposited the 21; nothing plays before the Player's next tick")
+	check(rest_fx.sparks == 1 and rest_fx.blooms == 1 and p.last_burst_frame > 0 and not rested_room.get_children().any(func(n: Node) -> bool: return n is Label and n.text == "x6 +21"),
+			"a rest's bank plays its %d sparks and its bloom at the end of the Player's next tick, in the rebuilt room, with no popup there (got %s)" % [BANK_SPARKS, rest_fx])
 	await _free_world()
 
 
@@ -1434,6 +1635,25 @@ func test_binding() -> void:
 	old_chain.break_chain()
 	await frames(2)
 	check(_eq(_px(_number().shapes()), number) and _eq(_px(_meter().shapes()), meter) and _embers().in_flight() == 0, "...and the old life's ChainState, driven directly (links, a hit break, a safe break), moves nothing in the right gutter and flies nothing")
+	# What a bind clears (HudMeter.reset(), HudChainNumber.reset()). The respawn above cannot show
+	# it: it comes 36 ticks after the death and the fall is over after 18 (code review of 1.26).
+	# So the bind is made by hand, 5 ticks into a hit's fall and on the first tick of a pop.
+	var cur := _p()
+	cur.set_physics_process(false)
+	for i in 6:
+		cur.chain.add_hit()
+	await get_tree().physics_frame
+	cur.chain.break_by_hit()
+	await frames(5)
+	var falling_before: int = _meter_read(0).falling.size()
+	_gutters().bind_player(cur)
+	var bound := _meter_read(0)
+	check(falling_before == 6 and bound.falling.is_empty() and _eq(bound.still, _want_meter(0)), "a bind 5 ticks into a hit's fall leaves no fall: 20 outlines and nothing falling (was falling %d, now %d)" % [falling_before, bound.falling.size()])
+	await get_tree().physics_frame
+	cur.chain.add_hit()
+	var popped := _eq(_px(_number().shapes()), _want_number(1, VALUE_TOP - POP_PX))
+	_gutters().bind_player(cur)
+	check(popped and _eq(_px(_number().shapes()), _want_number(1, VALUE_TOP)) and _meter().lit() == 1, "...and a bind on the first tick of a pop leaves no pop: the 1 on y %d, one segment lit" % VALUE_TOP)
 	await _free_world()
 
 

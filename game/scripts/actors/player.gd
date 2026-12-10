@@ -71,6 +71,10 @@ var last_white_frame := -1
 var last_burst_frame := -1
 var _banked := 0  ## the embers the chain's last `banked` moved, until `ended` takes them: a break emits `banked` first (Story 1.26 AC2)
 var _bank_burst := false  ## a safe end is waiting for its sparks: asked at the end of the tick, after the swing (D7)
+var _ticking := false  ## inside this Player's own _physics_process, from the input sample to the contact poll
+## A safe end made inside this tick, (links, embers), shown at the tick's end unless the player
+## died in between (code review of 1.26; sonlm, 2026-12-10). Zero: none.
+var _bank_wait := Vector2i.ZERO
 
 @onready var _sprite: Sprite2D = $Sprite
 @onready var _slash: Area2D = $Slash
@@ -103,6 +107,7 @@ func _physics_process(delta: float) -> void:
 	_recover_squash()
 	if is_dead:
 		return
+	_ticking = true
 	input.sample()  # first, so every read this tick sees this tick's input (Story 1.8 D1)
 	_tick_timers(delta)
 	_handle_interact()
@@ -122,7 +127,8 @@ func _physics_process(delta: float) -> void:
 		chain.break_chain()  # Landing breaks the chain; the ground is a sanctuary.
 	_process_swing()
 	_poll_contacts()  # after the landing break, Snuff and cling: a hit on an escape tick finds the chain already banked (D3)
-	_play_bank_burst()  # last: a kill on this tick asked the burst's gate first (Story 1.26 D7)
+	_ticking = false
+	_finish_bank()  # last: a death on this tick shows no bank, and a kill on it asked the burst's gate first (Story 1.26 D7)
 	# The light eases in LightSource's own tick, which runs after this one (a child after its parent).
 
 
@@ -437,12 +443,22 @@ func _on_banked(amount: int) -> void:
 	_banked = amount
 
 
-## The bank's sparks and bloom (Story 1.26 AC2, D7), at the end of the tick: _on_chain_ended() only
-## set the flag, so a swing that kills on the landing tick has asked the gate first and keeps its
-## sparks. One gate and one stamp with the hit burst: a bank inside Fx.BURST_GAP_TICKS of a burst
-## is whole and has no sparks. A bank from outside this tick (a room exit, a rest) plays them at
-## the end of the next one; a dead player plays none.
-func _play_bank_burst() -> void:
+## The end of the tick, for a bank (Story 1.26 AC2, D7). First a safe end this tick made: it is
+## shown now, and not at all if the player died after it (a lethal touch on the landing tick:
+## the contact poll runs after the landing break), so no popup stands over a death and no ember
+## flies for it (code review of 1.26; sonlm, 2026-12-10). The embers did bank (Story 1.19 D3);
+## the death's cost takes them as carried ones.
+## Then the sparks and bloom: asked here, so a swing that kills on the landing tick has asked the
+## gate first and keeps its sparks. One gate and one stamp with the hit burst: a bank inside
+## Fx.BURST_GAP_TICKS of a burst is whole and has no sparks. A rest banks outside this tick (its
+## deferred finish), so its sparks play at the end of the next one, in the rebuilt room; a room
+## exit's are dropped by World (drop_bank_burst()); a dead player plays none.
+func _finish_bank() -> void:
+	if _bank_wait != Vector2i.ZERO:
+		var waiting := _bank_wait
+		_bank_wait = Vector2i.ZERO
+		if not is_dead:
+			_show_bank(waiting.x, waiting.y)
 	if not _bank_burst:
 		return
 	_bank_burst = false
@@ -452,6 +468,14 @@ func _play_bank_burst() -> void:
 	if Fx.burst_allowed(last_burst_frame, now):
 		last_burst_frame = now
 		Fx.bank_burst(_fx_parent(), global_position)
+
+
+## World's, at a room exit (code review of 1.26): the bank was made in World's tick, this
+## Player's tick of the same frame would play the burst into the old room, and the swap frees
+## that room before a frame is drawn. Sparks nobody saw must not stamp the gate: the first kill
+## in the new room would be quiet for nothing (NFR8 limits what is seen).
+func drop_bank_burst() -> void:
+	_bank_burst = false
 
 
 ## Runtime spawns belong to the room, never to World (AR23, D8): the room frees them with itself.
@@ -556,8 +580,11 @@ func _tick_flash() -> void:
 
 ## FR12, D4: a chain banked safely (a landing, a Snuff, a cling timeout, a room exit) of
 ## bank_heal_min links or more heals 1 HP. A hit never does, and a death is no `ended` at all.
-## A safe end that banked embers also shows the bank (Story 1.26 AC2): the popup now, the sparks
-## at the end of the tick, and chain_banked for the gutter's flight.
+## A safe end that banked embers also shows the bank (Story 1.26 AC2). Inside this Player's own
+## tick (a landing, a Snuff, a cling timeout) it waits for the tick's end, where a death in
+## between cancels it (_finish_bank()). From outside it (World's exit poll, a rest's finish) it is
+## shown at once: nothing of this tick can kill in between, and a rest's deposit must find the
+## flight already started to end it.
 func _on_chain_ended(links: int, by_hit: bool) -> void:
 	var amount := _banked
 	_banked = 0
@@ -566,6 +593,15 @@ func _on_chain_ended(links: int, by_hit: bool) -> void:
 	health.bank_heal(links, int(Game.tuning.f(&"bank_heal_min")))
 	if amount <= 0:
 		return
+	if _ticking:
+		_bank_wait = Vector2i(links, amount)
+		return
+	_show_bank(links, amount)
+
+
+## The bank as shown: the popup, chain_banked for the gutter's flight, and the sparks' flag for
+## _finish_bank().
+func _show_bank(links: int, amount: int) -> void:
 	var at := global_position + BANK_POPUP_AT
 	Fx.bank_popup(_fx_parent(), at, links, amount)
 	_bank_burst = true

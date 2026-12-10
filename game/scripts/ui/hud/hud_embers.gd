@@ -23,7 +23,7 @@ extends Control
 ## Gutters routes ChainState.held_changed, DiveState.carried_changed and World.embers_banked here
 ## and ticks the flicker and the flight.
 
-## The flight (EXPERIENCE Game Feel, Bank; tune after play, Story 1.26 Task 13).
+## The flight (EXPERIENCE Game Feel, Bank). Kept at Story 1.26's laptop look (sonlm, 2026-12-10).
 const FLY_MAX := 5  ## embers at most in one bank's flight; each carries an equal share, the last one the remainder too
 const FLY_STAGGER := 3  ## ticks (50 ms) from one ember leaving to the next
 const FLY_TICKS := 18  ## ticks (300 ms) an ember is in the air
@@ -37,9 +37,10 @@ var _frame := 0  # the held ember's frame: 0 the ember, 1 HudArt.EMBER_FLICKER
 var _frame_at := 0
 var _held_label: Label
 var _carried_label: Label
-## The embers not landed yet, in the order they leave: {leaves, amount, from}. `leaves` is the
+## The embers not landed yet, one bank's after another's: {leaves, amount, from}. `leaves` is the
 ## physics frame an ember sets off (it lands FLY_TICKS later), `amount` what it carries, `from`
-## where it starts, in view pixels.
+## where it starts, in view pixels. Nothing reads their order: two banks can overlap, and the
+## second's first ember leaves before the first's last.
 var _flights: Array[Dictionary] = []
 var _now := 0  # the physics frame of the last tick() or bank(): what shapes() draws the flight at
 
