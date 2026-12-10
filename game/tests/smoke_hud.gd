@@ -49,6 +49,9 @@ const HEART := [".XX.XX.", "XXXXXXX", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX.."
 const HEART_EMPTY := [".XX.XX.", "X..X..X", "X.....X", "X.....X", ".X...X.", "..X.X..", "...X..."]  ## its 1 px outline
 const HEART_CRACK := [".XX.XX.", "XXX.XXX", "XXXX.XX", "XXX.XXX", ".X.XXX.", "..X.X..", "...X..."]  ## AC5, D6: a 1 px zigzag gap down its middle
 const LANTERN := ["..XXX..", ".X...X.", ".X.X.X.", ".X.X.X.", ".X...X.", ".XXXXX.", "..X.X.."]
+const LINK := [".XXX...", "X...X..", "X..XXX.", "X.X.X.X", ".XXX..X", "..X...X", "...XXX."]  ## DESIGN Shapes: two joined links (sonlm's pick at Story 1.26's art sheet, 2026-12-10)
+const LINK_AT := Vector2i(447, 10)  ## DESIGN Gutter HUD coordinates "Chain icon: 7 x 7, x 447-453, top y 10"
+const FLY_TICKS_MAX := 30  ## Story 1.26 AC9: the last ember of a bank lands 30 ticks after it (five embers 3 ticks apart, 18 ticks in the air)
 const EMBER := [".XXX.", "XXXXX", "XXXXX", "XXXXX", ".XXX."]  ## DESIGN Shapes: rows 3-5-5-5-3
 const EMBER_FLICKER := ["..X..", "XXXXX", "XXXXX", "XXXXX", ".XXX."]  ## AC7, D7, DESIGN Shapes: the ember with its top edge narrowed to one cell (sonlm, 2026-12-10: one cell unnoticed, four "a little distracting")
 const FLICKER_CELLS := 2  ## DESIGN Ember counter: the flicker frame is two grid cells fewer than the ember
@@ -350,12 +353,24 @@ func _alpha() -> float:
 func _held_frame() -> int:
 	var at := BLOCK_HELD_AT if _stacked else HELD_ICON_AT
 	var cell := BLOCK_SCALE if _stacked else 1
-	var got := _band(_pixels(_embers().shapes()), at.y, EMBER.size() * cell)
+	var got := _band(_pixels(_row_shapes()), at.y, EMBER.size() * cell)
 	if _is(got, _grid(EMBER, at, cell), AMBER):
 		return 0
 	if _is(got, _grid(EMBER_FLICKER, at, cell), AMBER):
 		return 1
 	return -1
+
+
+## The ember part's two row icons: its shapes() less the embers in the air (Story 1.26 AC9), which
+## are its last entries and can cross the held row's band on their way to the carried icon.
+func _row_shapes() -> Array:
+	var all := _embers().shapes()
+	return all.slice(0, all.size() - _embers().flying().size())
+
+
+## Every HUD part under Gutters: Story 1.25's four and Story 1.26's chain number and meter.
+func _parts() -> Array:
+	return _gutters().get_children().filter(func(n: Node) -> bool: return n.has_method(&"shapes"))
 
 
 ## A window of 480 x 270 times `n` (n under 1: the fit), through Display.apply(): Game.display
@@ -406,7 +421,7 @@ func test_art() -> void:
 		var square: bool = grid.size() == row[3] and grid.all(func(line: String) -> bool: return line.length() == row[3] and line.replace("X", "").replace(".", "") == "")
 		if not square or row[2] != row[3]:
 			sizes[row[0]] = "%d rows, token %d, DESIGN %d" % [grid.size(), row[2], row[3]]
-	check(sizes.is_empty(), "every HudArt grid is a square of X and . as large as its DESIGN token: 7 for the heart's three frames, the link (kept for Story 1.26, not drawn) and the lantern, 5 for the ember's two frames (wrong: %s)" % [sizes])
+	check(sizes.is_empty(), "every HudArt grid is a square of X and . as large as its DESIGN token: 7 for the heart's three frames, the link and the lantern, 5 for the ember's two frames (wrong: %s)" % [sizes])
 	# The heart's two other frames, by rule (DESIGN Shapes): the empty one is the heart's 1 px
 	# outline, every pixel of the heart with a side on the outside; the cracked one is the heart
 	# less a 1 px gap in each row it crosses, each gap touching the next (a zigzag, corners count).
@@ -472,8 +487,8 @@ func test_geometry_and_zones() -> void:
 	# AC10: the parts, after the strips, in order; each a full-rect Control that never takes the mouse.
 	var kids := _gutters().get_children()
 	var kinds := kids.map(func(n: Node) -> String: return (n.get_script() as Script).get_global_name() if n.get_script() != null else n.get_class())
-	check(kinds == ["ColorRect", "ColorRect", "HudFrame", "HudPips", "HudEmbers", "HudSaveIcon"],
-			"Gutters' children: the two strips, then HudFrame, HudPips, HudEmbers, HudSaveIcon (got %s)" % [kinds])
+	check(kinds == ["ColorRect", "ColorRect", "HudFrame", "HudPips", "HudEmbers", "HudSaveIcon", "HudChainNumber", "HudMeter"] and _parts().size() == 6,
+			"Gutters' children: the two strips, then HudFrame, HudPips, HudEmbers, HudSaveIcon and Story 1.26's HudChainNumber and HudMeter, six parts with shapes() (got %s)" % [kinds])
 	var parts: Array = kids.slice(2)
 	check(parts.all(func(c: Control) -> bool: return c.get_global_rect() == Rect2(0, 0, VIEW.x, VIEW.y) and c.mouse_filter == Control.MOUSE_FILTER_IGNORE and c.scene_file_path == ""),
 			"...each part a full-rect Control at (0, 0) that ignores the mouse, built in code (no .tscn)")
@@ -515,7 +530,7 @@ func _check_geometry(where: String) -> void:
 		else:
 			icon_px[at] = frame[at]
 	check(_is(rule_px, rules, _role("rule")), "%s: four 1 px rules at x 0, 59, 420, 479 over y 0-269, in the RULE role #%s (%d px)" % [where, _role("rule"), rule_px.size()])
-	check(icon_px.is_empty(), "...and nothing else in the frame: no heart icon over the pips, and no chain link until Story 1.26 (sonlm, 2026-12-10: \"Hide the link\"; alone it read as a 0), so the right gutter holds only its two rules (%d px beside the rules)" % icon_px.size())
+	check(_is(icon_px, _grid(LINK, LINK_AT), _role("label")), "...and the chain icon, two joined links at x 447-453, y 10-16 in the LABEL role #%s, and nothing else: no heart icon over the pips (sonlm, 2026-12-10; the link is sonlm's pick at Story 1.26's art sheet, where an upright ring had read as a 0) (%d px beside the rules)" % [_role("label"), icon_px.size()])
 	# AC4: the pips. Pip n is full while n < HP; the bottom pip empties first.
 	var row := _row()
 	var pip_px := _pixels(_pips().shapes())
@@ -557,7 +572,7 @@ func _check_geometry(where: String) -> void:
 	check(_bad_rects == 0 and _overlaps == 0, "...every shape a whole-pixel rectangle and no pixel drawn twice by a part (%d bad, %d twice)" % [_bad_rects, _overlaps])
 	var outside := 0
 	var on_rule := 0
-	for part: Control in [_frame(), _pips(), _embers(), _icon()]:
+	for part: Control in _parts():
 		for s: Dictionary in part.shapes():
 			var r: Rect2 = s.rect
 			var x0 := int(r.position.x)
@@ -581,7 +596,7 @@ func _check_geometry(where: String) -> void:
 	check(all_labels.size() == 2 and all_labels.all(func(l: Label) -> bool: return re.search(l.text) != null),
 			"...and the only Labels under World's UI layer are the two counts, numbers only: no controls bar, no debug label, no word (got %s)" % [all_labels.map(func(l: Label) -> String: return l.text)])
 	var used := {}
-	for part: Control in [_frame(), _pips(), _embers(), _icon()]:
+	for part: Control in _parts():
 		for s: Dictionary in part.shapes():
 			used[(s.color as Color).to_html(false)] = true
 	var allowed := [AMBER, _role("hp"), _role("label"), _role("empty"), _role("rule")]
@@ -680,7 +695,7 @@ func _fit_block() -> void:
 ## What the HUD shows of the embers, read without this test's own layout flag: "stacked", "rows"
 ## or "?" (the icons' pixels, both Labels' boxes and type).
 func _layout_seen() -> String:
-	var embers := _pixels(_embers().shapes())
+	var embers := _pixels(_row_shapes())
 	var labels := _labels()
 	if labels.size() != 2:
 		return "?"
@@ -1062,10 +1077,17 @@ func test_embers() -> void:
 		p.chain.add_hit()
 		seen.append(_held_text())
 	check(seen == ["+1", "+3", "+6"], "three counted hits move the held row in the frame of each: +1, +3, +6 (got %s)" % [seen])
-	# A real landing: the Player's floor tick banks, World carries the bank to the dive.
+	# A real landing: the Player's floor tick banks, World carries the bank to the dive. Since
+	# Story 1.26 the banked embers fly in (AC9, D6): the held row is +0 at once, and the carried
+	# row holds back what is in the air and is right within 30 ticks (the flight itself, tick by
+	# tick, is smoke_hud_chain's).
 	p.set_physics_process(true)
 	await frames(2)
-	check(p.is_on_floor() and _held_text() == "+0" and _carried_text() == "6", "a landing shows +0 and the carried row up by the same 6 (got '%s', '%s')" % [_held_text(), _carried_text()])
+	var mid := int(_carried_text())
+	check(p.is_on_floor() and _held_text() == "+0" and Game.dive.carried == 6 and mid < 6 and mid + _embers().in_flight() == 6,
+			"a landing shows +0 at once, and the carried row counts up as the 6 fly in: shown + in the air = 6 (got '%s', '%s', %d in the air)" % [_held_text(), _carried_text(), _embers().in_flight()])
+	await frames(FLY_TICKS_MAX)
+	check(_carried_text() == "6" and _embers().in_flight() == 0, "...and is up by the same 6 within %d ticks (got '%s')" % [FLY_TICKS_MAX, _carried_text()])
 	p.set_physics_process(false)
 	for i in ChainState.MAX_CHAIN:
 		p.chain.add_hit()
@@ -1073,12 +1095,25 @@ func test_embers() -> void:
 	p.chain.add_hit()
 	check(p.chain.count == 20 and _held_text() == "+230", "at 20 links a further hit still moves the held row: +230 (got '%s')" % _held_text())
 	p.chain.break_chain()
-	check(_held_text() == "+0" and _carried_text() == "236", "...and a break shows +0 and the carried row up by 230 in the same frame (got '%s', '%s')" % [_held_text(), _carried_text()])
+	check(_held_text() == "+0" and _carried_text() == "6" and _embers().in_flight() == 230, "...and a safe break shows +0 in the same frame, with its 230 in the air (got '%s', '%s', %d in the air)" % [_held_text(), _carried_text(), _embers().in_flight()])
+	await frames(FLY_TICKS_MAX + 1)
+	check(_carried_text() == "236", "...and the carried row up by 230 within %d ticks (got '%s')" % [FLY_TICKS_MAX, _carried_text()])
+	# A hit that breaks the chain is no bank to show: both rows move in its frame.
+	for i in 3:
+		p.chain.add_hit()
+	p.chain.break_by_hit()
+	check(_held_text() == "+0" and _carried_text() == "242" and _embers().in_flight() == 0, "a hit that breaks a chain holding 6 moves both rows in the same frame, and nothing flies: +0 and 242 (got '%s', '%s')" % [_held_text(), _carried_text()])
+	# Reduced motion: no flight, the count at once (UX-DR127).
+	Game.settings.set_value(&"reduced_motion", true)
+	p.chain.add_hit()
+	p.chain.break_chain()
+	check(_held_text() == "+0" and _carried_text() == "243" and _embers().in_flight() == 0, "under reduced motion a safe break moves both rows in the same frame, and nothing flies: +0 and 243 (got '%s', '%s')" % [_held_text(), _carried_text()])
+	Game.settings.set_value(&"reduced_motion", false)
 	for i in 8:
 		p.chain.add_hit()
 	check(_held_text() == "+36", "(premise) 8 links hold 36")
 	p.chain.toss_flare()
-	check(_held_text() == "+18" and _carried_text() == "254", "a Flare Toss moves both rows: half the pile stays held (+18), half is carried (254) (got '%s', '%s')" % [_held_text(), _carried_text()])
+	check(_held_text() == "+18" and _carried_text() == "261" and _embers().in_flight() == 0, "a Flare Toss moves both rows in the same frame, and nothing flies: half the pile stays held (+18), half is carried (261) (got '%s', '%s')" % [_held_text(), _carried_text()])
 	p.chain.lose()
 	# The dive's own changes, with no player involved.
 	Game.dive.from_dict({"carried": 55, "respawn_room": "", "respawn_entry": ""})
@@ -1149,7 +1184,9 @@ func test_room_cut() -> void:
 	p.reset_physics_interpolation()
 	await frames(3)
 	check(_world.current_room().id == SWAP_B and _spawned.size() == 1, "(premise) the cut carried the same Player into t_swap_b")
-	check(_held_text() == "+0" and _carried_text() == "6", "after a room cut with a live chain the held row is +0 and the carried row holds the bank: the whole cue at a cut (D12; got '%s', '%s')" % [_held_text(), _carried_text()])
+	check(_held_text() == "+0" and Game.dive.carried == 6 and int(_carried_text()) + _embers().in_flight() == 6, "after a room cut with a live chain the held row is +0 and the bank is carried: shown + in the air = 6 (Story 1.26 D11: the embers fly through the cut; got '%s', '%s', %d in the air)" % [_held_text(), _carried_text(), _embers().in_flight()])
+	await frames(FLY_TICKS_MAX)
+	check(_carried_text() == "6", "...and the carried row holds the 6 within %d ticks of the cut (got '%s')" % [FLY_TICKS_MAX, _carried_text()])
 	await _free_world()
 
 
@@ -1177,7 +1214,7 @@ func test_flicker() -> void:
 	var drawn := {}
 	for f: int in [1, 0]:
 		if await _until(func() -> bool: return _held_frame() == f, FLICKER_GAP * 3):
-			drawn[f] = _band(_pixels(_embers().shapes()), HELD_ICON_AT.y, EMBER.size())
+			drawn[f] = _band(_pixels(_row_shapes()), HELD_ICON_AT.y, EMBER.size())
 	var ember_px: Dictionary = drawn.get(0, {})
 	var flicker_px: Dictionary = drawn.get(1, {})
 	check(drawn.size() == 2 and ember_px.size() - flicker_px.size() == FLICKER_CELLS and flicker_px.keys().all(func(at: Vector2i) -> bool: return ember_px.has(at)) and _embers().modulate == Color.WHITE,
@@ -1187,7 +1224,7 @@ func test_flicker() -> void:
 	drawn.clear()
 	for f: int in [1, 0]:
 		if await _until(func() -> bool: return _held_frame() == f, FLICKER_GAP * 3):
-			drawn[f] = _band(_pixels(_embers().shapes()), BLOCK_HELD_AT.y, EMBER.size() * BLOCK_SCALE)
+			drawn[f] = _band(_pixels(_row_shapes()), BLOCK_HELD_AT.y, EMBER.size() * BLOCK_SCALE)
 	ember_px = drawn.get(0, {})
 	flicker_px = drawn.get(1, {})
 	check(drawn.size() == 2 and ember_px.size() - flicker_px.size() == FLICKER_CELLS * BLOCK_SCALE * BLOCK_SCALE and flicker_px.keys().all(func(at: Vector2i) -> bool: return ember_px.has(at)),

@@ -179,8 +179,8 @@ func test_framing() -> void:
 	var want := [Rect2(0, 0, 60, 270), Rect2(420, 0, 60, 270)]
 	check(strips == want, "Gutters' ColorRect children are exactly the two 60 px strips, at screen x 0 and 420 (got %s)" % [strips])
 	# Story 1.25 AC10: the HUD parts follow the strips, so they draw over them, in this order.
-	var order := kids.map(func(n: Node) -> String: return "strip" if n is ColorRect else "frame" if n is HudFrame else "pips" if n is HudPips else "embers" if n is HudEmbers else "save_icon" if n is HudSaveIcon else n.get_class())
-	check(order == ["strip", "strip", "frame", "pips", "embers", "save_icon"], "...and the four HUD parts follow them: frame, pips, embers, save icon (got %s)" % [order])
+	var order := kids.map(func(n: Node) -> String: return "strip" if n is ColorRect else "frame" if n is HudFrame else "pips" if n is HudPips else "embers" if n is HudEmbers else "save_icon" if n is HudSaveIcon else "chain_number" if n is HudChainNumber else "meter" if n is HudMeter else n.get_class())
+	check(order == ["strip", "strip", "frame", "pips", "embers", "save_icon", "chain_number", "meter"], "...and the six HUD parts follow them: frame, pips, embers, save icon, and Story 1.26's chain number and meter (got %s)" % [order])
 
 
 func test_chain_and_bank() -> void:
@@ -345,11 +345,11 @@ func test_popups_in_room() -> void:
 	var in_room := _room().get_child_count()
 	var in_world := _world.get_child_count()
 	p.chain.add_hit()
-	p.chain.break_chain()  # banks 1: the "+1 banked" popup
+	p.chain.break_chain()  # a chain of 1 link banks its 1 ember: the bank popup
 	var added := _room().get_child(_room().get_child_count() - 1)
 	check(_room().get_child_count() == in_room + 1 and added is Label, "a bank's popup (a Label) goes under the room (room children %d -> %d, last is %s)" % [in_room, _room().get_child_count(), added.get_class()])
 	check(_world.get_child_count() == in_world, "...and nothing goes under World")
-	check(added is Label and (added as Label).text == "+1 banked", "...and reads '+1 banked': tr() resolves POPUP_BANKED through the registered table (got '%s')" % added.get(&"text"))
+	check(added is Label and (added as Label).text == "x1 +1", "...and reads 'x1 +1' (DESIGN Components, Bank popup: x{links} +{embers}): POPUP_BANK resolves through the registered table (got '%s')" % added.get(&"text"))
 
 
 func test_death_and_respawn() -> void:

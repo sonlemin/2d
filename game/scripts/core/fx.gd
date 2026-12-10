@@ -1,13 +1,13 @@
 class_name Fx
 ## One-shot hit effects built in code (no art needed). Unshaded so they read in the dark. Popups
 ## draw TextStyle.play_text (Story 1.17), outlined in the active zone's surface (Game.palette,
-## read when the popup is made: it lives 0.85 s and zones change only at a cut; Story 1.18 D8).
+## read when the popup is made: it lives 0.6 s and zones change only at a cut; Story 1.18 D8).
 ## Also the accessibility gate (AR57, Story 1.16 D1): the only script that reads reduce flashing,
 ## screen shake and reduced motion (lint a11y_gate). Camera shake, the invulnerability blink and the
 ## UI kit's easing ask the readers below; there are no per-effect toggles. EFFECTS declares each
 ## effect with its rate: test_fx holds the periodic ones to the caps, and the hit burst (sparks,
-## chain popup, light swell, camera kick) plays at most once per BURST_GAP_TICKS, by
-## burst_allowed() (NFR8, UX-DR125).
+## light swell, camera kick) and a bank's sparks and bloom play at most once per BURST_GAP_TICKS
+## between them, by burst_allowed() (NFR8, UX-DR125).
 
 const SPARK := Palettes.AMBER  ## the reserved chain-amber, one home (Story 1.18 D8; was Color(1.0, 0.82, 0.48), #ffd17a)
 const SPARK_COUNT := 14  ## particles per pogo spark burst; presentation (M1 value, was pop()'s default).
@@ -16,6 +16,15 @@ const INVULN_LIT := 0.625  ## fraction of each blink period drawn lit (M1: 0.25 
 const EYE_PULSE_HZ := 2.0  ## Hz of the lurker's telegraph eye pulse, a smooth sine (GDD Predators "pulse at 2 Hz"; the pulse cap is 2 Hz, so nothing may raise it; was lurker.EYE_PULSE_HZ).
 const STEADY_ALPHA := 0.5  ## alpha a blink holds instead under reduce flashing (UX-DR126 "steady transparency"): still clearly visible.
 const POPUP_RISE := 14.0  ## px a popup rises over its life; presentation (M1 value, was inline).
+const POPUP_TIME := 0.6  ## s a popup lives (EXPERIENCE Game Feel, Bank: "rises and fades over 600 ms"; was 0.85 s: a 0.6 s fade after 0.25 s).
+const POPUP_HOLD := 0.3  ## s of POPUP_TIME it is whole before it fades over the rest (Story 1.26 AC3): the text can be read first.
+const POPUP_CAP := 6  ## px, Fusion's cap height at size 8 (DESIGN Typography): a popup's cap bottom is CAP_TOP + this under its Label's top.
+## A bank's burst (Story 1.26 AC3, D7; EXPERIENCE Game Feel "Bank burst and bloom"; tune after
+## play): sparks shaped as a kill's, fewer and shorter, and one soft additive glow.
+const BANK_SPARKS := 12  ## particles in a bank's burst (a kill's is SPARK_COUNT 14); presentation.
+const BANK_BURST_TIME := 0.3  ## s the bank's sparks live and its bloom fades over; presentation.
+const BANK_BLOOM_SCALE := 0.25  ## scale of art/light.png (128 px) for the bloom: 32 px across; presentation.
+const BANK_BLOOM_ALPHA := 0.5  ## the bloom's alpha on its first frame; it only falls from there.
 const SHIVER_RATE := 40.0  ## rad/s of the lurker's telegraph body shiver, about 6.4 Hz at ±0.5 px; presentation (M1 value, was inline in lurker.gd).
 ## Warm-up draws at this alpha: the lowest the canvas renderer still draws. Probed on 4.7.2:
 ## RendererCanvasCull::_cull_canvas_item skips an item whose combined modulate alpha is < 0.007, so
@@ -38,7 +47,9 @@ const HIT_FLASH_GAP_TICKS := 60
 ## Ticks from one hit burst to the next (NFR8: 3 flashes a second is one per 20 ticks, the number
 ## tests/spec.gd holds as POGO_GAP_MIN). The burst is what a swing's hit plays at the player: the
 ## sparks on each body it kills (sonlm, 2026-12-02: the kill's, not the hit's before it), and for
-## a counted pogo hit the chain popup, the light swell and the camera kick. The attack cooldown allows a swing every 0.22 s, and the bounce does not always
+## a counted pogo hit the light swell and the camera kick (the popup over each hit is gone: Story
+## 1.26 Q2, sonlm 2026-12-10). A bank's sparks and bloom share the gap and its one stamp (Story
+## 1.26 D7): a Snuff can bank 8 ticks after a hit's burst. The attack cooldown allows a swing every 0.22 s, and the bounce does not always
 ## lift the pogo box out of a row: at a capped chain a late press and a step to a neighbour
 ## measured two counted hits 18 frames apart, and two ground slashes come 14 apart (2026-11-29).
 ## So the cap is on the burst, never on the hit (sonlm, 2026-11-29): a hit inside the gap counts in
@@ -64,9 +75,10 @@ enum Kind { ONCE, PULSE, BLINK, MOTION }
 ## Everything in the game that flashes, blinks, pulses, shakes or eases (NFR8, UX-DR125, Story 1.16
 ## D3). A new effect adds its row here and draws through this gate.
 ## - hz is 0 for ONCE: a one-shot's rate is its trigger's. The cooldown alone does not hold the cap
-##   (0.22 s apart is 4.5 per second), so the hit burst (sparks, chain popup, camera kick, light
-##   kick) is gated: the Player asks burst_allowed() once per tick and plays it at most once per
+##   (0.22 s apart is 4.5 per second), so the hit burst (sparks, camera kick, light kick) is
+##   gated: the Player asks burst_allowed() once per tick and plays it at most once per
 ##   BURST_GAP_TICKS (smoke_burst holds it on a late press, an uncounted kill and two slashes).
+##   A bank's burst asks the same gate after the tick's swing (smoke_hud_chain).
 ##   smoke_bot still measures the smallest gap between two pogo hits in every spine room against
 ##   Spec.POGO_GAP_MIN: on the bot's line no hit loses its burst.
 ## - MOTION moves or scales a sprite without changing its brightness: declared here, not rate-capped
@@ -76,11 +88,23 @@ enum Kind { ONCE, PULSE, BLINK, MOTION }
 ##   public effect function on Fx has a row; an effect drawn elsewhere is declared by hand.
 const EFFECTS := {
 	&"pogo_sparks": {kind = Kind.ONCE, hz = 0.0, fn = "pop", reduced = "reduce flashing: half the count, max size 2 -> 1 px (the 1 px floor, D5)",
-			why = "part of the hit burst: the Player plays them on each body a swing kills (sonlm, 2026-12-02: the kill gets the sparks, not the hit before it), at most once per BURST_GAP_TICKS (burst_allowed())"},
+			why = "part of the hit burst: the Player plays them on each body a swing kills (sonlm, 2026-12-02: the kill gets the sparks, not the hit before it), at most once per BURST_GAP_TICKS (burst_allowed()), a gap a bank's burst counts in too (bank_burst)"},
 	&"popup": {kind = Kind.ONCE, hz = 0.0, fn = "popup", reduced = "reduced motion: fades in place, no rise",
-			why = "the bank and loss popups (player.gd) are not part of the hit burst and have no gate: a Flare Toss banks with one on every tap; whether a small fading label is a flash is open until the gutter HUD replaces them (Stories 1.25 to 1.27)"},
-	&"chain_popup": {kind = Kind.ONCE, hz = 0.0, fn = "chain_popup", reduced = "reduced motion: as popup, which draws it",
-			why = "part of the hit burst: one per counted pogo hit that plays its burst (burst_allowed())"},
+			why = "the text primitive under bank_popup(), its one caller in play since Story 1.26 (the M1 bank and loss popups and the popup over each hit are gone): outlined 8 px text, whole for POPUP_HOLD and gone at POPUP_TIME"},
+	&"bank_popup": {kind = Kind.ONCE, hz = 0.0, fn = "bank_popup", reduced = "reduced motion: fades in place, no rise",
+			why = "one per safe end of a chain that held embers (a landing, a Snuff, a cling timeout, a room exit; never a hit break, a death or a Flare Toss): outlined 8 px text that appears once and only fades, so it has no gate, and a bank without it would say nothing (Story 1.26 D7)"},
+	&"bank_burst": {kind = Kind.ONCE, hz = 0.0, fn = "bank_burst", reduced = "reduce flashing: 6 sparks at half alpha, no bloom",
+			why = "shares the hit burst's gate and its stamp, Player.last_burst_frame: the Player asks burst_allowed() at the end of its tick, after the swing, so a bank inside BURST_GAP_TICKS of a burst has no sparks, a burst inside it after a bank's is quiet, and a kill on the landing tick keeps its sparks (Story 1.26 D7)"},
+	&"chain_pop": {kind = Kind.MOTION, hz = 0.0, fn = "", reduced = "",
+			why = "the gutter's chain number is drawn 1 px higher for 4 ticks on each link (hud_chain_number.gd): a change of place in one colour, never of brightness, and the same under reduced motion (EXPERIENCE Game Feel, Chain +1: \"Same\")"},
+	&"chain_step": {kind = Kind.MOTION, hz = 0.0, fn = "", reduced = "",
+			why = "the chain number takes its next size at 3, 6 and 10 links, 2 px of cap each, and a smaller one when a Flare Toss crosses a step (hud_chain_number.gd): a change of shape in one colour"},
+	&"cling_drain": {kind = Kind.MOTION, hz = 0.0, fn = "", reduced = "",
+			why = "the gutter's grace bar and the cue beside the player shorten from the top as the cling grace runs out (hud_meter.gd, cling_cue.gd): a length that only falls while it shows, in one colour; it is the cling's only warning, so reduced motion keeps it"},
+	&"meter_fall": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
+			why = "once per chain broken by a hit or a death, and hits are at least the 0.6 s invulnerability apart: the lit segments fall and fade over 18 ticks (hud_meter.gd); the alpha only falls, so nothing brightens, and the outlines they leave are drawn at once"},
+	&"ember_fly": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "reduced motion: no flight, the count is shown at once",
+			why = "at most 5 embers of 5 x 5 px fly from a bank into the carried row over 30 ticks (hud_embers.gd): steady amber on the move, no change of brightness"},
 	&"camera_shake": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "shake off: none (CameraRig asks shake_on())",
 			why = "part of the hit burst: World kicks the rig on Player.hit_burst, never on pogo_hit (burst_allowed())"},
 	&"light_kick": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
@@ -243,13 +267,42 @@ static func pulse(t: float, hz: float) -> float:
 ## floor (D5): a 0.5 px quad at nearest filter drops in and out between pixel centres, a flicker of
 ## its own.
 static func pop(parent: Node, pos: Vector2, amount := SPARK_COUNT) -> void:
+	_sparks(parent, pos, amount, 0.35, SPARK)
+
+
+## A bank's burst (Story 1.26 AC3, D7): BANK_SPARKS sparks shaped as a kill's, living
+## BANK_BURST_TIME, and the bloom, one additive sprite of the light texture that fades from
+## BANK_BLOOM_ALPHA to nothing over the same time and frees itself. Under reduce flashing: half
+## the sparks, at half alpha and 1 px, and no bloom (UX-DR126; EXPERIENCE "toned down"). It never
+## asks the gate: the Player does, at the end of its tick, and records last_burst_frame.
+static func bank_burst(parent: Node, pos: Vector2) -> void:
+	var reduced := reduce_flashing()
+	_sparks(parent, pos, BANK_SPARKS, BANK_BURST_TIME, Color(SPARK, 0.5) if reduced else SPARK)
+	if reduced:
+		return
+	var b := Sprite2D.new()
+	b.material = additive()
+	b.texture = preload("res://art/light.png")
+	b.scale = Vector2(BANK_BLOOM_SCALE, BANK_BLOOM_SCALE)
+	b.modulate = Color(SPARK, BANK_BLOOM_ALPHA)
+	parent.add_child(b)
+	b.global_position = pos
+	b.reset_physics_interpolation()
+	var tw := b.create_tween()
+	tw.tween_property(b, "modulate:a", 0.0, BANK_BURST_TIME)
+	tw.tween_callback(b.queue_free)
+
+
+## One burst of sparks, the shape pop() and bank_burst() share: thrown every way from `pos`,
+## falling, freed when they finish. Reduce flashing halves the count and holds the size at 1 px.
+static func _sparks(parent: Node, pos: Vector2, amount: int, lifetime: float, color: Color) -> void:
 	var reduced := reduce_flashing()
 	var p := CPUParticles2D.new()
 	p.material = unshaded()
 	p.one_shot = true
 	p.explosiveness = 1.0
 	p.amount = maxi(int(amount * 0.5) if reduced else amount, 1)  # CPUParticles2D rejects an amount below 1
-	p.lifetime = 0.35
+	p.lifetime = lifetime
 	p.direction = Vector2.UP
 	p.spread = 180.0
 	p.initial_velocity_min = 50.0
@@ -257,7 +310,7 @@ static func pop(parent: Node, pos: Vector2, amount := SPARK_COUNT) -> void:
 	p.gravity = Vector2(0, 300)
 	p.scale_amount_min = 1.0
 	p.scale_amount_max = 1.0 if reduced else 2.0
-	p.color = SPARK
+	p.color = color
 	p.global_position = pos
 	parent.add_child(p)
 	p.emitting = true
@@ -299,27 +352,33 @@ class Husk extends Sprite2D:
 			queue_free()
 
 
-## A floating "x5" over the hit, so the chain count is felt where the eyes are. 8 px at every
-## count (Story 1.17 D7, sonlm): M1's 10 px scaled the 8 px face by a fraction; the gutter's chain
-## number carries the long-chain read. Numbers only, so no string key (UX-DR150).
-static func chain_popup(parent: Node, pos: Vector2, count: int, embers: int) -> void:
-	popup(parent, pos, "x%d  +%d" % [count, embers], SPARK)
+## The bank popup (Story 1.26 AC3, D8; DESIGN Components, Bank popup): `x{links} +{embers}` in
+## chain-amber where a chain ended safely. `at` is the text's bottom centre. 8 px at every count
+## (Story 1.17 D7, sonlm): the gutter's chain number carries the long-chain read. It has a letter,
+## so it is a string key (UX-DR14). No gate: one per safe end, text that appears once and fades.
+static func bank_popup(parent: Node, at: Vector2, links: int, embers: int) -> void:
+	popup(parent, at, TranslationServer.translate(&"POPUP_BANK") % [links, embers], SPARK)
 
 
-## Floating text that rises and fades; under reduced motion it fades in place (UX-DR127). Drawn in
-## TextStyle.play_text: the game font at size 8 with the 1 px four-side outline (UX-DR15).
-static func popup(parent: Node, pos: Vector2, text: String, color: Color) -> void:
+## Floating text that rises POPUP_RISE and is gone at POPUP_TIME, whole for POPUP_HOLD and fading
+## over the rest; under reduced motion it fades in place (UX-DR127). `at` is the text's bottom
+## centre: the Label stands on whole pixels with the text centred on at.x (its width asked of the
+## font: a Label's own size is not known before it is in the tree) and its cap bottom on at.y.
+## Drawn in TextStyle.play_text: the game font at size 8 with the 1 px four-side outline (UX-DR15).
+static func popup(parent: Node, at: Vector2, text: String, color: Color) -> void:
 	var l := Label.new()
 	l.material = unshaded()
 	l.text = text
 	l.label_settings = TextStyle.play_text(color, Game.palette.color(Palettes.Role.SURFACE))
 	l.z_index = 5
 	parent.add_child(l)
-	l.global_position = pos + Vector2(-10, -30)
+	var width := TextStyle.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.SIZE).x
+	l.global_position = Vector2(roundf(at.x - width * 0.5), roundf(at.y) - TextStyle.CAP_TOP - POPUP_CAP)
+	l.reset_physics_interpolation()
 	var tw := l.create_tween().set_parallel()
 	if not reduced_motion():
-		tw.tween_property(l, "position:y", l.position.y - POPUP_RISE, 0.6).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
-	tw.tween_property(l, "modulate:a", 0.0, 0.6).set_delay(0.25)
+		tw.tween_property(l, "position:y", l.position.y - POPUP_RISE, POPUP_TIME).set_ease(Tween.EASE_OUT).set_trans(Tween.TRANS_CUBIC)
+	tw.tween_property(l, "modulate:a", 0.0, POPUP_TIME - POPUP_HOLD).set_delay(POPUP_HOLD)
 	tw.chain().tween_callback(l.queue_free)
 
 

@@ -2,11 +2,12 @@ class_name Gutters
 extends Control
 ## The two HUD gutters either side of the 360 px play area (UX-DR18), and the gutter HUD's binder
 ## (Story 1.25; FR36, AR39). Flat strips: their fill and the clear colour follow the active zone's
-## gutter role (Story 1.18, UX-DR4). Over the strips, four parts built in code (no .tscn, D15), in
-## this order: HudFrame (rules), HudPips, HudEmbers, HudSaveIcon; Stories 1.26
-## and 1.27 add theirs after them. A part draws; this script listens and routes.
+## gutter role (Story 1.18, UX-DR4). Over the strips, six parts built in code (no .tscn, D15), in
+## this order: HudFrame (rules, chain icon), HudPips, HudEmbers, HudSaveIcon, HudChainNumber,
+## HudMeter (Story 1.26); Story 1.27 adds its own after them. A part draws; this script listens
+## and routes.
 ## Bound once, in _ready(), to what lasts all session (Game.dive, Game.save_succeeded,
-## Game.palette, Game.display) and to World.player_spawned; bound again by bind_player() to every new life's
+## Game.palette, Game.display) and to World.player_spawned and World.embers_banked; bound again by bind_player() to every new life's
 ## ChainState and Health (AR39: per-life objects are rebound on player_spawned, and nothing keeps
 ## a previous player). Every connection is a method, never a lambda (a captured RefCounted leaks),
 ## and no Player node is kept: only the two per-life state objects, to drop their connections.
@@ -19,6 +20,8 @@ var _frame: HudFrame
 var _pips: HudPips
 var _embers: HudEmbers
 var _save_icon: HudSaveIcon
+var _number: HudChainNumber
+var _meter: HudMeter
 var _chain: ChainState  # the bound life's, kept only to disconnect it at the next bind
 var _health: Health
 
@@ -41,7 +44,9 @@ func _ready() -> void:
 	_pips = HudPips.new()
 	_embers = HudEmbers.new()
 	_save_icon = HudSaveIcon.new()
-	for part: Control in [_frame, _pips, _embers, _save_icon]:
+	_number = HudChainNumber.new()
+	_meter = HudMeter.new()
+	for part: Control in [_frame, _pips, _embers, _save_icon, _number, _meter]:
 		add_child(part)
 	_apply_palette()
 	Game.palette.changed.connect(_apply_palette)
@@ -62,6 +67,9 @@ func _ready() -> void:
 	var world := owner as World
 	if world != null:
 		world.player_spawned.connect(bind_player)
+		# The bank's seam (Story 1.26 D6): a safe end of the chain and a recovered Ember Cache both
+		# arrive here, already as a point of the view. With no World nothing flies.
+		world.embers_banked.connect(_on_embers_banked)
 
 
 ## World.player_spawned (boot and every respawn): drops the last life's ChainState and Health and
@@ -70,27 +78,61 @@ func _ready() -> void:
 func bind_player(player: Player) -> void:
 	if _chain != null:
 		_chain.held_changed.disconnect(_embers.show_held)
+		_chain.changed.disconnect(_on_chain_changed)
+		_chain.ended.disconnect(_on_chain_ended)
 	if _health != null:
 		_health.changed.disconnect(_pips.show_hp)
 		_health.damaged.disconnect(_on_damaged)
 	_chain = player.chain
 	_health = player.health
 	_chain.held_changed.connect(_embers.show_held)
+	_chain.changed.connect(_on_chain_changed)
+	_chain.ended.connect(_on_chain_ended)
 	_health.changed.connect(_pips.show_hp)
 	_health.damaged.connect(_on_damaged)
 	_pips.clear_crack()
 	_pips.show_hp(_health.hp)
 	_embers.show_held(_chain.held)
+	# No pop, no fall, no bar and no ember in the air from the last life.
+	_number.reset(_chain.count)
+	_meter.reset(_chain.count)
+	_embers.clear_flights()
 
 
-## The crack and the flicker count physics ticks (D7): the UI layer always processes, so they run
-## 60 a real second through a hitstop and a pause. Nothing in the HUD follows game time: the pip
-## row blinked with the player's invulnerability until sonlm's look of 2026-12-10 ("the healthbar
-## shouldn't disappear for a moment"), and is whole at all times since.
+## The crack, the flicker, the number's pop, the meter's fall and the embers' flight count physics
+## ticks (D7): the UI layer always processes, so they run 60 a real second through a hitstop and a
+## pause. Nothing in the HUD keeps a clock on game time: the pip row blinked with the player's
+## invulnerability until sonlm's look of 2026-12-10 ("the healthbar shouldn't disappear for a
+## moment"), and is whole at all times since. The cling grace is the one value shown that game
+## time moves: the Player counts it on its own tick (Story 1.26 D2), and the meter is handed it
+## here every tick, so the bar stands still while the Player's tick does.
 func _physics_process(_delta: float) -> void:
 	var now := Engine.get_physics_frames()
 	_pips.tick(now)
 	_embers.tick(now)
+	_number.tick(now)
+	_meter.tick(now)
+	if _chain != null:
+		_meter.show_cling(_chain.clinging and _chain.count > 0, _chain.cling_fraction())
+
+
+## ChainState.changed: a link, a toss, or the chain's end (0).
+func _on_chain_changed(count: int) -> void:
+	var now := Engine.get_physics_frames()
+	_number.show_count(count, now)
+	_meter.show_count(count, now)
+
+
+## ChainState.ended comes right after changed(0), in the same call: a safe end clears the fall
+## that 0 started before anything is drawn (D4). A hit's break keeps it; a death emits no `ended`.
+func _on_chain_ended(_links: int, by_hit: bool) -> void:
+	if not by_hit:
+		_meter.clear_fall()
+
+
+## World.embers_banked: the embers fly into the carried row from where they were banked.
+func _on_embers_banked(amount: int, at_view: Vector2) -> void:
+	_embers.bank(amount, at_view, Engine.get_physics_frames())
 
 
 ## Health.damaged comes before Health.changed, with the HP already lowered: the pips learn both
@@ -124,3 +166,5 @@ func _apply_palette() -> void:
 	_pips.refresh()
 	_embers.refresh()
 	_save_icon.refresh()
+	_number.refresh()
+	_meter.refresh()

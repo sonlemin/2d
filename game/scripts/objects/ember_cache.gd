@@ -35,8 +35,11 @@ func _physics_process(_delta: float) -> void:
 			continue
 		_taken = true
 		var n := Game.slot.recover_cache(Game.dive)  # frees this node through cache_changed
-		if n > 0 and body.has_method(&"popup_banked"):
-			body.call(&"popup_banked", n)
+		# No text since Story 1.26 (D12): the embers fly from here into the gutter's carried row.
+		# In a room loaded standalone there is no World, and the recovery is silent.
+		var world := get_tree().get_first_node_in_group(&"world")
+		if n > 0 and world != null and world.has_method(&"show_banked"):
+			world.call(&"show_banked", n, global_position)
 		return
 
 

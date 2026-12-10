@@ -54,18 +54,22 @@ pixel_art_game/
 │   │   │   ├── room_loader.gd    # ★ RoomLoader: parse, pure validate (file:row:col errors; the obj= rules), load, build, inspect()
 │   │   │   └── room.gd           # Room: a built room; spawn(), bounds(), entry_objects, entry_cell(), entry_position(), ground_below(), floor_spot(), touches_hazard()
 │   │   ├── ui/
-│   │   │   ├── gutters.gd        # Gutters: the two flat 60 px HUD strips; builds the HUD parts and binds them (once to Game, again to every new player; Story 1.25)
-│   │   │   ├── hud/              # The gutter HUD's parts (Story 1.25; 1.26 and 1.27 add theirs): each a full-rect Control with shapes()
+│   │   │   ├── gutters.gd        # Gutters: the two flat 60 px HUD strips; builds the HUD parts and binds them (once to Game and World, again to every new player; Stories 1.25, 1.26)
+│   │   │   ├── hud/              # The gutter HUD's parts (Stories 1.25 and 1.26; 1.27 adds its own): each a full-rect Control with shapes()
 │   │   │   │   ├── hud_art.gd        # HudArt: DESIGN's tokens, the icon grids, runs() / outline() / play(), stacked_at()
-│   │   │   │   ├── hud_frame.gd      # HudFrame: the four 1 px rules (the chain link is hidden until 1.26)
+│   │   │   │   ├── hud_frame.gd      # HudFrame: the four 1 px rules and the chain icon (two joined links)
 │   │   │   │   ├── hud_pips.gd       # HudPips: 4 HP pips (hearts), the crack and its shake; never blinks
-│   │   │   │   ├── hud_embers.gd     # HudEmbers: the held and carried rows in two layouts (set_stacked()), the held ember's flicker
-│   │   │   │   └── hud_save_icon.gd  # HudSaveIcon: the lantern, 1000 ms of wall clock after a save
+│   │   │   │   ├── hud_embers.gd     # HudEmbers: the held and carried rows in two layouts (set_stacked()), the held ember's flicker, banked embers flying in (bank())
+│   │   │   │   ├── hud_save_icon.gd  # HudSaveIcon: the lantern, 1000 ms of wall clock after a save
+│   │   │   │   ├── hud_digits.gd     # HudDigits: the chain number's digit grids at 24 / 26 / 28 / 32 px, size_for(), number() (Story 1.26)
+│   │   │   │   ├── hud_chain_number.gd # HudChainNumber: the chain count, its pop and size steps (Story 1.26)
+│   │   │   │   └── hud_meter.gd      # HudMeter: 20 segments, the flare notch, the fall, the cling grace bar (Story 1.26)
 │   │   │   ├── screen_router.gd  # ScreenRouter: one full-screen UI screen at a time
 │   │   │   └── theme_builder.gd  # ThemeBuilder: the one Theme in code (font, size 8, Label variations), play_text for UI over the play area
 │   │   ├── actors/
 │   │   │   ├── player.gd         # Movement, cling, attack/pogo, hitstop, light, ↓ interact (the nearest interactable, Story 1.24), Flare Toss on a Light tap, hurt() (the one damage path), the contact poll and death
 │   │   │   ├── player_input.gd   # PlayerInput: the only Input reader; intents, Light tap/hold, real-time buffers, lock()
+│   │   │   ├── cling_cue.gd      # ClingCue: the Player's child; the 2 x 8 bar that drains with the cling grace (Story 1.26)
 │   │   │   ├── light_source.gd   # LightSource: a light predators sense (group light_source); radius() is the rule value; sizes its BudgetLight (Story 1.20)
 │   │   │   ├── flare.gd          # Flare: a tossed light that flies, sticks to the first surface, burns flare_burn and fades; the cap's trim() (Story 1.23)
 │   │   │   ├── crawler.gd        # "Chain fuel": walker or hoverer, dies to any hit
@@ -83,7 +87,7 @@ pixel_art_game/
 │   │   │   ├── budget_light.gd   # BudgetLight: every PointLight2D (rank ALWAYS/CACHE/GLOW), the budget rule, the relight hold (1.23), the sprite fallback
 │   │   │   ├── palettes.gd       # Palettes: the one home for UI colours (zone tables, roles, glow floors); Game.palette is the active zone
 │   │   │   ├── text_style.gd     # TextStyle: font, sizes, line metrics, CAP_TOP, the play-area outline (play_text LabelSettings, cached)
-│   │   │   └── fx.gd             # Static code-built juice: spark burst, chain popup, floating text; the shared unshaded/additive materials
+│   │   │   └── fx.gd             # Static code-built juice: spark burst, the bank's popup and burst, floating text; the shared unshaded/additive materials
 │   │   ├── dev/                  # Debug builds only: World's one guarded load() adds DevTools; the release presets exclude it (export.sh checks)
 │   │   │   ├── dev_tools.gd      # DevTools: entry args (--room, --chain, --hp, --difficulty, --log, --set, --glow, --perf; ?… on web), the overlay key
 │   │   │   ├── overlays.gd       # The four overlays (play rect, light/notice with the HP and ember lines, exits/entries/ids, FPS/light budget/frames/perf/Clock); no class_name
@@ -91,7 +95,7 @@ pixel_art_game/
 │   │   └── **/*.gd.uid           # Godot 4.4+ resource UIDs (committed; keep next to their script)
 │   ├── tests/
 │   │   ├── runner.gd / runner.tscn # Runs one test as a scene; fails on no PASS, a timeout or any engine error
-│   │   ├── test_chain_state.gd   # Unit tests for ChainState
+│   │   ├── test_chain_state.gd   # Unit tests for ChainState (the cling grace since Story 1.26)
 │   │   ├── test_health.gd        # Health: the damage table and causes against Spec, invulnerability, heals, bank-heal (Story 1.19)
 │   │   ├── test_log.gd           # Unit tests for Log
 │   │   ├── test_clock.gd         # Clock: stacking, refresh, real-time expiry, pause, clear on death
@@ -131,6 +135,7 @@ pixel_art_game/
 │   │   ├── smoke_player_input.gd # Movement pinned from M1 + PlayerInput intents on tests/rooms/input/t_input.txt
 │   │   ├── smoke_lurker.gd       # Light sensing on tests/rooms/sensing/: the M1 trace, LightSource, retargeting, stirring, Q1/Q2 (Story 1.20)
 │   │   ├── smoke_hud.gd          # The gutter HUD on world.tscn: frame, pips, ember rows, flicker, lantern, the rebind after a death (Story 1.25)
+│   │   ├── smoke_hud_chain.gd    # The chain HUD and the bank on world.tscn: digits, number and pop, meter and fall, grace bar and cue, popup, sparks, flying embers (Story 1.26)
 │   │   ├── smoke_health.gd       # HP on world.tscn with tests/rooms/hazards/: contact, spikes, safe ground, bank-heal, death, flash, squash
 │   │   ├── smoke_dev_boot.gd     # A real boot with --room and a planted slot: DevTools applies before Game.boot() (own process)
 │   │   ├── smoke_dev_tools.gd    # DevTools in world.tscn: inert without args, the SMOKE boot marker, each arg, the overlay cycle, no F-key

@@ -1,3 +1,2 @@
 keys,en
-POPUP_BANKED,+%d banked
-POPUP_LOST,-%d lost
+POPUP_BANK,x%d +%d

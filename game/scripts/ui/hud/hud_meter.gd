@@ -1,0 +1,146 @@
+class_name HudMeter
+extends Control
+## The chain meter of the right gutter (Story 1.26 AC7; UX-DR35, UX-DR36, UX-DR37, UX-DR139): 20
+## segments, one per link, lit amber from the bottom; an unlit one is a 1 px outline in the EMPTY
+## role, never a dim fill. Beside segment 2 the flare notch marks the links a toss needs. Left of
+## the lit stack the cling grace bar shows the grace that is left while a chain is at stake.
+## What it does when links go (D4), told apart from ChainState's signals alone:
+## - a hit that breaks the chain, and a death: the segments are outlines at once, and the lit
+##   ones are drawn again falling and fading for FALL_TICKS (EXPERIENCE "Chain break: chain lost");
+## - a safe end: outlines at once, no fall. Its `ended(_, false)` comes in the same call, right
+##   after `changed(0)`, so the fall that `changed(0)` started is cleared before anything is drawn
+##   (clear_fall()); the embers' flight is that moment's feedback;
+## - a Flare Toss never reaches 0: the spent segments are outlines at once.
+## The grace bar draws a value the Player counts on game time (ChainState.cling_fraction(), polled
+## by Gutters every tick): it stands still in a pause and a hitstop because the Player's tick does,
+## and this part keeps no clock for it. The fall counts physics ticks, 60 a real second.
+## Nothing here writes `modulate`: a falling segment's alpha is its own colour's.
+
+## Ticks (300 ms) a broken chain's segments fall and fade (EXPERIENCE Game Feel, "Chain lost";
+## a verdict at the laptop look).
+const FALL_TICKS := 18
+## The fall's distance at tick t is t * t / FALL_DIVISOR px, whole: 0, 3, 12 and 24 px at t 0, 6,
+## 12 and 17. Gravity's shape, in screen pixels.
+const FALL_DIVISOR := 12
+
+var _count := 0
+var _fall_start := -1  # Engine.get_physics_frames() of the break whose fall is drawing; -1 none
+var _fall_count := 0  # segments 1 to _fall_count are the ones falling
+var _fall_t := 0  # the fall's tick as last drawn
+var _cling := false  # show_cling()'s last `on`
+var _fraction := 0.0  # show_cling()'s last fraction
+var _grace := 0  # the grace bar's height in px as last drawn; 0 none
+
+
+func _ready() -> void:
+	HudArt.place(self)
+
+
+## The count shown: how many segments are lit (Story 1.27's cost hatch reads it).
+func lit() -> int:
+	return _count
+
+
+## ChainState.changed, on physics frame `now`. Higher: the new segments are lit at once. Lower
+## and above 0 (a toss): the spent ones are outlines at once. 0 from a live chain: outlines at
+## once, and those segments start to fall; a break during a fall restarts it with the new ones.
+func show_count(count: int, now: int) -> void:
+	if count == _count:
+		return
+	if count == 0:
+		_fall_start = now
+		_fall_count = _count
+		_fall_t = 0
+	_count = count
+	_grace = _grace_height()
+	queue_redraw()
+
+
+## ChainState.ended(_, false), through Gutters: a safe end has no fall.
+func clear_fall() -> void:
+	if _fall_start < 0:
+		return
+	_fall_start = -1
+	queue_redraw()
+
+
+## A new life (Gutters.bind_player()): its count, with no fall and no bar left over.
+func reset(count: int) -> void:
+	_count = count
+	_fall_start = -1
+	_cling = false
+	_fraction = 0.0
+	_grace = 0
+	queue_redraw()
+
+
+## Once per physics tick from Gutters: `on` while the bound chain is clinging with links,
+## `fraction` the grace that is left, 1.0 to 0.0. Redraws only when the bar's height changes.
+func show_cling(on: bool, fraction: float) -> void:
+	_cling = on
+	_fraction = fraction
+	var grace := _grace_height()
+	if grace != _grace:
+		_grace = grace
+		queue_redraw()
+
+
+## The bar is as tall as the lit stack at a full grace (count segments at the pitch, less the gap
+## over the top one) and drains from the top. Rounded up (D9), so something shows until the tick
+## the chain banks; nothing at chain 0, where there is nothing to lose.
+func _grace_height() -> int:
+	if not _cling or _count <= 0:
+		return 0
+	var full := HudArt.METER_PITCH * _count - (HudArt.METER_PITCH - HudArt.METER_H)
+	return ceili(full * clampf(_fraction, 0.0, 1.0))
+
+
+## Once per physics tick, with the frame number. Redraws on each tick of a fall, and on its end.
+func tick(now: int) -> void:
+	if _fall_start < 0:
+		return
+	var t := now - _fall_start
+	if t >= FALL_TICKS:
+		clear_fall()
+	elif t != _fall_t:
+		_fall_t = t
+		queue_redraw()
+
+
+## Segment `n`'s rect, n from 1 at the bottom.
+static func segment(n: int) -> Rect2:
+	return Rect2(HudArt.METER_X, HudArt.METER_BASE_Y - HudArt.METER_PITCH * (n - 1), HudArt.METER_W, HudArt.METER_H)
+
+
+## Every rect drawn now, {rect, color} in screen pixels: the segments, the notch, the falling
+## segments over them, the grace bar.
+func shapes() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var empty := Game.palette.color(Palettes.Role.EMPTY)
+	for n in range(1, HudArt.METER_SEGMENTS + 1):
+		if n <= _count:
+			out.append({rect = segment(n), color = Palettes.AMBER})
+		else:
+			HudArt.add(out, HudArt.outline(segment(n)), empty)
+	var beside := segment(HudArt.NOTCH_SEGMENT)
+	out.append({rect = Rect2(beside.end.x + HudArt.NOTCH_OFFSET, beside.position.y, HudArt.NOTCH_W, HudArt.NOTCH_H), color = Game.palette.color(Palettes.Role.LABEL)})
+	if _fall_start >= 0:
+		@warning_ignore("integer_division")
+		var drop := _fall_t * _fall_t / FALL_DIVISOR
+		var fading := Color(Palettes.AMBER, 1.0 - float(_fall_t) / maxi(FALL_TICKS, 1))  # the alpha only falls; never a division by a FALL_TICKS tuned to 0
+		for n in range(1, _fall_count + 1):
+			var r := segment(n)
+			out.append({rect = Rect2(r.position.x, r.position.y + drop, r.size.x, r.size.y), color = fading})
+	if _grace > 0:
+		var bottom := HudArt.METER_BASE_Y + HudArt.METER_H
+		out.append({rect = Rect2(HudArt.METER_X - HudArt.GRACE_GAP - HudArt.GRACE_W, bottom - _grace, HudArt.GRACE_W, _grace), color = Game.palette.color(Palettes.Role.HP)})
+	return out
+
+
+## Game.palette.changed, through Gutters: the outlines, the notch and the bar take the new roles.
+func refresh() -> void:
+	queue_redraw()
+
+
+func _draw() -> void:
+	HudArt.play(self, shapes())

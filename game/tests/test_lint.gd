@@ -146,7 +146,7 @@ const RULES: Array[Dictionary] = [
 	# building statics. Quiet on a colour built from a palette colour (`Color(c, 0.5)`,
 	# `Color(c.r, c.g, c.b, a)`), on a type (`var c: Color`, `Array[Color]`, `ColorRect`) and on
 	# `Palettes.AMBER`. ui/ only: that is where the rule lives; Fx's sparks, World's ambient tint,
-	# dev/ and player.gd's two M1 popup colours (removed by 1.26 and 1.27) are outside it. Alpha
+	# and dev/ are outside it (player.gd's two M1 popup colours went in Story 1.26). Alpha
 	# goes through `modulate.a`, so ui/ needs no `Color.WHITE`. What a text scan can't see (review
 	# covers it): a literal built outside ui/ and passed in, `Color()` with no argument (black),
 	# and a colour made by arithmetic on a palette colour (`c * 0.5`, `c.darkened(0.2)`).

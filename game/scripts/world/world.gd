@@ -28,6 +28,11 @@ signal room_entered(room_id: StringName)
 ## `room_entered`, so a listener sees the new room, the HP and the total together. Story 1.32 hangs
 ## the rest sequence and the station menu on it.
 signal rested(station_id: StringName, deposited: int)
+## `amount` embers became carried at `at_view`, a point of the 480 x 270 view (Story 1.26 AC4,
+## D6): a chain that ended safely, or an Ember Cache picked up. The gutter flies them into the
+## carried row; the dive already holds them. One seam, so Gutters connects once and names no
+## Player, and World does the world-to-view step with its own rect.
+signal embers_banked(amount: int, at_view: Vector2)
 
 const PlayerScene := preload("res://scenes/actors/player.tscn")
 const EmberCacheScene := preload("res://scenes/objects/ember_cache.tscn")
@@ -92,6 +97,18 @@ func _ready() -> void:
 ## AR20: what counts as "on screen", in world coordinates: the play area inside the gutters.
 func play_rect() -> Rect2:
 	return _camera.play_rect()
+
+
+## A world position as a point of the 480 x 270 view (Story 1.26 AC4): the play area starts one
+## gutter in. From the rig's own rect, never the engine camera (AR6).
+func view_position(world_pos: Vector2) -> Vector2:
+	return Vector2(CameraRig.GUTTER_WIDTH, 0) + world_pos - play_rect().position
+
+
+## Embers that just became carried, at a world position: a safe end of the chain (through
+## Player.chain_banked) or a recovered Ember Cache, which calls this through the `world` group.
+func show_banked(amount: int, at: Vector2) -> void:
+	embers_banked.emit(amount, view_position(at))
 
 
 ## The rect the light budget counts as on screen (D2): the whole view, gutters included. A cost
@@ -427,18 +444,20 @@ func _spawn_player(entry: StringName) -> void:
 	_player.chain.banked.connect(Game.dive.add_carried)  # M1's banked embers are M2's carried ones
 	_player.chain.changed.connect(Game.slot.record_chain)
 	_player.hit_burst.connect(_camera.kick.bind(CameraRig.POGO_SHAKE))  # the burst, not every hit: it is rate-capped (NFR8)
+	_player.chain_banked.connect(_on_chain_banked)
 	_camera.follow(_player)
+
+
+## A life's chain ended safely with embers (Player.chain_banked): the gutter shows them fly.
+func _on_chain_banked(_links: int, embers: int, at: Vector2) -> void:
+	show_banked(embers, at)
 
 
 func _on_player_died() -> void:
 	# D3: the tier turns the held embers and the carried ones into carried, a cache or nothing.
+	# What it cost is kept for last_death_cost(): the gutter's rows show it at once (Story 1.25)
+	# and the death card names it (Story 1.29). No popup since Story 1.26.
 	_last_death = Game.slot.apply_death(Game.dive, _player.held_at_death, _room.id, _room.floor_spot(_safe_pos))
-	var lost: int = _last_death.held_lost + _last_death.carried_lost
-	if lost > 0:
-		# Easy loses no held or carried embers; Normal's carried went to the cache, not lost. An
-		# earlier cache this death destroyed (any tier, D4) is the death card's line (Story 1.29,
-		# from cache_destroyed), not this popup's.
-		_player.popup_lost(lost)
 	Game.slot.record_death()
 	# Pauses with the tree (AR36) and ignores the time scale. A method, not an await, so the
 	# connection dies with World if a test frees it first.

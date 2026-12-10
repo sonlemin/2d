@@ -15,6 +15,11 @@ extends Node
 ## Then Story 1.26's art sheet (AC14): digits_sheet_x2.png and digits_sheet_x3.png, the two
 ## 480x270 pages of DeckMock (the digits and the link candidates; the chain at 0 in two roles per
 ## zone) one above the other, 480x540, saved x2 and x3 with nearest.
+## Then the real chain HUD (Story 1.26 AC14): hud_chain_<zone>_x2.png and _x3.png for every zone,
+## the right 120 px of world.tscn's view (60 px of play area and the right gutter) at 0, 4, 7 and
+## 12 links, the four strips side by side: 480x270, so the x2 file is 960x540 and shows the
+## number at Deck size when it is viewed 11.3 cm wide. The hud_<zone> shots above hold 72 hits, so
+## their right gutter shows 20 links.
 
 const WorldScene := preload("res://scenes/world/world.tscn")
 const DeckMock := preload("res://tests/deck_mock.gd")
@@ -23,6 +28,8 @@ const DeckMock := preload("res://tests/deck_mock.gd")
 const HUD_ROOMS := {&"violet": [&"m1_shaft", &"spawn"], &"dusk": [&"t_zone_a", &"spawn"], &"umber": [&"t_zone_b", &"up"]}
 const HUD_CARRIED := 386  ## the 1.18 look's number (ledger: "1240 easy, 386 harder")
 const HUD_HITS := 72  ## counted hits for a four-digit held pile: 210 for the first 20 links, then 52 x 20 = +1250
+const CHAIN_COUNTS: Array[int] = [0, 4, 7, 12]  ## Story 1.26 AC14: one count at each of the four digit sizes
+const CHAIN_STRIP := 120  ## px of the view's right edge in each strip: the right gutter and as much play area beside it
 
 var _hud_player: Player
 
@@ -89,6 +96,48 @@ func _shoot_hud(out: String, zone: StringName, n: int) -> bool:
 	if labels.size() != 2 or (labels[0] as Label).text != "+1250" or (labels[1] as Label).text != str(HUD_CARRIED):
 		print("FAILED hud_%s: the HUD's two counts are not +1250 and %d (got %s)" % [zone, HUD_CARRIED, labels.map(func(l: Label) -> String: return l.text)])
 		ok = false
+	world.queue_free()
+	await _frames(1)
+	return ok
+
+
+## Story 1.26 AC14: one zone's chain HUD at CHAIN_COUNTS links, the right CHAIN_STRIP px of each
+## render side by side, saved x2 and x3 with nearest.
+func _shoot_chain(out: String, zone: StringName) -> bool:
+	Game.reset_for_tests()
+	var world: World = WorldScene.instantiate()
+	world.start_room = HUD_ROOMS[zone][0]
+	world.start_entry = HUD_ROOMS[zone][1]
+	world.player_spawned.connect(_on_hud_spawned)  # before add_child: the first spawn is inside it
+	add_child(world)
+	var player := _hud_player
+	player.set_physics_process(false)
+	Game.display.set_process(false)
+	Game.display.apply(Vector2i(960, 540))
+	var sheet := Image.create(CHAIN_STRIP * CHAIN_COUNTS.size(), 270, false, Image.FORMAT_RGBA8)
+	var ok := true
+	for i in CHAIN_COUNTS.size():
+		player.chain.lose()
+		for hit in CHAIN_COUNTS[i]:
+			player.chain.add_hit()
+		for tick in 30:  # physics ticks: the pop (4) and a fall left by lose() (18) are over
+			await get_tree().physics_frame
+		await _frames(3)
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		if img.get_size() != Vector2i(480, 270) or player.chain.count != CHAIN_COUNTS[i]:
+			print("FAILED hud_chain_%s: count %d rendered %s at chain %d" % [zone, CHAIN_COUNTS[i], img.get_size(), player.chain.count])
+			ok = false
+			continue
+		img.convert(Image.FORMAT_RGBA8)
+		sheet.blit_rect(img, Rect2i(480 - CHAIN_STRIP, 0, CHAIN_STRIP, 270), Vector2i(CHAIN_STRIP * i, 0))
+	for n: int in [2, 3]:
+		var scaled := sheet.duplicate() as Image
+		scaled.resize(sheet.get_width() * n, sheet.get_height() * n, Image.INTERPOLATE_NEAREST)
+		var path := out.path_join("hud_chain_%s_x%d.png" % [zone, n])
+		var err := scaled.save_png(path)
+		print(("saved " if err == OK else "FAILED ") + path)
+		ok = ok and err == OK
 	world.queue_free()
 	await _frames(1)
 	return ok
@@ -175,5 +224,7 @@ func run() -> void:
 	for zone: StringName in Palettes.zones():
 		for n: int in [2, 3]:
 			ok = await _shoot_hud(out, zone, n) and ok
+	for zone: StringName in Palettes.zones():
+		ok = await _shoot_chain(out, zone) and ok
 	Game.reset_for_tests()  # the chains above recorded a best chain on Game.slot
 	print("PASS" if ok else "FAILED")

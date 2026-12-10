@@ -359,9 +359,10 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - `menu-item`: 8 / 8, rows at 24 px pitch.
   - `body-line`: 8 px glyphs on a 12 px line pitch. Used by the death card, speech box, journal entries, slot details, controls reference and credits.
   [UX: DESIGN → Typography] [Owner: E1]
-- UX-DR13: Chain numerals are hand-pixelled digits 0–9 at four heights, matched to Fusion:
-  - 24 px for 0–2 links, 26 px for 3–5, 28 px for 6–9, 32 px for 10+.
-  - Never scaled by fractions. Two digits at 32 px are about 42 px wide and must fit the 58 px usable gutter.
+- UX-DR13: Chain numerals are digits 0–9 as pixel grids at four type sizes, matched to Fusion (as built in Story 1.26; sonlm approved all four sets at its art sheet, 2026-12-10):
+  - 24 px for 0–2 links, 26 px for 3–5, 28 px for 6–9, 32 px for 10+. The ink is the cap: 18, 20, 22 and 24 px tall, in cells of 12 × 18, 14 × 20, 14 × 22 and 16 × 24, with 3, 3, 4 and 4 px between two digits.
+  - The 24 and 32 sets are Fusion's 8 px digits drawn ×3 and ×4; the 26 and 28 sets are hand-pixelled from the same shapes. The `0` keeps Fusion's slash.
+  - Never scaled at draw time. `20` at 32 px is 36 px wide and fits the 58 px usable gutter.
   - At a size step, the new size replaces the old in one frame, then the pop runs (D1).
   [UX: DESIGN → Typography] [Owner: E1]
 - UX-DR14: Text placement:
@@ -466,7 +467,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   [UX: DESIGN → Components > Gutter, Layout & Spacing; EXPERIENCE → Component Patterns] [Owner: E1 (arena E2, hub E5)]
 - UX-DR31: Gutter icons, static, in the label colour:
   - Heart: left gutter, 7×7, centred x 30, top y 10. Removed at the Story 1.25 look (sonlm, 2026-12-10): the four pips are hearts, and nothing stands over them.
-  - Chain link: right gutter, 7×7, centred x 450, top y 10. Hidden at the Story 1.25 look (sonlm, 2026-12-10: alone it reads as a 0) until Story 1.26 puts the chain number under it and redraws or drops it.
+  - Chain link: right gutter, 7×7, x 447–453 (centre column x 450), top y 10, over the chain number. Two joined links: sonlm's pick at Story 1.26's art sheet (2026-12-10), over a link on its side and over no icon. The first drawing, an upright ring, was hidden at the Story 1.25 look (sonlm, 2026-12-10: alone it reads as a 0).
   - No ember section icon: y 80 stays empty, and the held/carried row icons act as the header.
   [UX: DESIGN → Layout & Spacing > Gutter HUD coordinates] [Owner: E1]
 - UX-DR32: HP pips:
@@ -485,8 +486,9 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - Must fit `+999` (about 20 px, x 22–42) and `+1240` (about 25 px, to x 47); stacked, `+999` (38 px at 16 px) and `+1240` (48 px) in the 58 px usable gutter.
   [UX: DESIGN → Components > Ember counter, Typography > Measured widths; EXPERIENCE → Component Patterns] [Owner: E1]
 - UX-DR34: Chain number:
-  - Right gutter, centred x 450, top y 24; ends by y 56 at 32 px.
-  - Amber digits; 0 shows in the Empty colour.
+  - Right gutter, centred x 450 (first digit at x 450 − width / 2), cap top y 24; the 24 px cap at 32 px ends on y 47.
+  - Amber digits; 0 shows in the Empty colour and never hides (the Label colour instead is sonlm's open pick at Story 1.26's art sheet).
+  - A drop (a Flare Toss, the chain's end) shows the new count at once with no pop; at the 20-link cap a hit does not pop it.
   - Sizes step 24 → 26 → 28 → 32 px at chain 3 / 6 / 10.
   [UX: DESIGN → Components > Chain number, Layout & Spacing] [Owner: E1]
 - UX-DR35: Chain meter:
@@ -497,8 +499,8 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   [UX: DESIGN → Components > Chain meter, Layout & Spacing] [Owner: E1]
 - UX-DR36: Cling grace bar (D3):
   - A 2 px vertical bar at x 440–441, 2 px left of the meter, alongside the lit segments, in the HP colour.
-  - Shown only while clinging. It appears full and drains top-down over the cling grace (GDD 1.0 s per link).
-  - A pogo hit refills it. When it empties, the chain breaks and banks.
+  - Shown only while clinging with a chain of 1 link or more. It shows the grace that is left and drains top-down over the cling grace (GDD: 1.0 s per chain): its bottom is y 263 and its height the lit stack's (9 × links − 3 px) times the fraction left, rounded up.
+  - A landing or a pogo hit refills the grace; a new cling does not, so a second cling on the same chain starts below full. When it empties, the chain breaks and banks. At chain 0 nothing shows (Story 1.26 D9).
   [UX: DESIGN → Components > Cling grace bar; EXPERIENCE → Component Patterns] [Owner: E1]
 - UX-DR37: Flare notch:
   - A static 3×6 mark in the label colour at x 458, beside segment 2 (y 249–254), 2 px right of the meter.
@@ -527,7 +529,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
 ##### In-world UI components
 - UX-DR42: Cling cue:
   - A 2×8 vertical bar 2 px outside the player sprite, on the side away from the wall, with its top level with the sprite's head. HP colour with the text outline.
-  - Appears full when a cling starts, drains top-down in step with the grace bar, refills on a pogo hit, and hides when the cling ends.
+  - Appears with the grace that is left when a cling starts with a chain, drains top-down in step with the grace bar (8 px times the fraction left, rounded up), refills on a pogo hit or a landing, and hides when the cling ends, when the chain banks, and at chain 0. Drawn unshaded; not a light (Story 1.26).
   [UX: DESIGN → Components > Cling cue, In-world UI positions; EXPERIENCE → Component Patterns] [Owner: E1]
 - UX-DR43: Off-screen edge cue:
   - A 7×5 predator-red eye 2 px inside the play-area edge (x 62 left, x 411 right), on the play-area side of the gutter rule.
@@ -542,9 +544,10 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - Centred above the object, bottom edge 4 px above the object's top, clamped 4 px inside the play area (x 64–416, y ≥ 4).
   - Appears in range and hides out of range at once, with no bob. Follows the last-used device.
   [UX: DESIGN → Components > Glyph prompt, In-world UI positions; EXPERIENCE → Component Patterns] [Owner: E1]
-- UX-DR45: Bank popup (kept from M1):
-  - Amber text `x{links} +{embers}` (e.g. "x12 +24", 33 px wide), 8 px at every count (Story 1.17 D7, sonlm 2026-11-21: 10 px would scale the 8 px face by a fraction), with the text outline.
-  - Starts with its bottom edge 6 px above the top of the player sprite, centred on it.
+- UX-DR45: Bank popup (kept from M1; rebuilt in Story 1.26):
+  - Amber text `x{links} +{embers}` (e.g. "x12 +24", 33 px wide; string key `POPUP_BANK`), 8 px at every count (Story 1.17 D7, sonlm 2026-11-21: 10 px would scale the 8 px face by a fraction), with the text outline.
+  - Starts with its cap bottom 6 px above the top of the player sprite, centred on the player, on whole pixels.
+  - Shown where a chain ends safely with embers held (a landing, a Snuff, a cling timeout, a room exit); never over a hit (the M1 popup over each hit was removed: sonlm, 2026-12-10), a hit that breaks the chain, a death or a Flare Toss. M1's `+N banked` and `-N lost` popups are gone.
   [UX: DESIGN → Components > Bank popup, In-world UI positions] [Owner: E1 (implied by HUD v2)]
 
 ##### Menu kit components
@@ -956,14 +959,16 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
 
 - UX-DR135: Link gained: the chain number moves up 1 px for 67 ms then returns, and one meter segment fills. Same under reduced motion. [UX: EXPERIENCE → Game Feel & Juice] [Owner: E1]
 - UX-DR136: Chain 3 / 6 / 10: the number steps 24 → 26 → 28 → 32 px together with the music layer. [UX: EXPERIENCE → Game Feel & Juice] [Owner: E1 (music sync E3)]
-- UX-DR137: Bank (landing, Snuff or cling timeout):
-  - The bank popup rises and fades over 600 ms.
-  - Then ember sprites fly from the player into the left-gutter counter, which counts up. Held → carried, with a chord.
-  - The meter empties.
-  - Under reduced motion the popup does not rise.
+- UX-DR137: Bank (landing, Snuff, cling timeout or room exit):
+  - The bank popup rises and fades over 600 ms (whole for the first 300 ms).
+  - With it, from the bank's own tick (sonlm, 2026-12-10), ember sprites fly from the player into the left-gutter counter: up to 5, 3 ticks apart, 18 ticks each. The held row is `+0` at once; the carried row counts up as they land and is right within 30 ticks. Held → carried, with a chord.
+  - A burst of 12 sparks and a bloom play at the player when the 1/3 s burst gap allows; a kill on the landing tick takes the sparks instead.
+  - The meter empties at once, with no fall.
+  - Under reduced motion the popup does not rise and no embers fly: the count is right at once.
+  - A recovered Ember Cache flies the same way from the cache, with no text.
   [UX: EXPERIENCE → Game Feel & Juice, State Patterns > Chain bank] [Owner: E1 (chord E3)]
 - UX-DR138: HP lost: the pip cracks and shakes, then becomes an outline (no shake under reduced motion). Then the invulnerability blink, 2.5 Hz for 0.6 s, on the player only: the pips never blink and are always drawn whole (sonlm at the Story 1.25 look, 2026-12-10; until then the pips blinked too). [UX: EXPERIENCE → Game Feel & Juice, State Patterns > Invulnerability] [Owner: E1]
-- UX-DR139: Chain break: segments fall away and dim with no flash, and the number returns to 0 in the Empty colour. Chain 0 shows all segments as outlines, with the notch still visible. [UX: EXPERIENCE → State Patterns > Chain break / Chain 0] [Owner: E1]
+- UX-DR139: Chain break (a hit that breaks the chain, or a death): segments fall away and dim over 300 ms with no flash, and the number returns to 0 in the Empty colour. A safe end and a Flare Toss do not fall: the meter drops at once (Story 1.26 D4). Chain 0 shows all segments as outlines, with the notch still visible. [UX: EXPERIENCE → State Patterns > Chain break / Chain 0] [Owner: E1]
 - UX-DR140: Flare thrown: half the chain goes (GDD Flare Toss), the meter drops, and the flare burns in the world for 4 s, fading over its last 1 s (diegetic flare burn). [UX: EXPERIENCE → State Patterns > Flare thrown, HUD & Diegetic UI] [Owner: E1]
 - UX-DR141: Chain at cap (20): the meter is full and hits still pay. Any extra cue at the cap is open (O11). [UX: EXPERIENCE → State Patterns > Chain at cap] [Owner: E1 (base), E7 (O11)]
 - UX-DR142: Zone boundary (O4): when the camera centre crosses a palette-zone boundary, the gutter fill, rules and every zone-role UI colour cross-fade to the new zone over 500 ms, with no flash. Snaps under reduced motion. Amber and red never change. [UX: EXPERIENCE → Game Feel & Juice, State Patterns > Zone change] [Owner: E4]

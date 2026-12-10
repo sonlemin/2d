@@ -1,4 +1,4 @@
-[gd_scene load_steps=13 format=3]
+[gd_scene load_steps=14 format=3]
 
 [ext_resource type="Script" path="res://scripts/actors/player.gd" id="1_script"]
 [ext_resource type="Texture2D" path="res://art/player.png" id="2_player"]
@@ -7,6 +7,7 @@
 [ext_resource type="Script" uid="uid://2qqhbf1hqpmj" path="res://scripts/actors/player_input.gd" id="5_input"]
 [ext_resource type="Script" path="res://scripts/core/budget_light.gd" id="6_budget"]
 [ext_resource type="Script" path="res://scripts/actors/light_source.gd" id="7_light_source"]
+[ext_resource type="Script" path="res://scripts/actors/cling_cue.gd" id="8_cling_cue"]
 
 [sub_resource type="RectangleShape2D" id="body_shape"]
 size = Vector2(10, 20)
@@ -30,6 +31,9 @@ script = ExtResource("1_script")
 
 [node name="Sprite" type="Sprite2D" parent="."]
 texture = ExtResource("2_player")
+
+[node name="ClingCue" type="Node2D" parent="."]
+script = ExtResource("8_cling_cue")
 
 [node name="Body" type="CollisionShape2D" parent="."]
 position = Vector2(0, 2)

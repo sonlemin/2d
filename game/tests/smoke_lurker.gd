@@ -252,13 +252,15 @@ func test_light_source() -> void:
 	Game.dive.add_carried(5)
 	_p.chain.add_hit()
 	var held := _p.chain.held
-	_p.die()
 	# The harness's stand-in World hands out its room, so a popup would land there; the player's
-	# parent is where one lands with no World at all. Neither may hold one.
-	var lost_text := tr("POPUP_LOST") % held
-	var popups := (_room.get_children() + _p.get_parent().get_children()).filter(func(n: Node) -> bool: return n is Label and n.text == lost_text).size()
+	# parent is where one lands with no World at all. A death adds a Label to neither (no popup at
+	# a death since Story 1.26); an earlier bank's may still be fading, so the count is compared.
+	var labels := func() -> int: return (_room.get_children() + _p.get_parent().get_children()).filter(func(n: Node) -> bool: return n is Label).size()
+	var labels_before: int = labels.call()
+	_p.die()
+	var popups: int = labels.call() - labels_before
 	check(held > 0 and _p.held_at_death == held and Game.dive.carried == 5 and not Game.slot.has_cache() and popups == 0,
-			"a death without World costs nothing: held_at_death %d, the 5 carried kept, no cache, no -N lost popup (got %d, %d, cache %d, %d popups)" % [held, _p.held_at_death, Game.dive.carried, Game.slot.cache_amount, popups])
+			"a death without World costs nothing: held_at_death %d, the 5 carried kept, no cache, no popup (got %d, %d, cache %d, %d new Labels)" % [held, _p.held_at_death, Game.dive.carried, Game.slot.cache_amount, popups])
 	Game.dive.take_carried()
 	check(not ls.is_in_group(&"light_source") and not ls.is_lit() and not LightSource.live(ls),
 			"after die(), the light is out of group light_source and not lit (D5)")

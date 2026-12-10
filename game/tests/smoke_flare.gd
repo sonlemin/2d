@@ -944,8 +944,8 @@ func _on_spawned(player: Player) -> void:
 	_spawned.append(player)
 
 
-## m1_shaft in world.tscn: the share reaches the dive and shows its popup through the wiring that
-## exists, the flare is the room's and the budget counts it, and a death with a flare burning (a
+## m1_shaft in world.tscn: the share reaches the dive through the wiring that exists and shows no
+## popup (a toss is no end of the chain: Story 1.26 AC2), the flare is the room's and the budget counts it, and a death with a flare burning (a
 ## lurker hunting it) rebuilds the room without it and without an error.
 func test_world() -> void:
 	_spawned.clear()
@@ -965,6 +965,8 @@ func test_world() -> void:
 	for i in 8:
 		_p.chain.add_hit()
 	var held := _p.chain.held
+	# By instance: the new room's warm-up holds a Label of its own for its first frames (Fx.warm_up()).
+	var labels_before := _room.get_children().filter(func(n: Node) -> bool: return n is Label).map(func(n: Node) -> int: return n.get_instance_id())
 	var seen := await _tap()
 	var flares := _flares()
 	check(seen.taps == 1 and _p.chain.count == 4 and flares.size() == 1, "(premise) a tap at chain 8 in the World: chain 4, one flare (chain %d, flares %d)" % [_p.chain.count, flares.size()])
@@ -974,8 +976,8 @@ func test_world() -> void:
 	var flare := flares[0]
 	var share := held - _p.chain.held
 	check(share == 18 and Game.dive.carried == share, "the share of the held embers is carried: +%d (carried %d)" % [share, Game.dive.carried])
-	var popups := _room.get_children().filter(func(n: Node) -> bool: return n is Label and n.text == tr("POPUP_BANKED") % share).size()
-	check(popups == 1, "...and one popup shows +%d banked (got %d)" % [share, popups])
+	var popups := _room.get_children().filter(func(n: Node) -> bool: return n is Label and n.get_instance_id() not in labels_before).size()
+	check(popups == 0, "...and the toss shows no popup: no new Label in the room (Story 1.26 AC2: a toss is no bank; got %d)" % popups)
 	check(flare.get_parent() == _world.current_room(), "the flare is a child of World.current_room() (AR23)")
 	await frames(1)
 	var lights := get_tree().get_nodes_in_group(BudgetLight.GROUP)

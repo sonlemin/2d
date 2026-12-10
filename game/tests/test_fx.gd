@@ -9,6 +9,17 @@ const SAMPLE_S := 10.0  ## s sampled for a rate: long enough that one tick of er
 const M1_BLINK_LIT_S := 0.25  ## AC8: M1 drew the player for 0.25 s of each 0.4 s blink period; unchanged.
 const STEADY_ALPHA_AC3 := 0.5  ## AC3: the steady transparency under reduce flashing.
 const POPUP_RISE_AC8 := 14.0  ## px, AC8: M1's popup rise, kept (the design docs give no distance).
+## Story 1.26 AC3, never read from Fx:
+const POPUP_S := 0.6  ## EXPERIENCE Game Feel, Bank: "the bank popup rises and fades over 600 ms"
+const POPUP_HOLD_S := 0.3  ## AC3: alpha 1.0 for the first 0.3 s, then the fade over the last 0.3 s
+const CAP_TOP_PX := 3  ## Story 1.17 D4 (probed): a size-8 Label's cap top is 3 px under its top
+const CAP_PX := 6  ## DESIGN Typography: Fusion's cap height at 8 px
+const AMBER := "ffd27a"  ## DESIGN colors chain-amber
+const BANK_SPARKS_AC3 := 12  ## AC3: sparks in a bank's burst
+const BANK_SPARKS_REDUCED := 6  ## AC3: under reduce flashing, at half alpha and 1 px
+const BANK_BURST_S := 0.3  ## AC3: s the sparks live and the bloom fades over
+const BANK_BLOOM_PX := 32.0  ## AC3: the bloom is 32 px across (art/light.png at 0.25)
+const BANK_BLOOM_ALPHA_AC3 := 0.5  ## AC3: the bloom starts at half alpha
 ## Probed on 4.7.2 (Story 1.16 D10): RendererCanvasCull::_cull_canvas_item skips an item whose
 ## combined modulate alpha is < 0.007, so a warm-up drawn below it draws nothing.
 const CANVAS_CULL_ALPHA := 0.007
@@ -53,6 +64,10 @@ func run() -> void:
 	_test_burst_gate()
 	_test_flicker()
 	await _test_popup_motion()
+	_test_popup_place()
+	_test_bank_popup()
+	await _test_bank_burst()
+	_test_chain_rows()
 	await _test_warm_up()
 	Game.reset_for_tests()
 	print("PASS" if _fail == 0 else "FAILED (%d)" % _fail)
@@ -518,8 +533,10 @@ func _test_pop_reduced() -> void:
 	parent.queue_free()
 
 
-## UX-DR127: a popup rises 14 px by default and fades in place under reduced motion; it fades and
-## frees itself either way.
+## UX-DR127, Story 1.26 AC3: a popup rises 14 px over its 0.6 s and stays put under reduced
+## motion; either way it is whole for the first 0.3 s, fades over the last 0.3 s without ever
+## brightening, and frees itself at 0.6 s. Time is the sum of the process deltas, which is what
+## the popup's tween counts.
 func _test_popup_motion() -> void:
 	for reduced: bool in [false, true]:
 		Game.reset_for_tests()
@@ -529,27 +546,144 @@ func _test_popup_motion() -> void:
 		Fx.popup(parent, Vector2(10, 10), "x5", Color.WHITE)
 		var l := parent.get_child(0) as Label
 		var y0 := l.position.y
-		# The rise takes 0.6 s and the fade ends at 0.85 s: read between the two, one frame after the
-		# timer so the tweens have stepped this frame too.
-		await get_tree().create_timer(0.7, true, false, false).timeout
-		await get_tree().process_frame
-		if not is_instance_valid(l):
-			check(false, "setup: the popup is still there 0.7 s in (a frame took over 0.1 s?)")
-			parent.queue_free()
-			continue
-		var rise := y0 - l.position.y
-		var faded := l.modulate.a < 1.0
-		if reduced:
-			check(rise == 0.0 and faded, "popup() under reduced motion stays put and still fades (rose %.2f px, alpha %.2f)" % [rise, l.modulate.a])
-		else:
-			check(absf(rise - POPUP_RISE_AC8) < 0.01 and faded, "popup() at the defaults has risen %s px once its rise ends, and fades (AC8: M1's rise; got %.2f)" % [POPUP_RISE_AC8, rise])
-		var left := 120
-		while is_instance_valid(l) and left > 0:
+		var t := 0.0
+		var rise := 0.0
+		var whole_until := 0.0  # the last time the alpha was still 1.0
+		var alpha_last := 1.0
+		var rose := 0  # frames on which the alpha went up
+		var sank := 0  # frames on which the popup moved down
+		var left := 600
+		while left > 0:
 			left -= 1
 			await get_tree().process_frame
-		check(not is_instance_valid(l), "...and frees itself")
+			if not is_instance_valid(l):
+				break
+			t += get_process_delta_time()
+			sank += 1 if y0 - l.position.y < rise - 0.001 else 0
+			rise = y0 - l.position.y
+			rose += 1 if l.modulate.a > alpha_last + 0.0001 else 0
+			alpha_last = l.modulate.a
+			if l.modulate.a == 1.0:
+				whole_until = t
+		var name := "under reduced motion" if reduced else "at the defaults"
+		check(not is_instance_valid(l) and absf(t - POPUP_S) < 0.1, "popup() %s frees itself %s s after it is made (lived %.2f s)" % [name, POPUP_S, t])
+		check(absf(whole_until - POPUP_HOLD_S) < 0.1 and rose == 0 and alpha_last < 0.35,
+				"...whole for the first %s s, then it only fades (whole until %.2f s, last alpha seen %.2f, %d frames brighter than the one before)" % [POPUP_HOLD_S, whole_until, alpha_last, rose])
+		if reduced:
+			check(rise == 0.0 and sank == 0, "...and it stays put (UX-DR127; rose %.2f px)" % rise)
+		else:
+			check(rise > POPUP_RISE_AC8 - 0.5 and rise <= POPUP_RISE_AC8 + 0.001 and sank == 0, "...and it rises %s px over its life, never down (AC8: M1's rise; got %.2f px)" % [POPUP_RISE_AC8, rise])
 		parent.queue_free()
 	Game.reset_for_tests()
+
+
+## Story 1.26 AC3: `at` is the text's bottom centre. The Label is placed on whole pixels so the
+## text is centred on at.x and its cap bottom is on at.y (DESIGN In-world UI positions: the bank
+## popup's bottom edge is centred on the player). Widths are asked of the font, as Fx does; the
+## place they imply is worked out here.
+func _test_popup_place() -> void:
+	Game.reset_for_tests()
+	var parent := Node2D.new()
+	add_child(parent)
+	var widths := {}
+	for row: Array in [["x5", Vector2(100, 50)], ["x12 +78", Vector2(100, 50)], ["x1 +1", Vector2(100.4, 50.3)], ["x20 +210", Vector2(31.5, 200.5)]]:
+		var text: String = row[0]
+		var at: Vector2 = row[1]
+		Fx.popup(parent, at, text, Color.WHITE)
+		var l := parent.get_child(parent.get_child_count() - 1) as Label
+		var w := TextStyle.font().get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x
+		widths[int(w) % 2] = true
+		var p := l.global_position
+		var centre := p.x + w * 0.5
+		check(p == p.round() and absf(centre - at.x) <= 0.5 + 0.5 * fmod(w, 2.0) and p.y + CAP_TOP_PX + CAP_PX == roundf(at.y),
+				"popup('%s') at %s: the Label is on whole pixels, its %d px of text centred on x %s and its cap bottom on y %s (Label at %s)" % [text, at, w, at.x, roundf(at.y), p])
+	check(widths.has(0) and widths.has(1), "(premise) the texts tried have an even and an odd width (%s)" % [widths.keys()])
+	parent.queue_free()
+
+
+## Story 1.26 AC3, D8: the bank popup is `x{links} +{embers}` through the string table, in
+## chain-amber, 8 px at every count (DESIGN Components, Bank popup).
+func _test_bank_popup() -> void:
+	Game.reset_for_tests()
+	var parent := Node2D.new()
+	add_child(parent)
+	for row: Array in [[12, 78, "x12 +78"], [1, 1, "x1 +1"], [20, 210, "x20 +210"]]:
+		Fx.bank_popup(parent, Vector2(100, 50), row[0], row[1])
+		var l := parent.get_child(parent.get_child_count() - 1) as Label
+		var ok: bool = l != null and l.text == row[2] and l.label_settings == TextStyle.play_text(Color(AMBER), Game.palette.color(Palettes.Role.SURFACE)) and l.label_settings.font_size == 8
+		check(ok, "bank_popup(%d, %d) is one Label reading '%s' in chain-amber play_text at 8 px (got '%s')" % [row[0], row[1], row[2], l.text if l != null else "none"])
+	check(parent.get_child_count() == 3, "...one Label per call (got %d)" % parent.get_child_count())
+	check(not (load("res://scripts/core/fx.gd") as Script).get_script_method_list().any(func(m: Dictionary) -> bool: return m.name == "chain_popup"),
+			"Fx has no chain_popup(): the popup over each hit is gone (Story 1.26 Q2, sonlm 2026-12-10)")
+	parent.queue_free()
+
+
+## Story 1.26 AC3, D7: a bank's burst is 12 sparks living 0.3 s and a 32 px additive bloom at half
+## alpha that fades to nothing over the same 0.3 s; under reduce flashing 6 sparks at half alpha,
+## 1 px, and no bloom (UX-DR126, EXPERIENCE "Bank burst and bloom: toned down"). Both free
+## themselves. The gate is the caller's (smoke_hud_chain holds it on the real Player).
+func _test_bank_burst() -> void:
+	Game.reset_for_tests()
+	var parent := Node2D.new()
+	add_child(parent)
+	Fx.bank_burst(parent, Vector2(40, 50))
+	var sparks := parent.get_children().filter(func(n: Node) -> bool: return n is CPUParticles2D)
+	var blooms := parent.get_children().filter(func(n: Node) -> bool: return n is Sprite2D)
+	check(parent.get_child_count() == 2 and sparks.size() == 1 and blooms.size() == 1, "bank_burst() adds one CPUParticles2D and one Sprite2D (got %s)" % [parent.get_children()])
+	if sparks.size() != 1 or blooms.size() != 1:
+		parent.queue_free()
+		return
+	var p: CPUParticles2D = sparks[0]
+	var b: Sprite2D = blooms[0]
+	check(p.amount == BANK_SPARKS_AC3 and is_equal_approx(p.lifetime, BANK_BURST_S) and p.one_shot and p.material == Fx.unshaded() and p.color == Color(AMBER) and p.scale_amount_min == 1.0 and p.scale_amount_max == 2.0 and p.global_position == Vector2(40, 50),
+			"...%d sparks living %s s, one shot, unshaded, chain-amber, 1-2 px, at the bank (got %d, %s s, #%s, %s-%s px, %s)" % [BANK_SPARKS_AC3, BANK_BURST_S, p.amount, p.lifetime, p.color.to_html(), p.scale_amount_min, p.scale_amount_max, p.global_position])
+	var across := b.texture.get_width() * b.scale.x if b.texture != null else 0.0
+	check(b.material == Fx.additive() and b.texture == preload("res://art/light.png") and across == BANK_BLOOM_PX and b.scale.x == b.scale.y and b.modulate == Color(Color(AMBER), BANK_BLOOM_ALPHA_AC3) and b.global_position == Vector2(40, 50),
+			"...and the bloom: art/light.png, additive, %s px across, chain-amber at alpha %s, at the bank (got %s px, #%s, %s)" % [BANK_BLOOM_PX, BANK_BLOOM_ALPHA_AC3, across, b.modulate.to_html(), b.global_position])
+	var t := 0.0
+	var alpha_last := b.modulate.a
+	var rose := 0
+	var left := 600
+	while left > 0 and is_instance_valid(b):
+		left -= 1
+		await get_tree().process_frame
+		if not is_instance_valid(b):
+			break
+		t += get_process_delta_time()
+		rose += 1 if b.modulate.a > alpha_last + 0.0001 else 0
+		alpha_last = b.modulate.a
+	check(not is_instance_valid(b) and absf(t - BANK_BURST_S) < 0.1 and rose == 0 and alpha_last < 0.2, "...the bloom only fades, and frees itself %s s in (lived %.2f s, last alpha seen %.2f, %d frames brighter)" % [BANK_BURST_S, t, alpha_last, rose])
+	await get_tree().create_timer(0.3, true, false, false).timeout
+	check(not is_instance_valid(p), "...and the sparks free themselves after their lifetime")
+	Game.settings.set_value(&"reduce_flashing", true)
+	Fx.bank_burst(parent, Vector2(40, 50))
+	sparks = parent.get_children().filter(func(n: Node) -> bool: return n is CPUParticles2D and not n.is_queued_for_deletion())
+	blooms = parent.get_children().filter(func(n: Node) -> bool: return n is Sprite2D and not n.is_queued_for_deletion())
+	var q: CPUParticles2D = sparks[0] if sparks.size() == 1 else null
+	check(q != null and blooms.is_empty() and q.amount == BANK_SPARKS_REDUCED and q.color == Color(Color(AMBER), 0.5) and q.scale_amount_min == 1.0 and q.scale_amount_max == 1.0,
+			"reduce flashing: %d sparks at half alpha, 1 px, and no bloom (got %s sparks, alpha %s, max %s px, %d blooms)" % [BANK_SPARKS_REDUCED, q.amount if q != null else -1, q.color.a if q != null else -1.0, q.scale_amount_max if q != null else -1.0, blooms.size()])
+	Game.reset_for_tests()
+	parent.queue_free()
+
+
+## Story 1.26 AC3: the rows of the effects this story adds, each of the kind the AC names, and
+## the per-hit popup's row gone with its function.
+func _test_chain_rows() -> void:
+	var want := {
+		&"bank_popup": [Fx.Kind.ONCE, "bank_popup", "reduced motion"],
+		&"bank_burst": [Fx.Kind.ONCE, "bank_burst", "reduce flashing"],
+		&"chain_pop": [Fx.Kind.MOTION, "", ""],
+		&"chain_step": [Fx.Kind.MOTION, "", ""],
+		&"cling_drain": [Fx.Kind.MOTION, "", ""],
+		&"meter_fall": [Fx.Kind.ONCE, "", ""],
+		&"ember_fly": [Fx.Kind.ONCE, "", "reduced motion"],
+	}
+	for name: StringName in want:
+		var e: Dictionary = Fx.EFFECTS.get(name, {})
+		var w: Array = want[name]
+		var ok: bool = not e.is_empty() and e.kind == w[0] and e.fn == w[1] and (e.reduced.begins_with(w[2]) if w[2] != "" else e.reduced == "") and e.get("why", "") != ""
+		check(ok, "EFFECTS %s: kind %s, fn '%s', reduced variant %s, and a why (got %s)" % [name, Fx.Kind.keys()[w[0]], w[1], "'%s...'" % w[2] if w[2] != "" else "none", e])
+	check(not Fx.EFFECTS.has(&"chain_popup"), "EFFECTS has no chain_popup row (Story 1.26 Q2)")
 
 
 ## D10: one item per cached material, under the parent it is given (the room, AR23), drawn above the
@@ -574,9 +708,9 @@ func _test_warm_up() -> void:
 	check(flashes[0].texture == preload("res://art/player.png"), "...the flash sprite with flash_material() and art/player.png, what the hit flash draws (Story 1.19)")
 	var real := Node2D.new()
 	add_child(real)
-	Fx.chain_popup(real, Vector2.ZERO, 1, 1)
+	Fx.bank_popup(real, Vector2.ZERO, 1, 1)
 	check(labels[0].label_settings != null and labels[0].label_settings == (real.get_child(0) as Label).label_settings,
-			"...the label with a real chain popup's LabelSettings: the same font, size and outline (Story 1.17 AC4)")
+			"...the label with a real bank popup's LabelSettings: the same font, size and outline (Story 1.17 AC4)")
 	real.queue_free()
 	check(kids.all(func(n: CanvasItem) -> bool: return n.modulate.a >= CANVAS_CULL_ALPHA and n.modulate.a <= 0.02),
 			"...each at an alpha no one sees but the renderer still draws (>= %s, probed; got %s)" % [CANVAS_CULL_ALPHA, kids.map(func(n: CanvasItem) -> float: return n.modulate.a)])

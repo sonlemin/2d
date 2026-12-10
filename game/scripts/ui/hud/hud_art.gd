@@ -3,7 +3,7 @@ class_name HudArt
 ## tokens, and the helpers that turn a grid into whole-pixel rectangles. Icons are grids drawn in
 ## code, never PNGs (Q1, sonlm 2026-12-03): a UI icon takes a zone role's colour, which changes
 ## with the room, and the sprite palette has no key a role could tint.
-## A HUD part (HudFrame, HudPips, HudEmbers, HudSaveIcon; 1.26 and 1.27 add theirs) is a full-rect
+## A HUD part (HudFrame, HudPips, HudEmbers, HudSaveIcon, HudChainNumber, HudMeter; 1.27 adds its own) is a full-rect
 ## Control whose shapes() returns every rect it draws now as {rect, color} in screen pixels, and
 ## whose _draw() only plays that list back with play(). So a headless test reads what is drawn, and
 ## nothing in the HUD moves: with physics interpolation on, a Control whose position changes can
@@ -15,8 +15,8 @@ const VIEW_H := Display.BASE.y  ## DESIGN spacing native-height 270px
 const GUTTER_W := int(CameraRig.GUTTER_WIDTH)  ## DESIGN spacing gutter-width 60px (UX-DR18)
 const RULE := 1  ## DESIGN spacing rule 1px: each gutter's inner rule, on the play-area edge
 const OUTER_RULE := 1  ## DESIGN spacing outer-rule 1px (O17): each gutter's rule on the letterbox edge
-const ICON_TOP := 10  ## DESIGN spacing icon-top 10px: the chain icon's top (not drawn until Story 1.26)
-const VALUE_TOP := 24  ## DESIGN spacing value-top 24px: the first pip's top (and the chain number's, 1.26)
+const ICON_TOP := 10  ## DESIGN spacing icon-top 10px: the chain icon's top
+const VALUE_TOP := 24  ## DESIGN spacing value-top 24px: the first pip's top, and the chain number's cap top
 const GUTTER_ICON := 7  ## DESIGN spacing gutter-icon 7px: the chain icon is 7 x 7
 const EMBER_ICON := 5  ## DESIGN spacing ember-icon 5px: the ember's grid is 5 x 5
 const PIP_SIZE := 7  ## DESIGN spacing pip-size 7px: a pip is a 7 x 7 heart
@@ -55,6 +55,26 @@ const EMBER_TEXT_W := USABLE_X + USABLE_W - EMBER_TEXT_X  ## 37 px: a side-by-si
 const BLOCK_X := USABLE_X + (USABLE_W - EMBER_ICON * BLOCK_SCALE) / 2  ## x 25 (DESIGN "Held icon (stacked): x 25-34")
 const BLOCK_HELD_Y := BLOCK_TOP  ## y 120 (DESIGN "Held icon (stacked): top y 120")
 const BLOCK_CARRIED_Y := BLOCK_HELD_Y + BLOCK_PITCH  ## y 154 (DESIGN "Carried icon (stacked): top y 154")
+
+## The right gutter: the chain (Story 1.26; UX-DR13, UX-DR34 to UX-DR37).
+const CHAIN_X := 450  ## DESIGN Gutter HUD coordinates "Chain number: centred x 450": the right gutter's centre column
+const CHAIN_POP := 1  ## DESIGN spacing chain-pop 1px: how far the number moves up on each link
+const METER_X := 444  ## DESIGN Gutter HUD coordinates "Chain meter: x 444" (x 444-455)
+const METER_W := 12  ## DESIGN spacing meter-segment-width 12px
+const METER_H := 6  ## DESIGN spacing meter-segment-height 6px
+const METER_PITCH := 9  ## DESIGN spacing meter-pitch 9px, top to top
+const METER_BASE_Y := 258  ## DESIGN spacing meter-base-y 258px: segment 1's top; segment n's is 258 - 9 * (n - 1)
+const METER_SEGMENTS := ChainState.MAX_CHAIN  ## DESIGN Components, Chain meter: 20 segments, one per link
+const NOTCH_W := 3  ## DESIGN spacing notch-width 3px
+const NOTCH_H := 6  ## DESIGN spacing notch-height 6px
+const NOTCH_OFFSET := 2  ## DESIGN spacing notch-offset 2px: the meter's right edge to the notch (x 458)
+const NOTCH_SEGMENT := ChainState.FLARE_MIN_LINKS  ## DESIGN Components, Flare notch: beside segment 2, the links a toss needs
+const GRACE_W := 2  ## DESIGN spacing grace-bar-width 2px
+const GRACE_GAP := 2  ## DESIGN spacing grace-bar-gap 2px: the bar's right edge to the meter (x 440-441)
+## DESIGN Components, Chain number: "the empty colour at 0". The story's default: sonlm had not
+## picked between this and the LABEL role when it was built (Story 1.26 Task 3; ledger "the dim
+## chain 0 is hard to see"). The one place the role is named: the pick changes this line.
+const CHAIN_ZERO_ROLE := Palettes.Role.EMPTY
 
 ## The four 1 px rules' x, left to right: outer, inner, inner, outer (UX-DR18, UX-DR30).
 const RULE_XS: Array[int] = [0, GUTTER_W - RULE, VIEW_W - GUTTER_W, VIEW_W - OUTER_RULE]

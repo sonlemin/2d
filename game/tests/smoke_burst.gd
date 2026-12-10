@@ -1,7 +1,8 @@
 extends Node
 ## The hit burst's rate cap (NFR8, "no more than 3 flashes per second anywhere"; sonlm, 2026-11-29):
-## the sparks on each body a swing kills and, for a counted pogo hit, the chain popup, the light
-## swell and the camera kick play at most once per Fx.BURST_GAP_TICKS. A hit inside the gap is
+## the sparks on each body a swing kills and, for a counted pogo hit, the light swell and the
+## camera kick play at most once per Fx.BURST_GAP_TICKS (no popup over a hit since Story 1.26, Q2:
+## every hit here is held to none; a bank's burst and the same gate are smoke_hud_chain's). A hit inside the gap is
 ## whole (the link, the bounce, the hitstop, the kill) and quiet. Before this the cap rested on the
 ## bounce keeping two hits apart, and it does not always: the cases here are the ones measured
 ## under Spec.POGO_GAP_MIN on 2026-11-29.
@@ -263,15 +264,15 @@ func test_pogo_row(targets: Array, survive := false) -> void:
 		var s: Dictionary = snaps[i]
 		if i == 1:
 			check(s.sparks == 0 and s.popups == 0 and s.swell < 6.0 and quiet_shake_before == 0.0 and s.shake == 0.0,
-					"the second hit plays no burst: no sparks, no chain popup, no light swell, no camera kick (sparks %d, popups %d, light %+.1f px, shake %.2f from %.2f)" % [s.sparks, s.popups, s.swell, s.shake, quiet_shake_before])
+					"the second hit plays no burst: no sparks, no popup, no light swell, no camera kick (sparks %d, popups %d, light %+.1f px, shake %.2f from %.2f)" % [s.sparks, s.popups, s.swell, s.shake, quiet_shake_before])
 		elif survive:
 			# The sparks are the kill's (sonlm, 2026-12-02). The rest of the burst plays, and it
 			# is recorded: were it not, the second hit above would have been loud as well.
-			check(s.sparks == 0 and s.popups == 1 and s.swell > 12.0 and s.shake > 0.0,
-					"the %s hit, which the hoverer survives, plays its burst without sparks: one chain popup, the light swell, the camera kick (sparks %d, popups %d, light %+.1f px, shake %.2f)" % ["first" if i == 0 else "third", s.sparks, s.popups, s.swell, s.shake])
+			check(s.sparks == 0 and s.popups == 0 and s.swell > 12.0 and s.shake > 0.0,
+					"the %s hit, which the hoverer survives, plays its burst without sparks: the light swell, the camera kick, and no popup over the hit (Story 1.26 Q2; sparks %d, popups %d, light %+.1f px, shake %.2f)" % ["first" if i == 0 else "third", s.sparks, s.popups, s.swell, s.shake])
 		else:
-			check(s.sparks == 1 and s.popups == 1 and s.swell > 12.0 and s.shake > 0.0,
-					"the %s hit plays its burst: one spark burst, one chain popup, the light swell, the camera kick (sparks %d, popups %d, light %+.1f px, shake %.2f)" % ["first" if i == 0 else "third", s.sparks, s.popups, s.swell, s.shake])
+			check(s.sparks == 1 and s.popups == 0 and s.swell > 12.0 and s.shake > 0.0,
+					"the %s hit plays its burst: one spark burst, the light swell, the camera kick, and no popup over the hit (Story 1.26 Q2; sparks %d, popups %d, light %+.1f px, shake %.2f)" % ["first" if i == 0 else "third", s.sparks, s.popups, s.swell, s.shake])
 
 
 ## A swing counts one hit, and every other body it reaches still takes take_hit(): the second
@@ -458,9 +459,9 @@ func test_late_press() -> void:
 		check(gap > 0 and gap < _gap_frames, "(premise) the second counted hit comes %d frames after the first, under Spec.POGO_GAP_MIN's %d: the bounce does not keep them apart" % [gap, _gap_frames])
 		check(is_equal_approx(hits[1].v, BOUNCE) and snaps[1].hitstop and held_after > held_before,
 				"the second hit is whole: the %.0f px/s bounce, the hitstop, and its embers (the cap still pays: %d held, from %d)" % [BOUNCE, held_after, held_before])
-		check(bursts == [hits[0].frame] and snaps[0].sparks == 1 and snaps[0].popups == 1 and snaps[0].shake > 0.0,
+		check(bursts == [hits[0].frame] and snaps[0].sparks == 1 and snaps[0].popups == 0 and snaps[0].shake > 0.0,
 				"the first hit plays its burst (sparks %d, popups %d, shake %.2f; hit_burst at %s, hits at %d and %d)" % [snaps[0].sparks, snaps[0].popups, snaps[0].shake, bursts, hits[0].frame, hits[1].frame])
 		check(snaps[1].sparks == 0 and snaps[1].popups == 0 and snaps[1].swell < 6.0 and shake_before == 0.0 and snaps[1].shake == 0.0,
-				"...and the second plays none: no sparks, no chain popup, no light swell, no camera kick, so the burst stays at one per %d frames (sparks %d, popups %d, light %+.1f px, shake %.2f from %.2f)" % [_gap_frames, snaps[1].sparks, snaps[1].popups, snaps[1].swell, snaps[1].shake, shake_before])
+				"...and the second plays none: no sparks, no popup, no light swell, no camera kick, so the burst stays at one per %d frames (sparks %d, popups %d, light %+.1f px, shake %.2f from %.2f)" % [_gap_frames, snaps[1].sparks, snaps[1].popups, snaps[1].swell, snaps[1].shake, shake_before])
 	_teardown()
 	await frames(2)

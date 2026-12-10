@@ -164,17 +164,17 @@ All coordinates are screen pixels of the 480 × 270 view unless a line says "loc
   - [x] the link icon: A, B or none
   - [ ] the chain at 0: the EMPTY role or the LABEL role, judged in the ×2 shot at Deck size (the 1.18 procedure: nearest scaling, the image 11.3 cm wide)
   - [ ] record sonlm's words in the Debug Log with the date; apply them (DESIGN first)
-- [ ] Task 4: `Fx`: `popup()`'s anchor and length, `bank_popup()`, `bank_burst()`, the rows; `chain_popup()` out (AC3)
-- [ ] Task 5: `player.gd`: the bank on a safe end, `chain_banked`, the popups out (AC2)
-- [ ] Task 6: `world.gd` and `ember_cache.gd`: `view_position()`, `show_banked()`, `embers_banked`, the death popup out (AC4)
-- [ ] Task 7: strings: the key swap, `FORMATS`, the regenerated `.translation` (AC11)
-- [ ] Task 8: `HudArt` tokens, `HudChainNumber`, `HudMeter`, the link pick in `HudFrame` (AC6, AC7, AC12)
-- [ ] Task 9: `ClingCue` and `player.tscn` (AC8)
-- [ ] Task 10: `HudEmbers.bank()` and the snap rules; `Gutters` (AC9, AC10)
-- [ ] Task 11: tests (AC13)
-  - [ ] `tests/smoke_hud_chain.gd`
-  - [ ] the edits to existing tests (Dev Notes, "Tests that change")
-  - [ ] the eight red-checks and the probes of "Risks and traps", recorded
+- [x] Task 4: `Fx`: `popup()`'s anchor and length, `bank_popup()`, `bank_burst()`, the rows; `chain_popup()` out (AC3)
+- [x] Task 5: `player.gd`: the bank on a safe end, `chain_banked`, the popups out (AC2)
+- [x] Task 6: `world.gd` and `ember_cache.gd`: `view_position()`, `show_banked()`, `embers_banked`, the death popup out (AC4)
+- [x] Task 7: strings: the key swap, `FORMATS`, the regenerated `.translation` (AC11)
+- [x] Task 8: `HudArt` tokens, `HudChainNumber`, `HudMeter`, the link pick in `HudFrame` (AC6, AC7, AC12)
+- [x] Task 9: `ClingCue` and `player.tscn` (AC8)
+- [x] Task 10: `HudEmbers.bank()` and the snap rules; `Gutters` (AC9, AC10)
+- [x] Task 11: tests (AC13)
+  - [x] `tests/smoke_hud_chain.gd`
+  - [x] the edits to existing tests (Dev Notes, "Tests that change")
+  - [x] the eight red-checks and the probes of "Risks and traps", recorded
 - [ ] Task 12: shots, docs, ledger, green, export (AC14, AC15)
 - [ ] Task 13: **laptop look (sonlm). HALT and ask; never fill in a verdict.** Recorded in the Debug Log with the date and the build.
   - [ ] hand over `builds/shots-1.26/` and the build with the exact laptop lines (the jump-server form)
@@ -424,18 +424,55 @@ Claude Fable 5.2 (`claude-fable-5-2`), gds-dev-story, started 2026-12-10.
 **2026-12-10, session 2: the two picks applied, then Tasks 4 onward.**
 
 - **Picks 1 and 2 applied, DESIGN first.** DESIGN.md: the front-matter comment and `fontFamily` of `chain-number`, the Typography row (type sizes, caps 18 / 20 / 22 / 24, the cells, the gaps, the two Fusion sets and the two hand-pixelled ones with their stroke weights as approved, `20` at 32 px is 36 px wide), `gutter-icon` `set` and `art`, the Chain icon row of Gutter HUD coordinates, the Shapes grid and its paragraph, the Gutter icon row of Components. The tags on the steps, the pop and the chain at 0 stay. Code: `HudArt.LINK` is grid A (`HudFrame` draws it in Task 8); `hud_digits.gd`'s header no longer says "drafts"; `DeckMock.LINK` is grid A, so the Deck mock shows the picked icon, and `test_palettes`' `MOCK_COUNTS` right gutter goes 58 → 60 (the ring was 12 pixel runs, the two links are 14).
+- **Order of work.** Tasks 4 to 7 change one call chain (`Fx` loses `chain_popup()`, the Player loses its popups, World and the cache lose their callers, the two string keys go), so no one of them compiles alone: they were written together and the suite run once at their end. Each has its own checks: `test_fx` (Task 4, written first and run red: "Static function bank_popup() not found in base Fx"), `smoke_hud_chain`'s bank cases (Tasks 5 and 6, written with Task 11), `test_strings` (Task 7).
+- **Task 4, `Fx`.** `popup()`: `at` is the text's bottom centre, the Label on whole pixels (`roundf(at.x - width / 2)`, `roundf(at.y) - CAP_TOP - 6`), `POPUP_TIME` 0.6 s with `POPUP_HOLD` 0.3 s, the rise over the whole life. `bank_popup()`, `bank_burst()` (`BANK_SPARKS` 12, `BANK_BURST_TIME` 0.3, `BANK_BLOOM_SCALE` 0.25, `BANK_BLOOM_ALPHA` 0.5; `pop()` and it share a private `_sparks()`). `chain_popup()` is deleted. `EFFECTS`: `popup` and `pogo_sparks` reworded, `chain_popup` out, seven new rows. `test_fx`: the popup's place at even and odd text widths and at fractional positions, its 0.6 s timeline (whole, then only fading, freed), the bank popup's text and style, the burst's counts and the bloom's fade, the reduced variants, the seven rows.
+- **Task 5, `player.gd`.** `_on_banked()` stores; `_on_chain_ended()` takes the amount, and for a safe end with embers shows `Fx.bank_popup()` at `BANK_POPUP_AT` (0, -18), sets `_bank_burst` and emits `chain_banked`; `_play_bank_burst()` is the tick's last call. `popup_banked()`, `popup_lost()`, the two colour literals and the `Fx.chain_popup()` call are gone.
+- **Task 6, `world.gd` and `ember_cache.gd`.** `view_position()`, `show_banked()`, `embers_banked`, `_on_chain_banked()`; `_on_player_died()` shows no popup. The cache calls `show_banked()` through the `world` group.
+- **Task 7, strings.** `POPUP_BANK,x%d +%d` replaces both rows in one edit; `FORMATS` is `{"POPUP_BANK": ["%d", "%d"]}`; the import regenerated `strings.en.translation` and left `strings.csv.import` as it was.
+- **Task 8.** `HudArt`'s chain tokens (the table in Dev Notes) and `CHAIN_ZERO_ROLE`; `HudChainNumber`; `HudMeter` (`FALL_DIVISOR` names the 12; the alpha divides by `maxi(FALL_TICKS, 1)`); `HudFrame` draws `HudArt.LINK` at (447, 10) in the LABEL role.
+- **Task 9.** `ClingCue` and its node in `player.tscn` after `Sprite`. Its parent is held as `var _player: Player = get_parent()`: the lint `light_query` fires on `as Player` under `actors/`, a rule about predators.
+- **Task 10.** `HudEmbers.bank()`, `clear_flights()`, `in_flight()` and `flying()` (the embers in the air, which `shapes()` ends with: a test reads the row icons apart from them, because an ember can cross the held row's band); `show_carried()`'s snap rule; `Gutters` as AC10.
+- **Task 11, `smoke_hud_chain`** (200 `ok`): `test_art`, `test_number`, `test_pop`, `test_meter`, `test_fall`, `test_grace`, `test_cue_sides`, `test_bank`, `test_bank_gate`, `test_landing_kill`, `test_flight`, `test_snap`, `test_no_bank`, `test_binding`, `test_zones`, `test_redraws`. The role of the `0` is one const, `ZERO_ROLE`.
+- **Task 11, existing tests changed.** `test_fx` and `test_theme` (the popup; `chain_popup` cases out). `smoke_burst`: every hit is held to no popup; its bursts did not move (no case there lands with held embers between two hits). `smoke_world`: the bank's Label reads `x1 +1`; Gutters' part list. `smoke_flare`: a toss adds no Label. `smoke_embers`: a death and a recovery add no Label; the cost is `last_death_cost()`'s; `World.embers_banked` fires with the cache's amount and view position. `smoke_lurker`: a death adds no Label. `smoke_hud`: the part list, the chain icon in the frame, the ember rows read through `_row_shapes()`, and in `test_embers` and `test_room_cut` a safe end counts up within 30 ticks while a hit break, a toss and reduced motion move the row in the same frame. `strings_check` (`FORMATS`), `test_palettes` (the mock's count), `test_lint` (a comment), `spec.gd` (`POGO_GAP_MIN`'s comment, after the GDD). A room's Labels are counted by instance in these tests: a new room's warm-up holds a Label for its first frames.
+- **Task 11, the eight red-checks,** each in a scratch copy of `game/`, run with `smoke_hud_chain`; every one failed:
+  1. the pop lasts 5 ticks (`POP_TICKS := 5`): 6 checks, the pop's tops in all five modes and "a drop during a pop does not end it".
+  2. `size_for(3)` returns 24 (`STEP_LINKS` `[4, 6, 10]`): 9 checks, `size_for(3)`, the steps, the number at 3, the cap heights, and the size on the pop's first tick in five modes.
+  3. a safe end leaves the fall running (`clear_fall()` not called): 3 checks, the landing, the Snuff and the toss after them.
+  4. the grace bar uses `floori`: 3 checks, the rule on 59 ticks, the first and last tick's heights, the second cling's height.
+  5. the cue sits on the wall's side: 11 checks, every cue reading in `test_grace` and both sides of `test_cue_sides`.
+  6. `bank()` drops the remainder: 3 checks, the flight of 21 and the two cases that start with 21 in the air (`smoke_hud` stays green: its banks have no need of the remainder).
+  7. a death leaves a flight in the air (the snap skipped): 2 checks, the death and the rest.
+  8. the bank burst ignores the gate: 2 checks, the bank 9 ticks after a hit's burst and the kill on the landing tick.
+- **Task 11, the probes on 4.7.2.**
+  - (a) A signal the Player emits inside its `_physics_process`, relayed by World, reaches `Gutters` before the `UI` layer's tick of the same frame: `test_bank` records the ember part on every tick after Gutters' own and finds the 10 embers in the air, the first one drawn, on the bank's own frame.
+  - (b) Under a renderer (`xvfb`, scratch script) the cue beside a clinging player is drawn on whole pixels with no smear: on four shots with the player's y at fractions 0.0, 0.4, 0.3 and 0.2 the HP-coloured pixels were exactly a 2 px column of the rule's height (6, 5, 5, 4 px) at view x 382 to 383, 12 px left of the player's x 394, and the surface-coloured ones exactly the outline's 36 less the fill.
+  - (c) `CPUParticles2D.color` at alpha 0.5 under `Fx.unshaded()` draws half-bright sparks: six pixels of `#836b45` over the dark room, where the full burst's sparks are `#ffe384` and brighter.
+  - (d) A Label centred by a rounded half-width sits on whole pixels at odd text widths: `test_fx` `_test_popup_place` (an odd and an even width, whole and fractional `at`).
+  - Found on the way: `Input.action_press()` is "just pressed" on the physics tick after the one it is made in (`Input.is_action_just_pressed()` is false right after it, in the same physics frame). `test_landing_kill` presses one tick before the landing.
+- **Task 11, the bot's line** (Risks: a bank's sparks now write `last_burst_frame`). An instrumented scratch copy of `smoke_bot`, twice, the same result: `m1_shaft`, the only spine room: 38 counted hits, 38 `hit_burst`s, 2 banks, both with sparks, and 96 ticks from a bank's sparks to the next counted hit. No hit on the bot's line is quiet, and nothing is under 20 ticks.
+- **One failure that did not repeat.** In one run of `./run_tests.sh` (the first with the finished `smoke_hud_chain`) `smoke_bot` failed: `FAIL m1_shaft: the bot reaches the down exit (ended: dead, row 89)`. The next run was green, and so were 14 runs of `smoke_bot` alone. Not reproduced, cause unknown; ledgered with an owner (Story 1.30).
+- **Task 12, shots.** `screenshot.gd` gained `_shoot_chain()`: `hud_chain_<zone>_x2.png` and `_x3.png`, the right 120 px of the view at 0, 4, 7 and 12 links, four strips side by side (480 x 270, so the x2 file is 960 x 540 and is at Deck size when viewed 11.3 cm wide). The six `hud_<zone>` shots hold 72 hits and so show 20 links. `xvfb-run ... screenshot.gd /home/sonlm/project/2d/builds/shots-1.26` -> `PASS`, 19 files. `hud_chain_violet_x3.png` and `hud_violet_x2.png` were opened to see that they show what their names say; no judgement of the look is recorded.
+- **Task 12, docs,** in the story's order: DESIGN (the chain number's x rule, the grace bar's bottom and rounding, Components: Chain number, Chain meter with the fall, Cling grace bar, Cling cue, Bank popup, Ember counter's flight; In-world UI positions; front matter), EXPERIENCE (Component Patterns, State Patterns, Game Feel, the note on mock (d)), `epics.md` (UX-DR13, 31, 34, 36, 42, 45, 137, 139), `project-context.md`, `game-architecture.md`, `docs/` (architecture, component-inventory, source-tree-analysis, development-guide, project-overview), the GDD (the reserved-colour row, Feel rules, Flash safety) and then `tests/spec.gd`. The tags on the steps, the pop, the fall, the flight, the grace bar, the cue and the popup's lift stay: they are Task 13's verdicts.
+- **Task 12, ledger.** Closed: "Bank popup size: 8 px at every count", "The chain link icon reads as the digit 0". Not closed: "Deck-size check: the dim chain 0 is hard to see" (no pick yet). Answered: "No bank popup at a room cut" (D11). Updated: "The bank and loss popups are outside the burst's gate" (Story 1.27's), "The bot's HP margin on m1_shaft". New, with its owner: "`smoke_bot` failed once and did not repeat" (Story 1.30). `test_deferred_owners`: 114 items, 0 unowned.
+- **Task 12, the suite.** `./run_tests.sh` -> `== ALL GREEN (43 tests)`, 3,889 `ok` (3,682 at the first commit).
 
 ### Completion Notes List
 
-- Tasks 1 and 2 are done. Task 3 (art sheet, sonlm, 2026-12-10): the digits are approved and the link icon is A; the chain at 0 is not picked yet, so Task 3 stays open and the default (EMPTY) is built.
+- Tasks 1, 2 and 4 to 11 are done. Task 3 (art sheet, sonlm, 2026-12-10): the digits are approved and the link icon is A; the chain at 0 is not picked yet, so Task 3 stays open and the default (EMPTY) is built. Task 13, the laptop look, is sonlm's.
+- The right gutter is the chain: the icon, the number (pop, steps), the meter (notch, fall, grace bar). Beside the player the cue drains with the grace. A safe end shows `x{links} +{embers}`, sparks and a bloom inside the burst's gate, and embers that fly into the carried row. The three M1 popups are gone.
+- Tests green; needs a laptop look. Nothing about how it looks or feels is claimed here.
+- Open for sonlm: the chain number's colour at 0 (EMPTY or LABEL), and Task 13's verdicts.
+- To report: `smoke_bot` failed once in one full run and passed in every run after it (Debug Log, ledger).
 - The cling grace is chain state now (`ChainState.cling_left` / `cling_grace`, `refill_cling()`, `drain_cling()`, `cling_fraction()`), counted by the Player through the chain with the same arithmetic as before; `Player.cling_side()` is new. Nothing reads them yet (Tasks 8 to 10).
 - `HudDigits` holds the forty digit grids sonlm approved. `HudArt.LINK` is the two joined links sonlm picked.
-- Not started: Tasks 4 to 13.
 
 ### File List
 
 New:
 - `game/scripts/ui/hud/hud_digits.gd` (+ `.uid`)
+- `game/scripts/ui/hud/hud_chain_number.gd` (+ `.uid`)
+- `game/scripts/ui/hud/hud_meter.gd` (+ `.uid`)
+- `game/scripts/actors/cling_cue.gd` (+ `.uid`)
 - `game/tests/smoke_hud_chain.gd` (+ `.uid`)
 
 Changed:
@@ -444,14 +481,22 @@ Changed:
 - `game/tests/test_chain_state.gd`
 - `game/tests/smoke_fast_fall.gd`, `game/tests/smoke_moves.gd`, `game/tests/smoke_burst.gd`
 - `game/tests/deck_mock.gd`, `game/tests/screenshot.gd`, `game/tests/test_palettes.gd`
-- `game/scripts/ui/hud/hud_art.gd`
-- `_bmad-output/planning-artifacts/ux-designs/ux-pixel_art_game-2026-11-10/DESIGN.md`
+- `game/scripts/ui/hud/hud_art.gd`, `hud_frame.gd`, `hud_embers.gd`; `game/scripts/ui/gutters.gd`
+- `game/scripts/core/fx.gd`, `game/scripts/world/world.gd`, `game/scripts/objects/ember_cache.gd`
+- `game/scenes/actors/player.tscn`
+- `game/text/strings.csv`, `game/text/strings.en.translation`
+- `game/tests/test_fx.gd`, `test_theme.gd`, `test_lint.gd`, `strings_check.gd`, `spec.gd`, `smoke_burst.gd`, `smoke_embers.gd`, `smoke_flare.gd`, `smoke_hud.gd`, `smoke_lurker.gd`, `smoke_world.gd`
+- `_bmad-output/planning-artifacts/ux-designs/ux-pixel_art_game-2026-11-10/DESIGN.md`, `EXPERIENCE.md`
+- `_bmad-output/planning-artifacts/gdds/gdd-pixel_art_game-2026-11-10/gdd.md`
+- `_bmad-output/project-context.md`, `_bmad-output/game-architecture.md`, `_bmad-output/implementation-artifacts/deferred-work.md`
+- `docs/architecture.md`, `component-inventory.md`, `source-tree-analysis.md`, `development-guide.md`, `project-overview.md`
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
-- `_bmad-output/planning-artifacts/epics.md` (amended when the story was written; not touched in this session)
+- `_bmad-output/planning-artifacts/epics.md` (amended when the story was written; the UX-DR lines as built in session 2)
 
-Not in git (ignored `builds/`): `builds/shots-1.26/digits_sheet_x2.png`, `digits_sheet_x3.png`, `deck_<zone>_x2.png`.
+Not in git (ignored `builds/`): `builds/shots-1.26/`, 19 files: `digits_sheet_x2.png` / `_x3.png`, `deck_<zone>_x2.png`, `hud_<zone>_x2.png` / `_x3.png`, `hud_chain_<zone>_x2.png` / `_x3.png`, `shaft_spawn_chain0.png`, `shaft_chain10_telegraph.png`.
 
 ## Change Log
 
 - 2026-12-10: Task 1: the cling grace moved into `ChainState` (seven new `test_chain_state` cases, 157 checks), `Player.cling_side()`. Task 2: `HudDigits` with the forty digit drafts, `smoke_hud_chain` `test_art`, two link candidates, the `digits_sheet` shots, the Deck mock's chain number drawn from `HudDigits`. 43 tests green, 3,682 `ok`. Halted at Task 3 (art sheet, sonlm). Nothing committed.
 - 2026-12-10: Task 3, sonlm at the art sheet ("1a 2a 3What is th the pint"): all four digit sizes approved, link icon A (two joined links); the chain at 0 is not picked (a question, answered; asked again by Task 13). DESIGN, `HudArt.LINK`, the Deck mock and `test_palettes`' count follow the two picks.
+- 2026-12-10: Tasks 4 to 11 and Task 12's shots, docs and ledger: `Fx.bank_popup()` / `bank_burst()` and the popup's new anchor and 0.6 s; the Player's bank on a safe end and `chain_banked`; `World.show_banked()` / `embers_banked`; `POPUP_BANK`; `HudChainNumber`, `HudMeter`, the chain icon; `ClingCue`; the embers' flight and the snap rules; `smoke_hud_chain` (200 `ok`), eight red-checks, four probes, the bot's line measured. 43 tests green, 3,889 `ok`. `smoke_bot` failed once in one full run and did not repeat (ledgered).

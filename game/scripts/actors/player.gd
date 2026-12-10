@@ -14,16 +14,24 @@ signal died
 signal chain_changed(count: int)
 ## A pogo landed and counted: a link, the bounce. Emitted for every counted hit, burst or not.
 signal pogo_hit
-## A counted pogo hit played its part of the hit burst (the light swell, the chain popup): World
-## kicks its CameraRig, which owns the shake (AR27). Not every counted hit does: the burst is
-## rate-capped (NFR8, Fx.burst_allowed()). A slash kill's sparks are a burst too and emit nothing.
+## A counted pogo hit played its part of the hit burst (the light swell): World kicks its
+## CameraRig, which owns the shake (AR27). Not every counted hit does: the burst is rate-capped
+## (NFR8, Fx.burst_allowed()). A slash kill's sparks are a burst too and emit nothing.
 signal hit_burst
+## A chain of `links` ended safely (a landing, a Snuff, a cling timeout, a room exit) and banked
+## `embers` (Story 1.26 AC2): `at` is where its popup stands, in world space. World turns it into
+## embers_banked for the gutter (D6). Never for a hit that breaks the chain, a death or a toss.
+signal chain_banked(links: int, embers: int, at: Vector2)
 
 # Gameplay numbers live in rules/tuning.gd and are read through Game.tuning each tick (AR15).
 # These stay local because no system bends them (Story 1.3 D1).
 const LIGHT_KICK := 18.0  ## px the visible light flares on a pogo hit; presentation: sensing reads LightSource.radius() (the chain's), never this (M1 player.light_kick).
 const HITSTOP_SCALE := 0.05  ## time scale during a pogo hitstop: it only makes the freeze a freeze; its length is Tuning hitstop (Story 1.3 D3).
 const FlareScene := preload("res://scenes/actors/flare.tscn")
+## The bank popup's bottom centre from the origin: the sprite's top is 12 px up (player.tscn: a
+## 16 x 24 sprite centred on the origin), and the popup stands 6 px over it (DESIGN spacing
+## popup-lift; In-world UI positions, Bank popup).
+const BANK_POPUP_AT := Vector2(0, -18)
 
 var chain := ChainState.new()
 var health := Health.new()  ## per-life (AR12): a respawn is a new Player, so full HP (FR13)
@@ -56,10 +64,13 @@ var _flash_white := false  # that flash may draw white (the Q1 gap allowed it)
 ## (Q1); -1 never. Public: World hands it to the next life at a respawn, so the gap holds across a
 ## death (review of Story 1.19).
 var last_white_frame := -1
-## The physics frame the last hit burst played (sparks, chain popup, light swell, camera kick), -1
-## for never: a burst plays at most once per Fx.BURST_GAP_TICKS (NFR8; sonlm, 2026-11-29). Public
-## for the same reason as last_white_frame: World carries it to the next life.
+## The physics frame the last burst played (a hit's sparks, light swell and camera kick, or a
+## bank's sparks and bloom), -1 for never: one plays at most once per Fx.BURST_GAP_TICKS (NFR8;
+## sonlm, 2026-11-29). Public for the same reason as last_white_frame: World carries it to the
+## next life.
 var last_burst_frame := -1
+var _banked := 0  ## the embers the chain's last `banked` moved, until `ended` takes them: a break emits `banked` first (Story 1.26 AC2)
+var _bank_burst := false  ## a safe end is waiting for its sparks: asked at the end of the tick, after the swing (D7)
 
 @onready var _sprite: Sprite2D = $Sprite
 @onready var _slash: Area2D = $Slash
@@ -111,6 +122,7 @@ func _physics_process(delta: float) -> void:
 		chain.break_chain()  # Landing breaks the chain; the ground is a sanctuary.
 	_process_swing()
 	_poll_contacts()  # after the landing break, Snuff and cling: a hit on an escape tick finds the chain already banked (D3)
+	_play_bank_burst()  # last: a kill on this tick asked the burst's gate first (Story 1.26 D7)
 	# The light eases in LightSource's own tick, which runs after this one (a child after its parent).
 
 
@@ -168,7 +180,8 @@ func _handle_snuff() -> void:
 ## Flare Toss (FR14, Story 1.23): a Light tap spends half the chain (ChainState.toss_flare(), which
 ## refuses under 2 links: on the ground and while snuffed the chain is 0, so neither needs a check)
 ## and throws a flare burning at the chain's light before the toss. The share of the held embers it
-## banks reaches the dive and the "+N banked" popup through `banked`, like any bank.
+## banks reaches the dive through `banked`, like any bank, and shows no popup: a toss is no end of
+## the chain (Story 1.26 AC2).
 ## No buffer and no cooldown (D5): light_tap is an edge sampled on real ticks, so a tap released in a
 ## hitstop tosses on that tick, and every toss after the fourth from a full chain needs a pogo.
 ## The room first: a toss with nowhere to put the flare must not spend the links.
@@ -381,8 +394,9 @@ func _process_swing() -> void:
 		_set_swing_visible(false)
 
 
-## `loud`: this hit plays its burst (the light swell, the camera kick, the chain popup). A hit
-## inside Fx.BURST_GAP_TICKS of the last burst is quiet: everything else here still happens.
+## `loud`: this hit plays its burst (the light swell, the camera kick). A hit inside
+## Fx.BURST_GAP_TICKS of the last burst is quiet: everything else here still happens. No popup
+## over the hit since Story 1.26 (Q2, sonlm 2026-12-10): the gutter's chain number pops instead.
 func _on_pogo_hit(loud: bool) -> void:
 	# The same bounce with Down held or not (feel check 2026-11-29, sonlm: a shorter bounce with
 	# Down held was too short to steer and got in the way of a Down held by habit).
@@ -396,11 +410,10 @@ func _on_pogo_hit(loud: bool) -> void:
 	pogo_hit.emit()
 	if loud:
 		# Recorded wherever any part of the burst plays: a hit the body survives plays no
-		# sparks, and the popup, the swell and the kick still count against the gap.
+		# sparks, and the swell and the kick still count against the gap.
 		last_burst_frame = Engine.get_physics_frames()
 		light_source.kick(LIGHT_KICK)
 		hit_burst.emit()
-		Fx.chain_popup(_fx_parent(), global_position, chain.count, ChainState.ember_value(chain.count))
 	_freeze_frame()
 
 
@@ -417,19 +430,28 @@ func _set_swing_visible(on: bool) -> void:
 	_pogo.visible = on and _swing_is_pogo
 
 
+## Only stored: `banked` comes before `ended`, and a Flare Toss emits it with no `ended` at all,
+## so what a bank shows is decided in _on_chain_ended(). A toss's share left here is written over
+## by the next break's own `banked` (a chain with links always holds embers).
 func _on_banked(amount: int) -> void:
-	if not is_dead:
-		popup_banked(amount)
+	_banked = amount
 
 
-## The M1 popups, public since Story 1.22: the Ember Cache's recovery shows "+N banked", World's
-## death cost "-N lost" (only what a death really lost). Stories 1.26 / 1.27 replace them.
-func popup_banked(amount: int) -> void:
-	Fx.popup(_fx_parent(), global_position + Vector2(0, -10), tr("POPUP_BANKED") % amount, Color(1, 0.93, 0.7))
-
-
-func popup_lost(amount: int) -> void:
-	Fx.popup(_fx_parent(), global_position + Vector2(0, -10), tr("POPUP_LOST") % amount, Color(1, 0.35, 0.3))
+## The bank's sparks and bloom (Story 1.26 AC2, D7), at the end of the tick: _on_chain_ended() only
+## set the flag, so a swing that kills on the landing tick has asked the gate first and keeps its
+## sparks. One gate and one stamp with the hit burst: a bank inside Fx.BURST_GAP_TICKS of a burst
+## is whole and has no sparks. A bank from outside this tick (a room exit, a rest) plays them at
+## the end of the next one; a dead player plays none.
+func _play_bank_burst() -> void:
+	if not _bank_burst:
+		return
+	_bank_burst = false
+	if is_dead:
+		return
+	var now := Engine.get_physics_frames()
+	if Fx.burst_allowed(last_burst_frame, now):
+		last_burst_frame = now
+		Fx.bank_burst(_fx_parent(), global_position)
 
 
 ## Runtime spawns belong to the room, never to World (AR23, D8): the room frees them with itself.
@@ -534,10 +556,20 @@ func _tick_flash() -> void:
 
 ## FR12, D4: a chain banked safely (a landing, a Snuff, a cling timeout, a room exit) of
 ## bank_heal_min links or more heals 1 HP. A hit never does, and a death is no `ended` at all.
+## A safe end that banked embers also shows the bank (Story 1.26 AC2): the popup now, the sparks
+## at the end of the tick, and chain_banked for the gutter's flight.
 func _on_chain_ended(links: int, by_hit: bool) -> void:
+	var amount := _banked
+	_banked = 0
 	if by_hit or is_dead:
 		return
 	health.bank_heal(links, int(Game.tuning.f(&"bank_heal_min")))
+	if amount <= 0:
+		return
+	var at := global_position + BANK_POPUP_AT
+	Fx.bank_popup(_fx_parent(), at, links, amount)
+	_bank_burst = true
+	chain_banked.emit(links, amount, at)
 
 
 ## The Hurtbox in world space, for World's hazard poll (Story 1.19 D5). The room sits at the world

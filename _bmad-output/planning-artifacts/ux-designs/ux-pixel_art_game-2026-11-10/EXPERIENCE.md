@@ -89,7 +89,7 @@ Tabs that have not landed are hidden. [ASSUMPTION] Hidden, not shown disabled. T
 
 ## HUD & Diegetic UI
 
-The [HUD mock](mockups/key-hud.html) draws these states.
+The [HUD mock](mockups/key-hud.html) draws these states. Its frame (d), the bank, holds the held row at its old count while the popup plays; the build does not (Story 1.26, sonlm 2026-12-10): the held row is `+0` at once and the embers fly with the popup, so no count on screen is wrong while it plays.
 
 | Element | Where | Shows | Diegetic? |
 |---|---|---|---|
@@ -187,10 +187,10 @@ Behaviour and copy only. DESIGN.md Components gives the visual spec under the sa
 | Gutter | Always present, in every scene including the hub and the Weaver arena. Tint follows the active palette zone and cross-fades at a zone boundary (Game Feel & Juice). |
 | Gutter icon | Static. Icons replace text labels, so the gutters carry no localised text. |
 | HP pip | Updates on hit and heal. A lost pip becomes an outline. The row never blinks and is always drawn whole (sonlm, 2026-12-10); the invulnerability blink is the player's alone. |
-| Ember counter | Held counts up with hits; its icon flickers while held embers exist. On bank, held moves to carried. On rest, carried flies to the bank. |
-| Chain number | Counts links. Size steps per Game Feel & Juice. Shows 0 in the empty colour. |
-| Chain meter | Fills one segment per link up to 20. During cling the links stay lit. On chain break, segments fall away and dim. |
-| Cling grace bar | Appears full when a cling starts and drains over the cling grace (GDD: 1.0 s per link). A pogo hit refills it. When it empties, the chain breaks and banks (GDD cling timeout). Hidden when not clinging. |
+| Ember counter | Held counts up with hits; its icon flickers while held embers exist. On bank, held moves to carried: the held row shows `+0` at once, the banked embers fly from the bank's place into the carried row, and the carried count counts up as they land, within half a second (Story 1.26; DESIGN Components). A hit that breaks the chain and a Flare Toss move both rows at once, with no flight. On rest, carried flies to the bank. |
+| Chain number | Counts links. Size steps per Game Feel & Juice. Shows 0 in the empty colour (or the label colour: sonlm's open pick at Story 1.26's art sheet) and never hides. |
+| Chain meter | Fills one segment per link up to 20. During cling the links stay lit. When a hit or a death breaks the chain, the segments fall away and dim. A safe end (bank) empties the meter at once, and a Flare Toss drops the spent segments at once: neither falls. |
+| Cling grace bar | Appears with the grace that is left when a cling starts with a chain, and drains over the cling grace (GDD: 1.0 s per chain). A landing or a pogo hit refills the grace; a new cling does not, so a second cling on the same chain starts below full. When it empties, the chain breaks and banks (GDD cling timeout). Hidden when not clinging, and at chain 0, where there is nothing to lose (Story 1.26). |
 | Flare notch | Static mark at segment `{components.flare-notch.segment}`. Once the meter reaches it, Flare Toss is allowed. |
 | Flare cost hatch | Hatches the lit segments a toss would take. Shows only while a lurker is stirring or hunting and the chain is ≥ 2; hides at once when either stops being true (log 2026-11-11). A "show while V held" variant was dropped, since holding V is Snuff. |
 | Alert frame | Shows on both gutters while a lurker telegraph runs, pulsing at 2 Hz or slower. Pips, numbers and meter keep their colours. |
@@ -226,11 +226,11 @@ Behaviour and copy only. DESIGN.md Components gives the visual spec under the sa
 | Alert | Lurker telegraph (GDD Lurker) | The alert frame pulses on both gutters (≤ 2 Hz) and the alert eye shows. Lasts the telegraph, at least 400 ms. Overlapping telegraphs merge: the frame stays until the last one ends, and the pulse does not restart. [ASSUMPTION — default, review] |
 | Stirring | Lurker stirs off-screen | Off-screen edge cue on that side (E1) + panned sound (E3). With visual sound cues on (E7), an edge marker shows too. |
 | Invulnerability | Hit taken | The player blinks for 0.6 s (Game Feel & Juice); steady transparency under reduce flashing. The pips do not blink: the row is drawn whole at all times (sonlm at the Story 1.25 look, 2026-12-10: "the healthbar shouldn't disappear for a moment"; until then the pips blinked with the player). |
-| Cling | Holding Jump at a wall while falling | Links stay lit; the grace bar and the cling cue drain; at empty the chain breaks and banks. Light drops per GDD. |
+| Cling | Holding Jump at a wall while falling | Links stay lit; the grace bar and the cling cue drain together; at empty the chain breaks and banks, and both go. With no chain, neither shows. Light drops per GDD. |
 | Flare ready | Chain ≥2 | The meter has reached the notch at segment 2. |
-| Flare thrown | Tap Light inside the tap window | Half the chain goes (GDD Flare Toss); the meter drops; the flare burns in the world for 4 s and fades over its last 1 s. |
-| Chain bank | Landing / Snuff / cling timeout | Held → carried with popup and chord; the meter empties. |
-| Chain break | Chain lost | Meter segments fall away and dim. No flashing. The number returns to 0. |
+| Flare thrown | Tap Light inside the tap window | Half the chain goes (GDD Flare Toss); the meter drops at once and the number shows the new count with no pop; no popup; the flare burns in the world for 4 s and fades over its last 1 s. |
+| Chain bank | Landing / Snuff / cling timeout / room exit | Held → carried with popup and chord; the meter empties at once, with no fall; the banked embers fly into the carried row. At a room exit the popup goes with the old room and the embers fly through the cut. |
+| Chain break | Chain lost to a hit, or a death | Meter segments fall away and dim over 300 ms. No flashing. The number returns to 0. No popup. |
 | Chain 0 | No links | The number shows 0 in the empty colour; all segments are outlines; the notch stays visible. |
 | Chain at cap | 20 links | Meter full; hits still pay (GDD). [OPEN] Any extra cue at cap. |
 | Death | HP 0 | Short fade, then the death card: the play area dims, the death line is centred, ember losses show in the left gutter, and the tier line follows (DESIGN Components; [mock](mockups/key-death-card.html)). Buttons held at the moment of death are ignored. A fresh press skips only after 0.6 s. The card auto-advances after about 3 s. Respawn at the last lit anchor or station (GDD Respawn); for the Weaver, see J5. Every line is also kept for the Journal death log. |
@@ -274,9 +274,9 @@ UI-side decisions only. This table owns event → response, and other sections p
 
 | Event | UI response | Under reduced motion |
 |---|---|---|
-| Link gained | Chain number moves up 1 px for 67 ms, then returns; one meter segment fills | Same |
+| Link gained | Chain number moves up 1 px for 67 ms, then returns; one meter segment fills. No popup over the hit (removed, sonlm 2026-12-10) | Same |
 | Chain 3 / 6 / 10 | Chain number steps 24 → 26 → 28 → 32 px with the music layer (DESIGN Typography) | Same |
-| Bank | The bank popup rises and fades over 600 ms, then ember sprites fly from the player into the left-gutter counter, which counts up | Popup does not rise |
+| Bank | The bank popup rises and fades over 600 ms. With it, at once (sonlm, 2026-12-10), ember sprites fly from the player into the left-gutter counter, which counts up as they land; a burst of sparks and a bloom play when the 1/3 s burst gap allows | Popup does not rise; no embers fly, the count is right at once |
 | HP lost | Pip cracks for 500 ms and shakes for the first 400 ms, then becomes an outline (DESIGN Components, HP pip) | No shake: the cracked pip sits still for the same 500 ms |
 | Invulnerable | Player blinks at 2.5 Hz; the pips stay whole (sonlm, 2026-12-10) | Same |
 | Chain break | Segments fall away and dim, no flash | Same |
@@ -295,7 +295,7 @@ Reduce flashing (Accessibility, E1) changes these effects (log 2026-11-11):
 | Pogo sparks | Full | Smaller |
 | Alert frame | Pulses ≤ 2 Hz | Solid, no pulse |
 | Invulnerability | Player blinks at 2.5 Hz (the pips never blink; sonlm, 2026-12-10) | Steady transparency |
-| Bank burst and bloom | Full | Toned down |
+| Bank burst and bloom | 12 sparks and a 32 px bloom | 6 sparks at half alpha, no bloom |
 
 Note (2026-11-22, Story 1.19, sonlm): the white hit flash (67 ms) shows at most once per second; a hit inside that second shows only the blink. With the 2.5 Hz blink, hits back to back at the 0.6 s invulnerability would otherwise reach 4 flashes per second. The dim under reduce flashing (60% for 100 ms) shows on every hit. The second carries across a death, and a killing blow inside it shows no white: the death card is its feedback (sonlm, 2026-11-22, code review of Story 1.19).
 

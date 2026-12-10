@@ -3,7 +3,7 @@ extends Node
 ## carried embers as a cache where the player last stood on clean floor, the respawn's rebuild
 ## spawns it through the swap path, a touch carries them again. Then where it drops (a ground, a
 ## mid-air and a hazard death; the `up` arrival's mid-air fallback and its near-miss), Easy and
-## Hard (no cache; the popup), a second death before recovery, the save (both halves of the
+## Hard (no cache; the cost in last_death_cost(), no popup since Story 1.26), a second death before recovery, the save (both halves of the
 ## progress-save rule), a cache in a room that is gone, the cache's light, and a lurker hunting a
 ## cache over a ticking player (harmless, and home at once when the cache is recovered).
 ## Run: godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_embers.gd
@@ -54,6 +54,7 @@ class CacheWarnings extends Logger:
 var _fail := 0
 var _world: World
 var _spawned: Array[Player] = []
+var _flown: Array[Dictionary] = []  # World.embers_banked, as it fired
 var _caches_at_spawn: Array = []  # per spawn, [position] of every EmberCache the build left
 var _lurkers_on := false
 
@@ -145,16 +146,21 @@ func _caches() -> Array:
 	return out
 
 
-## The room's popup labels with exactly `text`.
-func _popups(text: String) -> int:
-	return _room().get_children().filter(func(n: Node) -> bool: return n is Label and n.text == text).size()
+## The room's Labels, by instance id: the only text in a room is a popup (Fx.popup()). A death
+## and a cache recovery show none since Story 1.26 (AC4, D12), so a case reads the ids before and
+## after: a bank's popup from the landing before it may still be fading, and a new room's warm-up
+## holds a Label for its first frames (Fx.warm_up()); neither is the event's.
+func _labels() -> Array:
+	return _room().get_children().filter(func(n: Node) -> bool: return n is Label).map(func(n: Node) -> int: return n.get_instance_id())
 
 
-## The room's "-N lost" popups, whatever N is: the text around POPUP_LOST's number.
-func _lost_popups() -> int:
-	var parts := tr("POPUP_LOST").split("%d")
-	return _room().get_children().filter(func(n: Node) -> bool:
-		return n is Label and n.text.begins_with(parts[0]) and n.text.ends_with(parts[1]) and n.text.length() > parts[0].length() + parts[1].length()).size()
+## The room's Labels that were not there at `before` (_labels()).
+func _new_labels(before: Array) -> Array:
+	return _labels().filter(func(id: int) -> bool: return id not in before)
+
+
+func _on_embers_banked(amount: int, at_view: Vector2) -> void:
+	_flown.append({amount = amount, at_view = at_view, play = _world.play_rect().position})
 
 
 ## Clean floor by the room's own cells, never by floor_spot(), which is the thing under test: the
@@ -209,11 +215,13 @@ func test_epic_smoke() -> void:
 	var old_room := _room()
 	var entered := []
 	_world.room_entered.connect(func(id: StringName) -> void: entered.append(id))  # every one: a double announce must show
+	var labels := _labels()
 	_p().die()
 	check(Game.dive.carried == 0 and _p().chain.held == 0, "a Normal death takes the carried embers and loses the held ones (carried %d)" % Game.dive.carried)
 	check(Game.slot.has_cache() and Game.slot.cache_room == &"m1_shaft" and Game.slot.cache_pos == SPOT_A and Game.slot.cache_amount == carried,
 			"...the slot holds the cache: %d in m1_shaft at %s (got %d at %s)" % [carried, SPOT_A, Game.slot.cache_amount, Game.slot.cache_pos])
-	check(_popups(tr("POPUP_LOST") % held) == 1 and _lost_popups() == 1, "...and the one popup shows only the held loss, -%d lost (the carried went to the cache)" % held)
+	check(_new_labels(labels).is_empty() and _world.last_death_cost().get("held_lost") == held and _world.last_death_cost().get("carried_lost") == 0,
+			"...and the death shows no popup (Story 1.26 AC4): its cost is last_death_cost()'s, only the held %d lost, the carried in the cache (got %s; %d new Labels in the room)" % [held, _world.last_death_cost(), _new_labels(labels).size()])
 	var cost := _world.last_death_cost()
 	cost.held_lost = -1
 	check(_world.last_death_cost().get("held_lost") == held, "...and last_death_cost() hands out a copy: a reader can't change World's record (D2; got %s)" % [_world.last_death_cost()])
@@ -231,11 +239,19 @@ func test_epic_smoke() -> void:
 			"its LightSource is in group light_source, kind cache, at Tuning's cache_radius")
 	check(light != null and light.rank == BudgetLight.Rank.CACHE, "...its Light a BudgetLight of rank CACHE")
 	check(Game.dive.carried == 0, "(premise) the new life starts with nothing carried")
+	_flown.clear()
+	_world.embers_banked.connect(_on_embers_banked)
+	labels = _labels()
 	_p().place_at(SPOT_A)
 	await frames(3)
 	check(Game.dive.carried == carried and not Game.slot.has_cache(), "touching it carries the %d again and the slot has no cache (carried %d)" % [carried, Game.dive.carried])
 	check(not is_instance_valid(cache) or cache.is_queued_for_deletion(), "...the node is gone")
-	check(_popups(tr("POPUP_BANKED") % carried) == 1, "...and the popup shows +%d banked" % carried)
+	# Story 1.26 AC4, D12: no text; World hands the gutter the amount and the cache's place in
+	# the 480 x 270 view (one 60 px gutter in from the play area's left edge) for the flight.
+	var flew: Dictionary = _flown[0] if _flown.size() == 1 else {}
+	check(not flew.is_empty() and flew.amount == carried and flew.at_view == Vector2(60, 0) + SPOT_A - flew.play and flew.at_view.x >= 60.0 and flew.at_view.x < 420.0,
+			"...and World.embers_banked fires once with the %d at the cache's place in the view, inside the play area (got %s)" % [carried, _flown])
+	check(_new_labels(labels).is_empty(), "...with no popup: the flight is the gutter's (%d new Labels in the room)" % _new_labels(labels).size())
 	await _free_world()
 
 
@@ -348,14 +364,16 @@ func test_easy_and_hard() -> void:
 		await _stand_at(SPIKES_P)
 		_chain(0, 3)
 		var held := _p().chain.held
+		var labels := _labels()
 		_p().die()
+		var cost := _world.last_death_cost()
 		check(not Game.slot.has_cache(), "%s: a death drops no cache" % tier)
 		if tier == &"easy":
 			check(Game.dive.carried == 20 + held, "Easy: the held %d are carried and the 20 kept (carried %d)" % [held, Game.dive.carried])
-			check(_lost_popups() == 0, "Easy: no -N lost popup, whatever N (got %d)" % _lost_popups())
+			check(held > 0 and cost.get("held_lost") == 0 and cost.get("carried_lost") == 0 and _new_labels(labels).is_empty(), "Easy: nothing lost in last_death_cost(), and no popup (got %s)" % [cost])
 		else:
 			check(Game.dive.carried == 0, "Hard: the carried 20 are lost too (carried %d)" % Game.dive.carried)
-			check(_popups(tr("POPUP_LOST") % (held + 20)) == 1 and _lost_popups() == 1, "Hard: the one popup shows -%d lost, held and carried" % (held + 20))
+			check(held > 0 and cost.get("held_lost") == held and cost.get("carried_lost") == 20 and _new_labels(labels).is_empty(), "Hard: last_death_cost() holds the %d held and the 20 carried as lost, and the death shows no popup (Story 1.26 AC4; got %s)" % [held, cost])
 		await _free_world()
 
 

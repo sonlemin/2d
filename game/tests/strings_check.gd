@@ -31,7 +31,7 @@ const BANNED_PATTERNS := ["rogue[\\s-]?like", "downwell"]
 ## ties a row to its call site: when the count is off, GDScript's % logs an engine error and draws
 ## the text unformatted (probed on 4.7.2). A key not listed here takes none. A story that adds a
 ## formatted key lists it here; one that deletes the key deletes its entry.
-const FORMATS := {"POPUP_BANKED": ["%d"], "POPUP_LOST": ["%d"]}
+const FORMATS := {"POPUP_BANK": ["%d", "%d"]}
 ## One GDScript format conversion (%d, %s, %.1f, %02d …).
 const CONVERSION := "%[-+0-9.*]*[sdcfvxXo]"
 

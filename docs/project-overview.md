@@ -30,7 +30,7 @@ The repository holds the **M1 core-loop prototype**: one hand-built shaft with c
 ## Key Features (implemented in M1)
 
 - Run, variable jump, coyote time and buffer, air dash, wall cling with a kick-off
-- Ground slash and air **pogo** with hitstop, shake, squash and popups
+- Ground slash and air **pogo** with hitstop, shake and squash (M1's popup over each hit went in Story 1.26: the gutter's chain number pops instead, and a bank shows `x12 +78`)
 - **Chain** (cap 20) driving Chain-Light radius and Blade Bloom
 - **Embers**: held → banked on a safe break, lost on death
 - **Snuff** (hold Light): go dark and break the chain to escape
