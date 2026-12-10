@@ -4,7 +4,7 @@ baseline_commit: 04ec95e
 
 # Story 1.26: Gutter HUD v2: chain number, meter and cling cues
 
-Status: ready-for-dev
+Status: review
 
 **Type:** dev, content, with two human gates: the art sheet (Task 3: the digits, the link icon, the chain 0 role) and the laptop look (Task 13) · **Epic:** 1, Kit v2: Fair Deaths, Full Move Set · **Checkpoint:** CP2 Kit (1.16–1.30) · **Branch:** `feat/m2-e1`
 
@@ -176,10 +176,10 @@ All coordinates are screen pixels of the 480 × 270 view unless a line says "loc
   - [x] the edits to existing tests (Dev Notes, "Tests that change")
   - [x] the eight red-checks and the probes of "Risks and traps", recorded
 - [x] Task 12: shots, docs, ledger, green, export (AC14, AC15)
-- [ ] Task 13: **laptop look (sonlm). HALT and ask; never fill in a verdict.** Recorded in the Debug Log with the date and the build.
+- [x] Task 13: **laptop look (sonlm). HALT and ask; never fill in a verdict.** Recorded in the Debug Log with the date and the build.
   - [x] hand over `builds/shots-1.26/` and the build with the exact laptop lines (the jump-server form)
   - [x] in the build: pogo a chain to 12 (the number pops and steps at 3, 6 and 10, the meter fills, no popup over the hit); land (the popup, the sparks, the embers flying, the carried row counting up); take a hit mid-chain (the segments fall and dim); toss a flare at 8 (the meter drops to 4); cling with a chain (the cue and the bar drain together; kick, pogo, cling again); cling until the chain banks; pick up an Ember Cache
-  - [ ] the same with `--set=reduce_flashing:true` (6 dim sparks, no bloom) and `--set=reduced_motion:true` (no rise, no flight)
+  - [x] the same with `--set=reduce_flashing:true` (6 dim sparks, no bloom) and `--set=reduced_motion:true` (no rise, no flight)
   - [x] verdicts, each keep or change: the pop and the steps; a hit with no popup over it; the fall; the bank (popup, sparks, flight and when the flight starts); a kill just after a landing, which has no sparks; the cue and the bar; a cling at chain 0, which shows neither; the number at Deck size in `hud_chain_<zone>_x2.png`
   - [x] apply what sonlm changes (DESIGN first, then code and tests), run the suite again
 
@@ -491,13 +491,18 @@ Claude Fable 5.2 (`claude-fable-5-2`), gds-dev-story, started 2026-12-10.
   - **Nothing to apply:** no DESIGN, code or test change. The default tags on the steps, the pop, the cue and the bar stay: marking them is Story 1.30's review of the HUD defaults.
   - **No verdict of their own in the story's list:** the meter's drop at a Flare Toss and the Ember Cache pickup were steps to do, not verdicts, and sonlm said nothing about either.
   - **Still open, the two settings runs** (`reduce_flashing:true`: 6 dim sparks, no bloom; `reduced_motion:true`: the popup does not rise, no ember flies): the first hand-over gave their URLs; the A to H list left them out, and sonlm has not said they were looked at. That subtask is not ticked. Asked as one lettered question (looked and keep / not looked, check at the kit playtest / change). Task 13 and the status wait on that answer.
+- **Session 5, 2026-12-10: the two settings runs, sonlm's answer** to question I (a = looked at both, keep; b = not looked, check at the kit playtest; c = change), asked on build `20261210-799ef85`. Word for word:
+  > Ia
+  - Looked at both, keep: `reduce_flashing:true` (6 dim sparks, no bloom) and `reduced_motion:true` (the popup does not rise, no ember flies). Nothing to apply.
+  - **Task 13 is closed.** All of its verdicts are sonlm's own words (sessions 4 and 5); the agent filled in none.
+  - **Completion (step 9):** every task and subtask is ticked; `./run_tests.sh` -> `== ALL GREEN (43 tests)`, 3,890 `ok`, run after the last code change (`799ef85`; only this file, the ledger and sprint-status changed since), and `smoke_bot` passed in it (`closest 0.800 s over 38 hits`); the File List holds all 53 files of `git diff --name-only 04ec95e..HEAD` (the five `.uid` files as "+ `.uid`"); build `20261210-799ef85` `BUILD OK`. Status -> `review`.
 
 ### Completion Notes List
 
 - Tasks 1 to 12 are done. Task 3 (sonlm, 2026-12-10): the digits are approved, the link icon is A, and the chain at 0 is in the LABEL role (the third pick came with the answer to the laptop look's hand-over: "9b"). Task 13, the laptop look, is sonlm's: handed over, no verdict recorded yet.
 - The right gutter is the chain: the icon, the number (pop, steps), the meter (notch, fall, grace bar). Beside the player the cue drains with the grace. A safe end shows `x{links} +{embers}`, sparks and a bloom inside the burst's gate, and embers that fly into the carried row. The three M1 popups are gone.
-- Tests green; needs a laptop look. Nothing about how it looks or feels is claimed here.
-- Task 13's eight verdicts (sonlm, 2026-12-10, asked on build `20261210-799ef85`): all keep; nothing to apply. Open for sonlm: whether the reduce-flashing and reduced-motion runs were looked at (one question asked).
+- Tests green; the laptop look is done (sonlm, 2026-12-10: every verdict keep, the `0` at chain 0 in LABEL). The verdicts are sonlm's words in the Debug Log; the agent claims nothing about how it looks or feels.
+- Task 13's eight verdicts (sonlm, 2026-12-10, asked on build `20261210-799ef85`): all keep; nothing to apply. The reduce-flashing and reduced-motion runs: looked at, keep (sonlm, "Ia"). Nothing is open for sonlm in this story.
 - To report: `smoke_bot` failed once in one full run and passed in every run after it (Debug Log, ledger).
 - Build for the laptop look: `20261210-799ef85` (`BUILD OK`, web smoke 7 passed; the `0` in the LABEL role). The first hand-over was `20261210-4c8a3c4`.
 - For the code review: the cue holds its parent as a typed member, which the lint `light_query` does not fire on (a quiet sample in `test_lint` states it).
@@ -541,3 +546,4 @@ Not in git (ignored `builds/`): `builds/shots-1.26/`, 19 files: `digits_sheet_x2
 - 2026-12-10: Task 12 closed: build `20261210-4c8a3c4`, `BUILD OK`. Halted at Task 13 (laptop look, sonlm), with Task 3's third pick still open.
 - 2026-12-10: sonlm's answer to the hand-over: the third pick is b, the `0` at chain 0 in the LABEL role ("9b"). DESIGN, EXPERIENCE, `epics.md`, `HudArt.CHAIN_ZERO_ROLE`, `smoke_hud_chain`, the Deck mock, the docs and the ledger follow; Task 3 closed. 43 tests green, 3,890 `ok`; the shots made again. "it is very basic UI though" ledgered (Story 1.30). The rest of the answer is not read as verdicts: Task 13's eight are asked again.
 - 2026-12-10: Task 13, sonlm's verdicts A to H: all keep ("H. yes" to "Can you read the number?"). No change to apply. The two settings runs are not confirmed looked at: one question asked, the story stays `in-progress`.
+- 2026-12-10: Task 13 closed: sonlm looked at the reduce-flashing and reduced-motion runs, keep ("Ia"). All tasks ticked; 43 tests green, 3,890 `ok`; build `20261210-799ef85`. Status: review.
