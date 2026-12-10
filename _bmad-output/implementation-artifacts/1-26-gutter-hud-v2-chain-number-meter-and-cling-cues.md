@@ -475,6 +475,7 @@ Claude Fable 5.2 (`claude-fable-5-2`), gds-dev-story, started 2026-12-10.
   - **Shots:** `builds/shots-1.26/` made again (19 files). Read back from `hud_chain_<zone>_x2.png`, the strip at 0 links: the `0` is `#6e7b8f` (violet), `#b08a5a` (dusk), `#8f7e70` (umber), each zone's LABEL colour.
   - **"it is very basic UI though"** is kept word for word in the ledger, owner Story 1.30 (the CP2 gate reviews the HUD defaults in the kit build). A remark, not a change request: nothing is built from it.
   - **sonlm's two questions, answered from the code:** a Flare Toss is a tap of Light (`V`) with 2 or more links (`Player._handle_flare()`, `ChainState.FLARE_MIN_LINKS`); held past the tap window it is a Snuff. The menu screens are Stories 1.31 to 1.38 (UI kit, station menu, title screen, pause tab, options, slot picker), all in the backlog behind 1.27 to 1.30.
+  - **The build with the pick in it:** `tools/export.sh` on the clean tree at `799ef85` -> `== BUILD OK builds/20261210-799ef85, web download 11.1 MB (gzip; raw 40.9 MB), licences in 4 folders, PCK files windows 138 / linux 138 / web 138 / web_debug 147, 100 s`; the web smoke: 7 passed. The eight verdicts are asked on this build.
   - **Task 3 is closed** (all three picks made). **Task 13 stays open:** its first subtask (the hand-over) is done; the eight verdicts are asked again and none is recorded.
 
 ### Completion Notes List
@@ -484,7 +485,7 @@ Claude Fable 5.2 (`claude-fable-5-2`), gds-dev-story, started 2026-12-10.
 - Tests green; needs a laptop look. Nothing about how it looks or feels is claimed here.
 - Open for sonlm: Task 13's eight verdicts. The first answer (2026-12-10) could not be read as verdicts (Debug Log, session 3); they are asked again, lettered A to H.
 - To report: `smoke_bot` failed once in one full run and passed in every run after it (Debug Log, ledger).
-- Build for the laptop look: `20261210-4c8a3c4` (`BUILD OK`, web smoke 7 passed).
+- Build for the laptop look: `20261210-799ef85` (`BUILD OK`, web smoke 7 passed; the `0` in the LABEL role). The first hand-over was `20261210-4c8a3c4`.
 - For the code review: the cue holds its parent as a typed member, which the lint `light_query` does not fire on (a quiet sample in `test_lint` states it).
 - The cling grace is chain state now (`ChainState.cling_left` / `cling_grace`, `refill_cling()`, `drain_cling()`, `cling_fraction()`), counted by the Player through the chain with the same arithmetic as before; `Player.cling_side()` is new. Nothing reads them yet (Tasks 8 to 10).
 - `HudDigits` holds the forty digit grids sonlm approved. `HudArt.LINK` is the two joined links sonlm picked.
