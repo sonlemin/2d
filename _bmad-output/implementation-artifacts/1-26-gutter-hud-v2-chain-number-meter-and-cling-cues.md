@@ -175,7 +175,7 @@ All coordinates are screen pixels of the 480 × 270 view unless a line says "loc
   - [x] `tests/smoke_hud_chain.gd`
   - [x] the edits to existing tests (Dev Notes, "Tests that change")
   - [x] the eight red-checks and the probes of "Risks and traps", recorded
-- [ ] Task 12: shots, docs, ledger, green, export (AC14, AC15)
+- [x] Task 12: shots, docs, ledger, green, export (AC14, AC15)
 - [ ] Task 13: **laptop look (sonlm). HALT and ask; never fill in a verdict.** Recorded in the Debug Log with the date and the build.
   - [ ] hand over `builds/shots-1.26/` and the build with the exact laptop lines (the jump-server form)
   - [ ] in the build: pogo a chain to 12 (the number pops and steps at 3, 6 and 10, the meter fills, no popup over the hit); land (the popup, the sparks, the embers flying, the carried row counting up); take a hit mid-chain (the segments fall and dim); toss a flare at 8 (the meter drops to 4); cling with a chain (the cue and the bar drain together; kick, pogo, cling again); cling until the chain banks; pick up an Ember Cache
@@ -455,6 +455,10 @@ Claude Fable 5.2 (`claude-fable-5-2`), gds-dev-story, started 2026-12-10.
 - **Task 12, docs,** in the story's order: DESIGN (the chain number's x rule, the grace bar's bottom and rounding, Components: Chain number, Chain meter with the fall, Cling grace bar, Cling cue, Bank popup, Ember counter's flight; In-world UI positions; front matter), EXPERIENCE (Component Patterns, State Patterns, Game Feel, the note on mock (d)), `epics.md` (UX-DR13, 31, 34, 36, 42, 45, 137, 139), `project-context.md`, `game-architecture.md`, `docs/` (architecture, component-inventory, source-tree-analysis, development-guide, project-overview), the GDD (the reserved-colour row, Feel rules, Flash safety) and then `tests/spec.gd`. The tags on the steps, the pop, the fall, the flight, the grace bar, the cue and the popup's lift stay: they are Task 13's verdicts.
 - **Task 12, ledger.** Closed: "Bank popup size: 8 px at every count", "The chain link icon reads as the digit 0". Not closed: "Deck-size check: the dim chain 0 is hard to see" (no pick yet). Answered: "No bank popup at a room cut" (D11). Updated: "The bank and loss popups are outside the burst's gate" (Story 1.27's), "The bot's HP margin on m1_shaft". New, with its owner: "`smoke_bot` failed once and did not repeat" (Story 1.30). `test_deferred_owners`: 114 items, 0 unowned.
 - **Task 12, the suite.** `./run_tests.sh` -> `== ALL GREEN (43 tests)`, 3,889 `ok` (3,682 at the first commit).
+- **Task 12, the build.** `tools/export.sh` on the clean tree at `4c8a3c4` (nvm's Node 24 on PATH) -> `== BUILD OK builds/20261210-4c8a3c4, web download 11.1 MB (gzip; raw 40.9 MB), licences in 4 folders, PCK files windows 138 / linux 138 / web 138 / web_debug 147, 102 s`; the web smoke: 7 passed. This is the build for the laptop look.
+- **After the build:** `test_lint` gained one quiet `light_query` sample for the cue's parent reference (`@onready var _player: Player = get_parent()`), so the boundary is stated and not an accident of spelling. For the code review to judge.
+- **What pick 3 will touch, when sonlm makes it** (grepped, so nothing is missed): `HudArt.CHAIN_ZERO_ROLE`; `smoke_hud_chain`'s `ZERO_ROLE`; `tests/deck_mock.gd` (the play-area `0` and the sheet's captions); DESIGN (`components.chain-number.color-zero`, the Colors table's Empty row and the contrast note under it, Components > Chain number); EXPERIENCE (Component Patterns > Chain number, State Patterns > Chain 0); `epics.md` (UX-DR7's Empty line, the large-text contrast line, UX-DR34, UX-DR139, Story 1.26's AC); `project-context.md` and `docs/component-inventory.md` (the lines that say the pick is open); the ledger item.
+- **Task 13 (laptop look, sonlm): handed over 2026-12-10** with build `20261210-4c8a3c4` and `builds/shots-1.26/`. No verdict is recorded here until sonlm gives one.
 
 ### Completion Notes List
 
@@ -463,6 +467,8 @@ Claude Fable 5.2 (`claude-fable-5-2`), gds-dev-story, started 2026-12-10.
 - Tests green; needs a laptop look. Nothing about how it looks or feels is claimed here.
 - Open for sonlm: the chain number's colour at 0 (EMPTY or LABEL), and Task 13's verdicts.
 - To report: `smoke_bot` failed once in one full run and passed in every run after it (Debug Log, ledger).
+- Build for the laptop look: `20261210-4c8a3c4` (`BUILD OK`, web smoke 7 passed).
+- For the code review: the cue holds its parent as a typed member, which the lint `light_query` does not fire on (a quiet sample in `test_lint` states it).
 - The cling grace is chain state now (`ChainState.cling_left` / `cling_grace`, `refill_cling()`, `drain_cling()`, `cling_fraction()`), counted by the Player through the chain with the same arithmetic as before; `Player.cling_side()` is new. Nothing reads them yet (Tasks 8 to 10).
 - `HudDigits` holds the forty digit grids sonlm approved. `HudArt.LINK` is the two joined links sonlm picked.
 
@@ -500,3 +506,4 @@ Not in git (ignored `builds/`): `builds/shots-1.26/`, 19 files: `digits_sheet_x2
 - 2026-12-10: Task 1: the cling grace moved into `ChainState` (seven new `test_chain_state` cases, 157 checks), `Player.cling_side()`. Task 2: `HudDigits` with the forty digit drafts, `smoke_hud_chain` `test_art`, two link candidates, the `digits_sheet` shots, the Deck mock's chain number drawn from `HudDigits`. 43 tests green, 3,682 `ok`. Halted at Task 3 (art sheet, sonlm). Nothing committed.
 - 2026-12-10: Task 3, sonlm at the art sheet ("1a 2a 3What is th the pint"): all four digit sizes approved, link icon A (two joined links); the chain at 0 is not picked (a question, answered; asked again by Task 13). DESIGN, `HudArt.LINK`, the Deck mock and `test_palettes`' count follow the two picks.
 - 2026-12-10: Tasks 4 to 11 and Task 12's shots, docs and ledger: `Fx.bank_popup()` / `bank_burst()` and the popup's new anchor and 0.6 s; the Player's bank on a safe end and `chain_banked`; `World.show_banked()` / `embers_banked`; `POPUP_BANK`; `HudChainNumber`, `HudMeter`, the chain icon; `ClingCue`; the embers' flight and the snap rules; `smoke_hud_chain` (200 `ok`), eight red-checks, four probes, the bot's line measured. 43 tests green, 3,889 `ok`. `smoke_bot` failed once in one full run and did not repeat (ledgered).
+- 2026-12-10: Task 12 closed: build `20261210-4c8a3c4`, `BUILD OK`. Halted at Task 13 (laptop look, sonlm), with Task 3's third pick still open.

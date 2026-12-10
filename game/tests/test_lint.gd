@@ -460,6 +460,9 @@ const SAMPLES: Array = [
 	[&"light_query", "dev/overlays.gd", "\tvar player := source.get_parent() as Player", false],
 	[&"light_query", "actors/lurker.gd", "\tfor n in get_tree().get_nodes_in_group(&\"light_source\"):", false],
 	[&"light_query", "actors/player.gd", "\tadd_to_group(\"player\")", false],
+	# Story 1.26: the cling cue is the Player's own child and holds its parent by a typed member,
+	# with no cast and no lookup. The rule is about predators finding a player; this stays quiet.
+	[&"light_query", "actors/cling_cue.gd", "@onready var _player: Player = get_parent()", false],
 	[&"light_query", "dev/overlays.gd", "\tvar p := get_tree().get_first_node_in_group(\"player\")", false],
 	[&"light_query", "world/world.gd", "\tvar p := get_tree().get_first_node_in_group(\"player\")", false],
 	[&"tests_ref", "world/world.gd", "const S := preload(\"res://tests/spec.gd\")", true],
