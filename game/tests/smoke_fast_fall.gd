@@ -225,7 +225,7 @@ func _pogo(target: Crawler, down: bool, above := 60.0) -> Dictionary:
 	if down:
 		Input.action_press("move_down")
 	_player._can_dash = false
-	_player._cling_left = 0.2
+	_player.chain.cling_left = 0.2
 	var rec := {hit = false, v = 0.0, y = 0.0, links = 0, dash = false, cling = 0.0, hitstop = false}
 	var on_hit := func() -> void:
 		rec.hit = true
@@ -233,7 +233,7 @@ func _pogo(target: Crawler, down: bool, above := 60.0) -> Dictionary:
 		rec.y = _player.global_position.y
 		rec.links = _player.chain.count
 		rec.dash = _player._can_dash
-		rec.cling = _player._cling_left
+		rec.cling = _player.chain.cling_left
 	_player.pogo_hit.connect(on_hit)
 	for i in 90:
 		if i % 2 == 0:

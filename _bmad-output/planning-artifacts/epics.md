@@ -2017,15 +2017,15 @@ So that I feel every link and know when a cling will run out.
 
 **Given** the chain
 **When** it grows
-**Then** the amber number (0 in the Empty colour) steps 24 → 26 → 28 → 32 px at 3 / 6 / 10 with a 1 px pop for 67 ms, its digits hand-pixelled at each of the 4 heights as sprite grids (`tools/sprites/`, built by `build_sprites.py`), drafted by Claude and approved by sonlm before commit; the 20-segment meter at x 444 fills bottom-up; the flare notch sits beside segment 2 (UX-DR13, UX-DR34, UX-DR35, UX-DR37, UX-DR135, UX-DR136)
+**Then** the amber number (0 in the Empty colour) steps 24 → 26 → 28 → 32 px at 3 / 6 / 10 with a 1 px pop for 67 ms, its digits hand-pixelled at each of the 4 sizes as text grids in code (`ui/hud/hud_digits.gd`, drawn as rects like the HUD icons; sonlm, 2026-12-10: not sprites, since the lone 0 takes a zone colour and a test reads rects), drafted by Claude and approved by sonlm before commit; the 20-segment meter at x 444 fills bottom-up; the flare notch sits beside segment 2 (UX-DR13, UX-DR34, UX-DR35, UX-DR37, UX-DR135, UX-DR136)
 
 **Given** a bank
 **When** the chain ends safely
-**Then** the popup `x{links} +{embers}` rises and fades over 600 ms (no rise under reduced motion), a bank burst of 12 amber sparks plays at the player over 300 ms (under reduce flashing: 6 sparks at half alpha, no bloom; defaults reviewed in Story 1.30), embers fly into the gutter counter, and the meter empties; M1's English "+N banked" / "-N lost" popups are removed; on a break, segments fall away and dim with no flash (UX-DR45, UX-DR137, UX-DR139)
+**Then** the popup `x{links} +{embers}` rises and fades over 600 ms (no rise under reduced motion), a bank burst of 12 amber sparks plays at the player over 300 ms (under reduce flashing: 6 sparks at half alpha, no bloom; defaults reviewed in Story 1.30), embers fly into the gutter counter from the tick of the bank (sonlm, 2026-12-10: with the popup, not after it), and the meter empties; M1's English "+N banked" / "-N lost" popups are removed, and so is the `x5 +5` popup over each hit (sonlm, 2026-12-10); on a break, segments fall away and dim with no flash (UX-DR45, UX-DR137, UX-DR139)
 
 **Given** a cling
 **When** it starts
-**Then** the 2 px grace bar beside the meter and the 2×8 cling cue beside the player appear full, drain together over the grace and refill on a pogo (UX-DR36, UX-DR42)
+**Then** the 2 px grace bar beside the meter and the 2×8 cling cue beside the player appear with the grace that is left (full after a landing or a pogo hit; the grace is 1.0 s per chain), drain together and refill on a pogo (UX-DR36, UX-DR42; Story 1.26 D9)
 
 ### Story 1.27: Alert frame, off-screen stirring and flare cost
 

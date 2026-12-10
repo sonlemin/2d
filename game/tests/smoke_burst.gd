@@ -206,7 +206,7 @@ func test_pogo_row(targets: Array, survive := false) -> void:
 	# The dash, the cling grace and the squash as the signal fires: each is spent or reset before
 	# every hit below, so what a hit shows is its own refill.
 	var on_hit := func() -> void: hits.append({frame = Engine.get_physics_frames(), v = _player.velocity.y, chain = _player.chain.count,
-			dash = _player._can_dash, cling = _player._cling_left, squash = _player._sprite.scale})
+			dash = _player._can_dash, cling = _player.chain.cling_left, squash = _player._sprite.scale})
 	var on_burst := func() -> void: bursts.append(Engine.get_physics_frames())
 	_player.pogo_hit.connect(on_hit)
 	_player.hit_burst.connect(on_burst)
@@ -219,7 +219,7 @@ func test_pogo_row(targets: Array, survive := false) -> void:
 		if wait == 0:
 			place(targets[hits.size()].global_position + OVER)
 			_player._can_dash = false
-			_player._cling_left = 0.2
+			_player.chain.cling_left = 0.2
 			_player._sprite.scale = Vector2.ONE
 		wait = maxi(wait - 1, -1)
 		var shown := _player.light_source.shown_radius()

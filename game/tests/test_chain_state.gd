@@ -41,6 +41,13 @@ func run() -> void:
 		"test_held_changed_silent",
 		"test_held_changed_is_last",
 		"test_held_changed_fields_first",
+		"test_grace_starts_empty",
+		"test_grace_refill",
+		"test_grace_drains_to_its_tick",
+		"test_grace_fraction_ends",
+		"test_grace_refill_mid_drain",
+		"test_grace_zero",
+		"test_grace_is_silent_and_apart",
 	]:
 		call(t)
 	if _failures == 0:
@@ -495,3 +502,111 @@ func test_held_changed_fields_first() -> void:
 	c.add_hit()
 	c.break_chain()
 	check(at == [[18, 4, 18], [23, 5, 23], [0, 0, 0]], "at held_changed a listener sees the final count and held: a toss, a hit, a landing (got %s)" % [at])
+
+
+# --- The cling grace (Story 1.26 AC1, D2; GDD chain-end table "Wall cling: paused, 1.0 s per chain")
+
+## A new chain holds no grace: the Player refills it (a new life, a landing, a pogo hit).
+func test_grace_starts_empty() -> void:
+	var c = ChainStateScript.new()
+	check(c.cling_left == 0.0 and c.cling_grace == 0.0, "a new ChainState has no cling grace (got %s of %s)" % [c.cling_left, c.cling_grace])
+	check(c.cling_fraction() == 0.0, "...and its fraction is 0.0 (got %s)" % c.cling_fraction())
+
+
+func test_grace_refill() -> void:
+	var c = ChainStateScript.new()
+	c.refill_cling(1.0)
+	check(c.cling_left == 1.0 and c.cling_grace == 1.0, "refill_cling(1.0) sets what is left and what it was filled to (got %s of %s)" % [c.cling_left, c.cling_grace])
+	check(c.cling_fraction() == 1.0, "a full grace is the fraction 1.0 (got %s)" % c.cling_fraction())
+	c.refill_cling(0.5)
+	check(c.cling_left == 0.5 and c.cling_grace == 0.5, "a second refill replaces both, a shorter one too (got %s of %s)" % [c.cling_left, c.cling_grace])
+
+
+## drain_cling() is the Player's old `_cling_left -= delta; if _cling_left <= 0.0`: the same
+## subtraction, so the chain banks on the same tick it always did.
+func test_grace_drains_to_its_tick() -> void:
+	var c = ChainStateScript.new()
+	c.refill_cling(1.0)
+	var out: Array[bool] = []
+	for i in 5:
+		out.append(c.drain_cling(0.25))
+	check(out == [false, false, false, true, true], "1.0 s drained by 0.25 s runs out on the fourth drain and stays out (got %s)" % [out])
+	check(c.cling_left == -0.25, "the drain never clamps: what is left goes under 0 (got %s)" % c.cling_left)
+	check(c.cling_grace == 1.0, "draining leaves what it was filled to (got %s)" % c.cling_grace)
+	# At the game's tick: the same tick as the plain subtraction the Player did.
+	var delta := 1.0 / 60.0
+	var plain := 1.0
+	var plain_tick := 0
+	while plain > 0.0:
+		plain -= delta
+		plain_tick += 1
+	c.refill_cling(1.0)
+	var tick := 0
+	var done := false
+	while not done and tick < 1000:
+		done = c.drain_cling(delta)
+		tick += 1
+	check(tick == plain_tick, "1.0 s at 60 ticks a second runs out on the tick the plain subtraction does (%d, got %d)" % [plain_tick, tick])
+	check(plain_tick >= 60 and plain_tick <= 61, "...which is the 60th or the 61st (float steps; got %d)" % plain_tick)
+	check(c.cling_left == plain, "...with the same value left (got %s, the subtraction %s)" % [c.cling_left, plain])
+
+
+func test_grace_fraction_ends() -> void:
+	var c = ChainStateScript.new()
+	c.refill_cling(1.0)
+	c.drain_cling(0.25)
+	check(c.cling_fraction() == 0.75, "0.75 s of 1.0 s is the fraction 0.75 (got %s)" % c.cling_fraction())
+	c.drain_cling(0.75)
+	check(c.cling_fraction() == 0.0, "an empty grace is the fraction 0.0 (got %s)" % c.cling_fraction())
+	c.drain_cling(0.5)
+	check(c.cling_left < 0.0 and c.cling_fraction() == 0.0, "under 0 the fraction stays 0.0 (got %s for %s left)" % [c.cling_fraction(), c.cling_left])
+	c.refill_cling(2.0)
+	c.cling_left = 3.0  # nothing in the game does this; the fraction is clamped all the same
+	check(c.cling_fraction() == 1.0, "over what it was filled to the fraction stays 1.0 (got %s)" % c.cling_fraction())
+
+
+## A pogo hit between two clings refills it: the fraction is of the last refill, not the first.
+func test_grace_refill_mid_drain() -> void:
+	var c = ChainStateScript.new()
+	c.refill_cling(1.0)
+	c.drain_cling(0.5)
+	c.refill_cling(1.0)
+	check(c.cling_left == 1.0 and c.cling_fraction() == 1.0, "a refill mid-drain is full again (got %s left, fraction %s)" % [c.cling_left, c.cling_fraction()])
+	c.drain_cling(0.5)
+	c.refill_cling(2.0)
+	c.drain_cling(0.5)
+	check(c.cling_grace == 2.0 and c.cling_fraction() == 0.75, "a refill to another length measures the fraction against that length (got %s of %s)" % [c.cling_fraction(), c.cling_grace])
+
+
+## `cling_grace` 0 (a tuning of 0 s, or no refill yet): the fraction never divides by it.
+func test_grace_zero() -> void:
+	var c = ChainStateScript.new()
+	c.refill_cling(0.0)
+	check(c.cling_fraction() == 0.0, "a grace of 0 s is the fraction 0.0, never a division by zero (got %s)" % c.cling_fraction())
+	check(c.drain_cling(1.0 / 60.0), "a grace of 0 s is out on its first drain")
+	check(c.cling_fraction() == 0.0, "...and still the fraction 0.0 (got %s)" % c.cling_fraction())
+	var fresh = ChainStateScript.new()
+	check(fresh.drain_cling(0.0), "a chain never refilled is out at once, even on a drain of 0 s")
+
+
+## The grace is a timer its readers poll (D2): no signal, and nothing else in the chain moves it
+## or is moved by it.
+func test_grace_is_silent_and_apart() -> void:
+	var seen := []
+	var c = _chain_all(6, seen)
+	var held: int = c.held
+	c.refill_cling(1.0)
+	c.drain_cling(0.25)
+	c.cling_fraction()
+	check(seen.is_empty(), "refill, drain and fraction emit nothing (got %s)" % [seen])
+	check(c.count == 6 and c.held == held and not c.clinging and not c.snuffed, "...and leave the chain as it was")
+	c.drain_cling(1.0)
+	check(c.count == 6 and seen.is_empty(), "a grace that ran out does not break the chain by itself: the Player does (got count %d, %s)" % [c.count, seen])
+	c.refill_cling(1.0)
+	c.drain_cling(0.25)
+	c.set_clinging(true)
+	c.add_hit()
+	c.toss_flare()
+	c.break_chain()
+	c.lose()
+	check(c.cling_left == 0.75 and c.cling_grace == 1.0, "a cling, a hit, a toss, a break and a death leave the grace alone (got %s of %s)" % [c.cling_left, c.cling_grace])

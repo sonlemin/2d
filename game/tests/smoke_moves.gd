@@ -129,7 +129,7 @@ func test_wall_cling() -> void:
 	var row := int(y / Room.TILE)
 	check(_room.is_solid(Vector2i(0, row)) and not _room.is_solid(Vector2i(1, row)), "row %d: the left wall is 1 tile, open beside it" % row)
 	place(Vector2(Room.TILE + 5.5, y))  # body (10 px wide) touching the 1-tile left wall, mid-air
-	_player._cling_left = Game.tuning.f(&"cling_grace")
+	_player.chain.cling_left = Game.tuning.f(&"cling_grace")
 	for i in 6:
 		_player.chain.add_hit()
 	var held: int = _player.chain.held

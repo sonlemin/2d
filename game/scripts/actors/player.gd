@@ -49,7 +49,6 @@ var _swing_froze := false               ## a swing that is not a counted pogo fr
 var _swing_struck: Array[int] = []       ## instance ids this swing has hit: a swing hits a body once, however many ticks it overlaps (an enemy can survive a hit since 2026-12-02)
 var _clinging := false
 var _cling_side := 0
-var _cling_left := 0.0
 var _kick_left := 0.0
 var _flash_start := -1  # Engine.get_physics_frames() of the hit whose flash is drawing; -1 none
 var _flash_white := false  # that flash may draw white (the Q1 gap allowed it)
@@ -80,7 +79,7 @@ func _ready() -> void:
 	chain.ended.connect(_on_chain_ended)
 	_set_swing_visible(false)
 	_apply_bloom()
-	_cling_left = Game.tuning.f(&"cling_grace")
+	chain.refill_cling(Game.tuning.f(&"cling_grace"))
 
 
 func light_radius() -> float:
@@ -105,7 +104,7 @@ func _physics_process(delta: float) -> void:
 	move_and_slide()
 	if is_on_floor():
 		_end_cling()
-		_cling_left = Game.tuning.f(&"cling_grace")
+		chain.refill_cling(Game.tuning.f(&"cling_grace"))
 		_coyote = Game.tuning.f(&"coyote_time")
 		_can_dash = true
 		_jumping = false
@@ -228,8 +227,9 @@ func _handle_cling(delta: float) -> bool:
 	if input.down_held or _wall_side() != _cling_side:
 		_end_cling()
 		return false
-	_cling_left -= delta
-	if _cling_left <= 0.0:
+	# The grace is the chain's (Story 1.26 D2): counted here on game time, read by the gutter's
+	# grace bar and the cue beside the player.
+	if chain.drain_cling(delta):
 		chain.break_chain()  # grace is over: the chain ends safely, embers bank
 	velocity = Vector2(0.0, t.f(&"cling_slide"))
 	return true
@@ -239,6 +239,12 @@ func _end_cling() -> void:
 	if _clinging:
 		_clinging = false
 		chain.set_clinging(false)
+
+
+## The wall this player clings to now (-1 left, 1 right), or 0 while it clings to none. The cue
+## beside the player draws on the other side (Story 1.26, UX-DR42).
+func cling_side() -> int:
+	return _cling_side if _clinging else 0
 
 
 ## The wall a cling starts on this tick (-1 left, 1 right), or 0 when none does: falling, Jump held,
@@ -384,7 +390,7 @@ func _on_pogo_hit(loud: bool) -> void:
 	_jumping = false
 	_dash_left = 0.0
 	_can_dash = true  # pogo refreshes the air dash: keeps the chain steerable
-	_cling_left = Game.tuning.f(&"cling_grace")
+	chain.refill_cling(Game.tuning.f(&"cling_grace"))
 	chain.add_hit()
 	_sprite.scale = Vector2(0.75, 1.3)  # stretch up out of the bounce
 	pogo_hit.emit()

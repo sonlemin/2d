@@ -3,20 +3,31 @@ extends RefCounted
 ## and the play-area text at DESIGN's coordinates (Layout & Spacing, Shapes), in one zone's
 ## colours. screenshot.gd saves it ×2 for sonlm's Deck-size look; test_palettes checks every
 ## element sits in its region. A picture, not the HUD: Story 1.25 built the real one (ui/hud/, the
-## same coordinates), and nothing under scripts/ may use this. It stays for 1.26's digits and
-## 1.29's body lines. ColorRects and Labels only; every colour from Palettes.
+## same coordinates), and nothing under scripts/ may use this. It stays for 1.29's body lines.
+## ColorRects and Labels only; every colour from Palettes. The chain number is drawn from
+## HudDigits' grids since Story 1.26, never from the font (Fusion x3 and x4 stood in until then).
+## It also builds the two pages of Story 1.26's art sheet (digits_page(), zero_page()): the forty
+## digits, the link icon candidates and the chain at 0 in two roles, for sonlm's picks.
 ## A helper, not a test (no test_/smoke_ prefix), and no class_name:
 ##   const DeckMock := preload("res://tests/deck_mock.gd")
 
 ## The meta key each element carries: &"left", &"right" or &"play". Fills and rules carry none:
 ## they draw the regions themselves.
 const REGION := &"region"
-const CHAIN_PEAK_SIZE := 32  ## DESIGN chain-number-peak; Fusion ×4 stands in for 1.26's hand-pixelled digits
-const CHAIN_BASE_SIZE := 24  ## DESIGN chain-number (0–2 links); Fusion ×3 stands in
+const CHAIN_PEAK_SIZE := 32  ## DESIGN chain-number-peak (10 links and up)
+const CHAIN_BASE_SIZE := 24  ## DESIGN chain-number (0–2 links)
+const CHAIN_X := 450  ## DESIGN Gutter HUD coordinates "Chain number: centred x 450"
+const VALUE_TOP := 24  ## DESIGN spacing value-top
+const SHEET_ZONE := &"violet"  ## the art sheet's first page: the zone of the shipped shaft, the one a build shows today
 ## DESIGN Shapes default icon art, X = drawn pixel.
 const HEART := [".XX.XX.", "XXXXXXX", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]
-const LINK := ["..XXX..", ".X...X.", ".X...X.", ".X...X.", ".X...X.", ".X...X.", "..XXX.."]
+const LINK := [".XXX...", "X...X..", "X..XXX.", "X.X.X.X", ".XXX..X", "..X...X", "...XXX."]  ## two joined links: sonlm's pick, 2026-12-10 ("2a")
 const EMBER := [".XXX.", "XXXXX", "XXXXX", "XXXXX", ".XXX."]  ## the 5×5 blob, rows 3-5-5-5-3
+const LANTERN := ["..XXX..", ".X...X.", ".X.X.X.", ".X.X.X.", ".X...X.", ".XXXXX.", "..X.X.."]
+## Story 1.26 Task 2: the two candidates for the chain icon on the art sheet, 7 × 7 (the upright
+## ring they replace read as the digit 0: sonlm, 2026-12-10). sonlm picked A; B stays for the sheet.
+const LINK_A := LINK  ## A: two joined links
+const LINK_B := [".......", ".XXXXX.", "X.....X", "X.....X", "X.....X", ".XXXXX.", "......."]  ## B: a link on its side
 ## A test literal, never in strings.csv and never story copy (NR2): two pangrams, DESIGN's
 ## slot-detail format at a real line length, and the digits with Latin-1.
 const BODY_LINES := [
@@ -70,8 +81,7 @@ static func build(zone: StringName) -> Control:
 	# Right gutter: chain link centred x 450; the chain number centred x 450 at value-top 24; the
 	# meter at x 444, segment n top y 258 − 9·(n − 1), 12 lit; the flare notch beside segment 2.
 	_bitmap(root, Vector2(447, 10), LINK, label, &"right")
-	var w := TextStyle.font().get_string_size("20", HORIZONTAL_ALIGNMENT_LEFT, -1, CHAIN_PEAK_SIZE).x
-	_text(root, "20", Vector2(450 - w / 2.0, 24), Palettes.AMBER, &"right", CHAIN_PEAK_SIZE)
+	_number(root, 20, Vector2i(_chain_x0(20, CHAIN_PEAK_SIZE, CHAIN_X), VALUE_TOP), CHAIN_PEAK_SIZE, Palettes.AMBER, &"right")
 	for n in range(1, 21):
 		var seg := Rect2(444, 258 - 9 * (n - 1), 12, 6)
 		if n <= 12:
@@ -80,13 +90,14 @@ static func build(zone: StringName) -> Control:
 			_outline(root, seg, empty, &"right")
 	_rect(root, Rect2(458, 249, 3, 6), label, &"right")
 
-	# Play area: every chain digit, 0–9 at 24 px (0 in EMPTY, as the chain at 0), 10–20 at 32 px.
+	# Play area: every chain count at the size the game draws it (0–2 at 24 px, 3–5 at 26, 6–9 at
+	# 28, 10–20 at 32), the 0 in EMPTY, as the chain at 0.
 	for i in 10:
-		_text(root, str(i), Vector2(76 + 32 * i, 16), empty if i == 0 else Palettes.AMBER, &"play", CHAIN_BASE_SIZE)
+		_number(root, i, Vector2i(76 + 32 * i, 16), HudDigits.size_for(i), empty if i == 0 else Palettes.AMBER, &"play")
 	for i in range(10, 21):
 		var k := i - 10 if i <= 15 else i - 16
 		var top := 56 if i <= 15 else 96
-		_text(root, str(i), Vector2(76 + 56 * k, top), Palettes.AMBER, &"play", CHAIN_PEAK_SIZE)
+		_number(root, i, Vector2i(76 + 56 * k, top), HudDigits.size_for(i), Palettes.AMBER, &"play")
 
 	# A body-line block (death-text-width 328 px, x 76–404, 12 px pitch) outlined in the surface,
 	# as text over the play area is (UX-DR15); lines alternate HP / LABEL.
@@ -99,6 +110,106 @@ static func build(zone: StringName) -> Control:
 		l.set_meta(REGION, &"play")
 		root.add_child(l)
 	return root
+
+
+## Story 1.26's art sheet, page 1 (Task 2, AC14), on SHEET_ZONE's gutter fill: the forty
+## digits by size; 10 to 20 as the game draws them, for the gap; the lantern beside the two link
+## candidates, at 1:1; and the right gutter three times at 12 links, under icon A, under icon B and
+## under no icon. Captions are test literals, never in strings.csv.
+static func digits_page() -> Control:
+	var zone := SHEET_ZONE
+	var label := Palettes.role_in(zone, Palettes.Role.LABEL)
+	var root := _page(Palettes.role_in(zone, Palettes.Role.GUTTER))
+	var y := 8
+	for size: int in HudDigits.SIZES:
+		_text(root, str(size), Vector2(6, y + HudDigits.cell(size).y - 6), label, &"")
+		for d in 10:
+			_number(root, d, Vector2i(30 + 22 * d, y), size, Palettes.AMBER, &"")
+		y += HudDigits.cell(size).y + 8
+	for i in range(10, 21):
+		var k := i - 10 if i <= 15 else i - 16
+		_number(root, i, Vector2i(30 + 44 * k, 126 if i <= 15 else 158), HudDigits.size_for(i), Palettes.AMBER, &"")
+	var icons := [["lantern", LANTERN], ["A", LINK_A], ["B", LINK_B]]
+	for i in icons.size():
+		_bitmap(root, Vector2(30 + 44 * i, 200), icons[i][1], label, &"")
+		_text(root, icons[i][0], Vector2(30 + 44 * i, 212), label, &"")
+	var strips := [["A", LINK_A], ["B", LINK_B], ["none", []]]
+	for i in strips.size():
+		_right_gutter(root, 300 + 60 * i, zone, 12, Palettes.AMBER, strips[i][1], strips[i][0])
+	return root
+
+
+## Page 2: the chain at 0 as the right gutter shows it, in the EMPTY role and in the LABEL role, on
+## each zone's gutter fill, with 40 px of that zone's play surface beside each pair.
+static func zero_page() -> Control:
+	var root := _page(Palettes.role_in(SHEET_ZONE, Palettes.Role.GUTTER))
+	var zones := Palettes.zones()
+	for i in zones.size():
+		var zone: StringName = zones[i]
+		var x := 160 * i
+		_rect(root, Rect2(x, 0, 40, 270), Palettes.role_in(zone, Palettes.Role.SURFACE), &"")
+		_text(root, str(zone), Vector2(x + 4, 8), Palettes.role_in(zone, Palettes.Role.LABEL), &"")
+		_right_gutter(root, x + 40, zone, 0, Palettes.role_in(zone, Palettes.Role.EMPTY), [], "empty")
+		_right_gutter(root, x + 100, zone, 0, Palettes.role_in(zone, Palettes.Role.LABEL), [], "label")
+		# A line across the top: screenshot.gd stacks this page under the first one, whose strips
+		# stand at the same x as the last zone's.
+		_rect(root, Rect2(x, 0, 160, 1), Palettes.role_in(zone, Palettes.Role.HP), &"")
+	return root
+
+
+static func _page(fill: Color) -> Control:
+	var root := Control.new()
+	root.theme = ThemeBuilder.theme()
+	root.size = Vector2(480, 270)
+	root.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_rect(root, Rect2(0, 0, 480, 270), fill, &"")
+	return root
+
+
+## One right gutter with its left edge at `x`, in `zone`'s colours, at DESIGN's coordinates moved
+## by x − 420: both rules, `icon` (7 × 7, or [] for none) at icon-top, `count` in `number_color`
+## centred as the game centres it, the meter with `count` segments lit, the flare notch, and
+## `caption` between the number and the meter's top.
+static func _right_gutter(root: Control, x: int, zone: StringName, count: int, number_color: Color, icon: Array, caption: String) -> void:
+	var dx := x - 420
+	var label := Palettes.role_in(zone, Palettes.Role.LABEL)
+	var empty := Palettes.role_in(zone, Palettes.Role.EMPTY)
+	_rect(root, Rect2(x, 0, 60, 270), Palettes.role_in(zone, Palettes.Role.GUTTER), &"")
+	for rule_x: int in [420, 479]:
+		_rect(root, Rect2(rule_x + dx, 0, 1, 270), Palettes.role_in(zone, Palettes.Role.RULE), &"")
+	if not icon.is_empty():
+		_bitmap(root, Vector2(447 + dx, 10), icon, label, &"")
+	var size := HudDigits.size_for(count)
+	_number(root, count, Vector2i(_chain_x0(count, size, CHAIN_X + dx), VALUE_TOP), size, number_color, &"")
+	for n in range(1, 21):
+		var seg := Rect2(444 + dx, 258 - 9 * (n - 1), 12, 6)
+		if n <= count:
+			_rect(root, seg, Palettes.AMBER, &"")
+		else:
+			_outline(root, seg, empty, &"")
+	_rect(root, Rect2(458 + dx, 249, 3, 6), label, &"")
+	_text(root, caption, Vector2(x + 4, 66), label, &"")
+
+
+## The x of a chain number's first cell when it is centred on `centre` (Story 1.26 AC6).
+static func _chain_x0(value: int, size: int, centre: int) -> int:
+	@warning_ignore("integer_division")
+	return centre - HudDigits.width(value, size) / 2
+
+
+## A chain number as the game draws it: HudDigits' grids, one ColorRect per run of X, under one
+## Control that spans the number and carries the region (so a redrawn digit changes no count).
+static func _number(root: Control, value: int, at: Vector2i, size: int, c: Color, region: StringName) -> Control:
+	var box := Control.new()
+	box.position = at
+	box.size = Vector2(HudDigits.width(value, size), HudDigits.cell(size).y)
+	box.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	if region != &"":
+		box.set_meta(REGION, region)
+	for r in HudDigits.number(value, Vector2i.ZERO, size):
+		_rect(box, r, c, &"")
+	root.add_child(box)
+	return box
 
 
 ## Cap top for a Fusion Label at `font_size`: ascent − cap, where cap is 6/8 of the size (DESIGN
@@ -154,6 +265,7 @@ static func _text(root: Control, s: String, cap_at: Vector2, c: Color, region: S
 		l.add_theme_font_size_override(&"font_size", font_size)
 	l.add_theme_color_override(&"font_color", c)
 	l.position = Vector2(cap_at.x, cap_at.y - cap_top(font_size))
-	l.set_meta(REGION, region)
+	if region != &"":
+		l.set_meta(REGION, region)
 	root.add_child(l)
 	return l

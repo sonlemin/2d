@@ -40,6 +40,13 @@ var count: int = 0
 var snuffed: bool = false
 var clinging: bool = false       ## wall cling: chain paused and hidden (base light), not broken
 var held: int = 0                ## embers riding on the current chain, not yet safe
+## The cling grace (GDD chain-end table "Wall cling: paused, 1.0 s per chain"; Story 1.26 D2): the
+## seconds of cling this chain has left before it banks, and the seconds it was last refilled to.
+## A timer its readers poll, as Health.invuln is, so no signal: the Player refills it (a new life,
+## a landing, a pogo hit) and drains it on game time while it clings; the gutter's grace bar and
+## the cue beside the player show cling_fraction() and keep no clock of their own.
+var cling_left: float = 0.0
+var cling_grace: float = 0.0
 
 
 ## Register a pogo hit. Snuffed hits still bounce the player but add no link,
@@ -148,6 +155,27 @@ func set_snuffed(value: bool) -> void:
 ## Wall cling pauses the chain: the count and held embers stay, the light drops to base.
 func set_clinging(value: bool) -> void:
 	clinging = value
+
+
+## A full grace of `seconds` (the Player passes Tuning cling_grace in: rules/ never reads Game).
+func refill_cling(seconds: float) -> void:
+	cling_left = seconds
+	cling_grace = seconds
+
+
+## One clinging tick of `delta` s. True when the grace is out: the Player then ends the chain
+## safely (break_chain()); this never does it itself. Not clamped: it is the subtraction the Player
+## did before the grace lived here, so a chain banks on the same tick.
+func drain_cling(delta: float) -> bool:
+	cling_left -= delta
+	return cling_left <= 0.0
+
+
+## The grace that is left, 0.0 (out) to 1.0 (as refilled); 0.0 while nothing was refilled.
+func cling_fraction() -> float:
+	if cling_grace <= 0.0:
+		return 0.0
+	return clampf(cling_left / cling_grace, 0.0, 1.0)
 
 
 ## Chain-Light radius in px. Diminishing returns: early links matter most.

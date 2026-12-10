@@ -12,6 +12,9 @@ extends Node
 ## window shows (the side-by-side ember rows). The tool gives Game.display each window size itself
 ## (Display.apply(), its per-frame check of the real window stopped), so the shots don't depend on
 ## the size of the xvfb screen.
+## Then Story 1.26's art sheet (AC14): digits_sheet_x2.png and digits_sheet_x3.png, the two
+## 480x270 pages of DeckMock (the digits and the link candidates; the chain at 0 in two roles per
+## zone) one above the other, 480x540, saved x2 and x3 with nearest.
 
 const WorldScene := preload("res://scenes/world/world.tscn")
 const DeckMock := preload("res://tests/deck_mock.gd")
@@ -91,6 +94,35 @@ func _shoot_hud(out: String, zone: StringName, n: int) -> bool:
 	return ok
 
 
+## Story 1.26 AC14: the art sheet. Each page is rendered at 480x270 like every other shot, the two
+## are stacked, and the 480x540 picture is saved x2 (960 wide, what the Deck-size look needs) and x3.
+func _shoot_sheet(out: String) -> bool:
+	var sheet := Image.create(480, 540, false, Image.FORMAT_RGBA8)
+	var pages: Array[Control] = [DeckMock.digits_page(), DeckMock.zero_page()]
+	for i in pages.size():
+		add_child(pages[i])
+		await _frames(3)
+		await RenderingServer.frame_post_draw
+		var img := get_viewport().get_texture().get_image()
+		remove_child(pages[i])
+		pages[i].queue_free()
+		await _frames(1)
+		if img.get_size() != Vector2i(480, 270):
+			print("FAILED digits_sheet: page %d rendered %s, not 480x270" % [i + 1, img.get_size()])
+			return false
+		img.convert(Image.FORMAT_RGBA8)
+		sheet.blit_rect(img, Rect2i(0, 0, 480, 270), Vector2i(0, 270 * i))
+	var ok := true
+	for n: int in [2, 3]:
+		var scaled := sheet.duplicate() as Image
+		scaled.resize(480 * n, 540 * n, Image.INTERPOLATE_NEAREST)
+		var path := out.path_join("digits_sheet_x%d.png" % n)
+		var err := scaled.save_png(path)
+		print(("saved " if err == OK else "FAILED ") + path)
+		ok = ok and err == OK
+	return ok
+
+
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out := args[1] if args.size() > 1 else OS.get_user_data_dir()
@@ -138,6 +170,7 @@ func run() -> void:
 		ok = ok and err == OK
 		mock.queue_free()
 		await _frames(1)
+	ok = await _shoot_sheet(out) and ok
 	RoomLoader.add_root("res://tests/rooms/zones")
 	for zone: StringName in Palettes.zones():
 		for n: int in [2, 3]:

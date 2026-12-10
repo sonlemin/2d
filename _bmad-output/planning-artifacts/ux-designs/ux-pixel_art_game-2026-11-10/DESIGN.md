@@ -56,9 +56,11 @@ typography:
     fontFamily: '{typography.hud-value.fontFamily}'
     fontSize: 16px
     lineHeight: 16px
-  # Chain number: 0-2 links 24, 3-5 26, 6-9 28, 10+ 32. [ASSUMPTION — default, review]
+  # Chain number: 0-2 links 24, 3-5 26, 6-9 28, 10+ 32. The digits at the four sizes: approved by sonlm at
+  # Story 1.26's art sheet, 2026-12-10 ("1a"). The steps at 3, 6 and 10 links: [ASSUMPTION — default, review]
+  # until that story's laptop look. fontSize is a type size: the ink is the cap, 18 / 20 / 22 / 24 px.
   chain-number:
-    fontFamily: 'Chain numerals (digits 0-9 hand-pixelled at each height, matched to Fusion Pixel Font)'
+    fontFamily: 'Chain numerals (digits 0-9 as pixel grids at each size: Fusion Pixel Font x3 and x4 at 24 and 32, hand-pixelled from the same shapes at 26 and 28)'
     fontSize: 24px
     lineHeight: 24px
   chain-number-step3:
@@ -209,11 +211,11 @@ components:
     outer-rule-color: '{components.zone-roles.dusk.rule}'  # same index-1 colour as the inner rule
     zone-change: 'all zone-role colours cross-fade over 500 ms at a zone boundary; snap under reduced motion (EXPERIENCE Game Feel & Juice)'
   gutter-icon:
-    set: 'ember (embers), chain link (chain; hidden until Story 1.26: sonlm, 2026-12-10); HP has no header icon: its pips are hearts (sonlm, 2026-12-10)'
+    set: 'ember (embers), chain link (chain: two joined links over the chain number, sonlm 2026-12-10); HP has no header icon: its pips are hearts (sonlm, 2026-12-10)'
     size: '{spacing.gutter-icon}'
     ember-size: '{spacing.ember-icon}'  # the grid; the stacked ember block draws it x2 ({spacing.ember-block-icon})
     color: '{components.zone-roles.dusk.label}'
-    art: 'chain link 5 x 7 outline centred in 7 x 7; ember 5 x 5 blob (see Shapes)'  # [ASSUMPTION — default, review]
+    art: 'chain link: two joined links in 7 x 7; ember 5 x 5 blob (see Shapes)'  # the link: sonlm's pick at Story 1.26's art sheet, 2026-12-10; the ember: [ASSUMPTION — default, review]
     ember-section-icon: 'none; the held and carried row icons act as the header'  # [ASSUMPTION — default, review]
   text-outline:  # [ASSUMPTION — default, review]
     width: '{spacing.text-outline}'
@@ -552,7 +554,7 @@ Rules and dividers stay at index 1 (1.3–2.4:1). [ASSUMPTION] They are decorati
 | Face | **Fusion Pixel Font 8px, proportional (latin build)**, `{typography.hud-value.fontFamily}` (decided 2026-11-11, O1). Godot font size 8, antialiasing and hinting off. Metrics: cap 6, x-height 4, descender 2 (6 + 2 fills the 8 px row). Digits are 5 px, uniform width, so counters do not jitter. The Deck-size check passed with notes with this face (Story 1.18, 2026-11-22, sonlm; ×2 shots of a HUD mock at Deck size, viewed on a laptop at about 11.3 cm wide). The four notes are deferred-work items: the carried count (Story 1.25), the chain number at 0 (Story 1.26), body lines (Story 1.29) and Latin-1 accents (the M2 retrospective). The face stays for now; changing it remains sonlm's call at each later check. |
 | Text blocks | `{typography.body-line}`: 8 px glyphs on a 12 px line pitch. Used by the death card, speech box, journal entries, slot details, controls reference and credits. |
 | Single lines | HUD values and menu items stay 8 / 8; menu rows sit at `{spacing.menu-row-pitch}`. |
-| Chain number | Digits 0–9 hand-pixelled at four heights, because an 8 px font scales cleanly only to 24 and 32. 0–2 links `{typography.chain-number}` (24 px), 3–5 `{typography.chain-number-step3}` (26 px), 6–9 `{typography.chain-number-step6}` (28 px), 10+ `{typography.chain-number-peak}` (32 px). Two digits at 32 px are about 42 px wide and fit the 58 px usable gutter. Glyphs are never scaled by fractions. At a step, the new size replaces the old in one frame, then the pop runs. Pop: on each link the number moves up `{spacing.chain-pop}` for 67 ms (4 frames at 60 fps), then returns. [ASSUMPTION — default, review] |
+| Chain number | Digits 0–9 as pixel grids at four type sizes (`HudDigits`, grids in code: sonlm, 2026-12-10), because an 8 px font scales cleanly only to 24 and 32. 0–2 links `{typography.chain-number}` (24 px), 3–5 `{typography.chain-number-step3}` (26 px), 6–9 `{typography.chain-number-step6}` (28 px), 10+ `{typography.chain-number-peak}` (32 px). The size is a type size and the ink is the cap: 18, 20, 22 and 24 px tall, so every step is 2 px. One cell per size for all ten digits: 12 × 18, 14 × 20, 14 × 22 and 16 × 24, with 3, 3, 4 and 4 px between two digits. The 24 and 32 sets are Fusion's own 8 px digits with every pixel drawn ×3 and ×4. The 26 and 28 sets are hand-pixelled from the same shapes: sides, stems and bars are 3 px at 26 and 4 px at 28, and the small joining blocks (the `0`'s slash, the `3`'s middle, the `4`'s step, at 28 the `1`'s flag) are 4 px wide at 26 and 3 px at 28. The `0` keeps Fusion's slash, which tells it from a ring. sonlm approved all four sets at Story 1.26's art sheet (2026-12-10: "1a"). `20` at 32 px is 36 px wide and fits the 58 px usable gutter. A grid is drawn one screen pixel per cell: glyphs are never scaled at draw time. At a step, the new size replaces the old in one frame, then the pop runs. Pop: on each link the number moves up `{spacing.chain-pop}` for 67 ms (4 frames at 60 fps), then returns. [ASSUMPTION — default, review] for the steps and the pop |
 | Gutter text | None. Gutter labels are icons; only numbers remain. |
 | Text in sprites | None. All text is rendered from the string table. |
 
@@ -598,7 +600,7 @@ The ember rows have two layouts, and the pixel scale the view is drawn at picks 
 | Carried icon (stacked) | Left | Solid, 10 × 10, x 25–34, top y 154 (`{spacing.ember-block-pitch}` under the held icon's) |
 | Carried count (stacked) | Left | `{typography.hud-value-large}`, centred in the usable gutter, cap top y 166 (the block ends at y 181) |
 | Autosave icon | Left | 7 × 7, x 26–32, top y `{spacing.autosave-top}` (y 252–258) [ASSUMPTION — default, review] |
-| Chain icon | Right | 7 × 7, x 447–453, top y `{spacing.icon-top}` (y 10–16). Not drawn until Story 1.26 (sonlm, 2026-12-10: "Hide the link"; alone it reads as a 0), so the right gutter holds only its rules until then. |
+| Chain icon | Right | 7 × 7, x 447–453, top y `{spacing.icon-top}` (y 10–16): two joined links (Shapes), in the label colour, over the chain number. sonlm's pick at Story 1.26's art sheet (2026-12-10: "2a"); the ring it replaces read as a 0 while it stood alone ("Hide the link", the same day). |
 | Chain number | Right | Centred x 450, top y `{spacing.value-top}` (ends by y 56 at 32 px) |
 | Alert eye | Right | Centred x 450, top y `{spacing.alert-eye-top}` |
 | Chain meter | Right | x 444; segment n top at y 258 − 9·(n − 1); segment 1 spans y 258–263, segment 20 top is y 87 |
@@ -608,7 +610,7 @@ The ember rows have two layouts, and the pixel scale the view is drawn at picks 
 
 A 7 px icon cannot centre exactly in a 60 px gutter, so each gutter's centre column is the one nearer the screen's edge: x 29 on the left (the pips' x 26–32 fix it) and x 450 on the right (the meter's and the chain number's). The autosave lantern stands on the pips' column and the chain link is its mirror image (Story 1.25, 2026-12-03; "centred x 30" could not say which of two columns).
 
-[ASSUMPTION] This file sets these layout values: the 7 × 7 heart pips and chain link icon, the alert-eye spot, the 2 px grace bar and the 1 px frame. Default icon art is in Shapes and may be redrawn to match Fusion Pixel Font.
+[ASSUMPTION] This file sets these layout values: the 7 × 7 heart pips and chain link icon, the alert-eye spot, the 2 px grace bar and the 1 px frame. Default icon art is in Shapes and may be redrawn to match Fusion Pixel Font. The chain link's art is no longer a default: sonlm picked it (Shapes).
 
 ### In-world UI positions (native px) [ASSUMPTION — default, review]
 
@@ -680,17 +682,17 @@ All corners are square: `{rounded.none}`. Shapes are whole-pixel rectangles. The
 
 Empty states are outlines, never dim fills. An empty pip is the heart's 1 px outline and an empty meter segment a 1 px outline of its full size, both in the zone's empty colour.
 
-Default icon art, `X` = drawn pixel. [ASSUMPTION — default, review]
+Default icon art, `X` = drawn pixel. [ASSUMPTION — default, review], except the chain link, which is sonlm's pick (below).
 
 ```
 Heart 7×7      Chain link 7×7   Eye open 7×5   Eye half 7×3   Lantern 7×7
-.XX.XX.        ..XXX..          ..XXX..        .XXXXX.        ..XXX..
-XXXXXXX        .X...X.          .X...X.        X..X..X        .X...X.
-XXXXXXX        .X...X.          X..X..X        .XXXXX.        .X.X.X.
-XXXXXXX        .X...X.          .X...X.                       .X.X.X.
-.XXXXX.        .X...X.          ..XXX..        Eye closed     .X...X.
-..XXX..        .X...X.                         7×1: XXXXXXX   .XXXXX.
-...X...        ..XXX..                                        ..X.X..
+.XX.XX.        .XXX...          ..XXX..        .XXXXX.        ..XXX..
+XXXXXXX        X...X..          .X...X.        X..X..X        .X...X.
+XXXXXXX        X..XXX.          X..X..X        .XXXXX.        .X.X.X.
+XXXXXXX        X.X.X.X          .X...X.                       .X.X.X.
+.XXXXX.        .XXX..X          ..XXX..        Eye closed     .X...X.
+..XXX..        ..X...X                         7×1: XXXXXXX   .XXXXX.
+...X...        ...XXX.                                        ..X.X..
 ```
 
 The HP pip is the heart (sonlm, 2026-12-10: hearts instead of squares, and no heart icon over them). Its two other frames, drawn as built in Story 1.25:
@@ -706,7 +708,7 @@ X.....X           XXX.XXX
 ...X...           ...X...
 ```
 
-The chain link reads as the digit 0 while it stands alone in the right gutter (sonlm, 2026-12-10: "Chain link still 0?", then "Hide the link"). It is not drawn since that day. Story 1.26 brings an icon back with the chain number under it, redrawn so it can't be read as a digit, or drops it (ledger).
+The chain link is two joined links: one ring at the top left and one at the bottom right, sharing two pixels. sonlm picked it at Story 1.26's art sheet (2026-12-10: "2a") over a single link on its side and over no icon. The first drawing, an upright 5 × 7 ring, read as the digit 0 while it stood alone in the right gutter (sonlm, 2026-12-10: "Chain link still 0?", then "Hide the link") and is gone.
 
 The held ember's flicker frame (DESIGN Components, Ember counter), as built in Story 1.25 after sonlm's looks of 2026-12-10: the round ember with its top edge narrowed to one cell.
 
@@ -728,7 +730,7 @@ Visual specs only. EXPERIENCE.md Component Patterns gives behaviour and copy for
 | Component | Visual spec |
 |---|---|
 | Gutter | Flat `zone-roles.<zone>.gutter` strip, `{spacing.gutter-width}` wide, with a 1 px rule in `zone-roles.<zone>.rule` on the play-area edge and a matching `{spacing.outer-rule}` outer rule on the letterbox edge (decided 2026-11-11, O17). Fill and rules cross-fade with the zone (EXPERIENCE Game Feel & Juice). |
-| Gutter icon | Ember (embers) and chain link (chain; hidden until Story 1.26, sonlm 2026-12-10), in the label colour. They replace the old EMBERS / CHAIN text labels. HP has no header icon: its pips are hearts (sonlm, 2026-12-10). Art in Shapes. No ember section icon: the held and carried row icons act as the header. [ASSUMPTION — default, review] |
+| Gutter icon | Ember (embers) and chain link (chain: two joined links over the chain number, sonlm's pick of 2026-12-10), in the label colour. They replace the old EMBERS / CHAIN text labels. HP has no header icon: its pips are hearts (sonlm, 2026-12-10). Art in Shapes. No ember section icon: the held and carried row icons act as the header. [ASSUMPTION — default, review] for the ember section |
 | Text outline | See Typography. [ASSUMPTION — default, review] |
 | HP pip | 4 hearts of `{spacing.pip-size}` at `{spacing.pip-pitch}`, vertical (Shapes; sonlm, 2026-12-10: hearts instead of squares). Full = the heart filled in the HP colour. Empty = the heart's 1 px outline in the empty colour. No alert recolour. The bottom pip empties first. A lost pip is drawn for 500 ms (30 ticks) as the cracked heart, the full heart with a 1 px zigzag gap down its middle. It shakes sideways for the first 400 ms, 50 ms a step: ±2 px for six steps (right first), ±1 px for two, then still for the last 100 ms; then it is the outline. The row never blinks and is never transparent: it is drawn whole at all times, under every setting (sonlm, 2026-12-10: "the healthbar shouldn't disappear for a moment ... Keep it constant"; until then the row blinked with the player through the invulnerability). The player's own sprite still blinks. The crack ends 100 ms before the invulnerability does, so a second hit never lands on a pip that is still cracked. sonlm at the Story 1.25 look (2026-12-09): the first build's 200 ms and ±1 px "barely shakes"; this is the stronger of the options offered. |
 | Ember counter | Two rows. Held: a flickering amber icon and `+N` in amber. Carried: a solid icon (no flicker) and the count in the HP colour. Two layouts, picked by the pixel scale the view is drawn at (Gutter HUD coordinates; sonlm, 2026-12-10). At ×3 and larger, side by side: each 5 × 5 icon left of its count in `{typography.hud-value}`. At ×2 and smaller, stacked: each row is the ember grid drawn ×2 with its count under it in `{typography.hud-value-large}`, both centred in the gutter (sonlm, 2026-12-09: at 8 px the carried count could not be read at Deck size, and a 16 px count beside an 8 px one looked wrong). In the stacked block a count wider than `{spacing.gutter-usable}` at 16 px (a held or a carried count of 100,000 or more) is drawn in `{typography.hud-value}` with its cap top on the same y; that rule is the agent's default and a stopgap (8 px is what could not be read; a short form such as `12.3k` is Story 5.16's to choose, ledger). No alert recolour. Deposited embers never show here. The flicker is shape, never brightness: on its second frame the ember's top edge is one cell wide instead of three, two grid cells fewer (Shapes; 2 px side by side, 8 px stacked), and the frame changes at most every 20 ticks (3 changes per second), only while embers are held; under reduce flashing the ember is still. At zero the rows stay: `+0` with a still ember, and `0` (sonlm, 2026-12-03; kept at the look of 2026-12-10, where sonlm left it to the agent). Three frames were tried at sonlm's looks of 2026-12-10: one cell fewer went unnoticed ("What is dot flicker."), four cells fewer (a pointed top) was seen but "a little distracting", and sonlm then picked the smaller one between them, two cells. The rate never changed: 3 changes a second is the cap. |

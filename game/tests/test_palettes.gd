@@ -57,8 +57,9 @@ const ROLE_KEYS := {Palettes.Role.HP: "hp", Palettes.Role.LABEL: "label", Palett
 const OVERRIDE_BASE := {"label": 2, "empty": 1}
 const OVERRIDE_FLOOR := {"label": TEXT_MIN, "empty": SHAPE_MIN}
 ## DeckMock's marked elements per region (D12), as in the shots sonlm signed off: one ColorRect per
-## fill, outline side or icon pixel run, one Label per text.
-const MOCK_COUNTS := {&"left": 27, &"right": 58, &"play": 25}
+## fill, outline side or icon pixel run, one Label per text. The right gutter was 58 with the
+## upright ring's 12 runs; the two joined links sonlm picked (Story 1.26, 2026-12-10) are 14.
+const MOCK_COUNTS := {&"left": 27, &"right": 60, &"play": 25}
 
 var _fail := 0
 var _changed := 0
@@ -382,7 +383,7 @@ func _test_deck_mock() -> void:
 				held = c
 		check(outside.is_empty(), "%s mock: every element is inside its region (outside: %s)" % [zone, outside])
 		# Exact: a floor would let the mock lose its empty segments or an icon and stay green.
-		check(counts == MOCK_COUNTS, "%s mock: the check sees every HUD element and play line (left 27, right 58, play 25; got %s)" % [zone, counts])
+		check(counts == MOCK_COUNTS, "%s mock: the check sees every HUD element and play line (left 27, right 60, play 25; got %s)" % [zone, counts])
 		var start := held.position.x if held != null else -1.0
 		var end := start + held.get_minimum_size().x if held != null else -1.0
 		check(held != null and start == 22.0 and end <= 46, "%s mock: +1240 starts at x 22 and ends by x 46, DESIGN's measured width (starts %s, ends %s)" % [zone, start, end])

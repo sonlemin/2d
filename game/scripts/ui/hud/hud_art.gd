@@ -68,10 +68,10 @@ const RULE_WS: Array[int] = [OUTER_RULE, RULE, RULE, OUTER_RULE]  ## each rule's
 const HEART: Array[String] = [".XX.XX.", "XXXXXXX", "XXXXXXX", "XXXXXXX", ".XXXXX.", "..XXX..", "...X..."]
 const HEART_EMPTY: Array[String] = [".XX.XX.", "X..X..X", "X.....X", "X.....X", ".X...X.", "..X.X..", "...X..."]
 const HEART_CRACK: Array[String] = [".XX.XX.", "XXX.XXX", "XXXX.XX", "XXX.XXX", ".X.XXX.", "..X.X..", "...X..."]
-## Not drawn since sonlm's look of 2026-12-10 ("Hide the link"): alone at the top of the right
-## gutter this ring reads as the digit 0. Story 1.26 puts the chain number under an icon here and
-## redraws this grid, or drops it (ledger); the grid and RIGHT_ICON_X stay for it.
-const LINK: Array[String] = ["..XXX..", ".X...X.", ".X...X.", ".X...X.", ".X...X.", ".X...X.", "..XXX.."]
+## Two joined links: sonlm's pick at Story 1.26's art sheet (2026-12-10, "2a"), over a link on
+## its side and over no icon. The upright ring that stood here read as the digit 0 while it was
+## alone at the top of the right gutter (sonlm's look of 2026-12-10: "Hide the link").
+const LINK: Array[String] = [".XXX...", "X...X..", "X..XXX.", "X.X.X.X", ".XXX..X", "..X...X", "...XXX."]
 const LANTERN: Array[String] = ["..XXX..", ".X...X.", ".X.X.X.", ".X.X.X.", ".X...X.", ".XXXXX.", "..X.X.."]
 const EMBER: Array[String] = [".XXX.", "XXXXX", "XXXXX", "XXXXX", ".XXX."]  ## the 5 x 5 blob, rows 3-5-5-5-3 (DESIGN Shapes)
 ## The held ember's second frame (D7; DESIGN Shapes): its top edge one cell wide instead of three,
