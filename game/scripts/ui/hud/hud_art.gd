@@ -71,10 +71,10 @@ const NOTCH_OFFSET := 2  ## DESIGN spacing notch-offset 2px: the meter's right e
 const NOTCH_SEGMENT := ChainState.FLARE_MIN_LINKS  ## DESIGN Components, Flare notch: beside segment 2, the links a toss needs
 const GRACE_W := 2  ## DESIGN spacing grace-bar-width 2px
 const GRACE_GAP := 2  ## DESIGN spacing grace-bar-gap 2px: the bar's right edge to the meter (x 440-441)
-## DESIGN Components, Chain number: "the empty colour at 0". The story's default: sonlm had not
-## picked between this and the LABEL role when it was built (Story 1.26 Task 3; ledger "the dim
-## chain 0 is hard to see"). The one place the role is named: the pick changes this line.
-const CHAIN_ZERO_ROLE := Palettes.Role.EMPTY
+## DESIGN Components, Chain number: "the label colour at 0". sonlm's pick at Story 1.26's laptop
+## look, 2026-12-10; EMPTY until then, which was hard to see at Deck size (Story 1.18's check).
+## The one place the role is named.
+const CHAIN_ZERO_ROLE := Palettes.Role.LABEL
 
 ## The four 1 px rules' x, left to right: outer, inner, inner, outer (UX-DR18, UX-DR30).
 const RULE_XS: Array[int] = [0, GUTTER_W - RULE, VIEW_W - GUTTER_W, VIEW_W - OUTER_RULE]

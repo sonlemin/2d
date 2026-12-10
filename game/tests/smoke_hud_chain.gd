@@ -33,10 +33,9 @@ const ROLES := {
 	&"violet": {hp = "a9b4c2", label = "6e7b8f", empty = "5c5c73", surface = "0d0b14"},
 }
 const AMBER := "ffd27a"  ## DESIGN chain-amber: the same in every zone
-## DESIGN Components, Chain number: "the empty colour at 0". The one copy of the role in this
-## test: sonlm's pick at the art sheet (EMPTY or LABEL, Story 1.26 Task 3) changes this line with
-## HudArt.CHAIN_ZERO_ROLE and DESIGN.
-const ZERO_ROLE := "empty"
+## DESIGN Components, Chain number: "the label colour at 0" (sonlm's pick, 2026-12-10; EMPTY
+## until then). The one copy of the role in this test.
+const ZERO_ROLE := "label"
 const TICKS := 60  ## physics ticks a second
 const CHAIN_X := 450  ## DESIGN Gutter HUD coordinates "Chain number: centred x 450"
 const VALUE_TOP := 24  ## DESIGN spacing value-top: the number's cap top

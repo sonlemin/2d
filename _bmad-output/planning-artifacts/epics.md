@@ -318,7 +318,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
 - UX-DR6: What each role is used for:
   - HP (index 3): full HP pips, carried count and icon, selected menu item, active tab, bank values.
   - Label (index 2, lightened where needed): gutter icons, idle menu items, idle tabs, bank labels, flare notch.
-  - Empty (index 1, lightened): empty pip and segment outlines, chain number at 0.
+  - Empty (index 1, lightened): empty pip and segment outlines.
   - Rule (index 1): 1 px rules and dividers.
   - Surface (index 0): menu background.
   - Gutter: gutter fill.
@@ -342,7 +342,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
 - UX-DR8: Contrast of the constant colours (gutter / play):
   - `chain-amber` passes for text and shapes: 13.20 / 11.45 Dusk, 13.58 / 12.42 Umber, 14.19 / 13.72 Violet.
   - `predator-red` is for shapes only: 4.40 / 3.82, 4.53 / 4.14, 4.73 / 4.58.
-  - The chain number at 0 (Empty colour, ≥ 24 px) counts as large text, so 3:1 applies.
+  - The chain number at 0 is in the Label colour (sonlm's pick, 2026-12-10), so it meets the 4.5:1 text floor.
   - Rules and dividers (index 1, 1.3–2.4:1) are decorative and exempt (A15).
   [UX: DESIGN → Colors > Contrast floors] [Owner: E1]
 - UX-DR9: Edge-cue glow floor: at its peak the glow must reach 3:1 against zone index 0. That is about 83% predator red in Dusk (`#bb4038`, 3.03:1), 79% in Umber (`#b23d36`, 3.04:1) and 75% in Cold violet (`#a63834`, 3.01:1). The eye itself is solid predator red. [UX: DESIGN → Colors > Contrast floors] [Owner: E1]
@@ -487,7 +487,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   [UX: DESIGN → Components > Ember counter, Typography > Measured widths; EXPERIENCE → Component Patterns] [Owner: E1]
 - UX-DR34: Chain number:
   - Right gutter, centred x 450 (first digit at x 450 − width / 2), cap top y 24; the 24 px cap at 32 px ends on y 47.
-  - Amber digits; 0 shows in the Empty colour and never hides (the Label colour instead is sonlm's open pick at Story 1.26's art sheet).
+  - Amber digits; 0 shows in the Label colour and never hides (sonlm's pick at Story 1.26's laptop look, 2026-12-10; the Empty colour until then).
   - A drop (a Flare Toss, the chain's end) shows the new count at once with no pop; at the 20-link cap a hit does not pop it.
   - Sizes step 24 → 26 → 28 → 32 px at chain 3 / 6 / 10.
   [UX: DESIGN → Components > Chain number, Layout & Spacing] [Owner: E1]
@@ -968,7 +968,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - A recovered Ember Cache flies the same way from the cache, with no text.
   [UX: EXPERIENCE → Game Feel & Juice, State Patterns > Chain bank] [Owner: E1 (chord E3)]
 - UX-DR138: HP lost: the pip cracks and shakes, then becomes an outline (no shake under reduced motion). Then the invulnerability blink, 2.5 Hz for 0.6 s, on the player only: the pips never blink and are always drawn whole (sonlm at the Story 1.25 look, 2026-12-10; until then the pips blinked too). [UX: EXPERIENCE → Game Feel & Juice, State Patterns > Invulnerability] [Owner: E1]
-- UX-DR139: Chain break (a hit that breaks the chain, or a death): segments fall away and dim over 300 ms with no flash, and the number returns to 0 in the Empty colour. A safe end and a Flare Toss do not fall: the meter drops at once (Story 1.26 D4). Chain 0 shows all segments as outlines, with the notch still visible. [UX: EXPERIENCE → State Patterns > Chain break / Chain 0] [Owner: E1]
+- UX-DR139: Chain break (a hit that breaks the chain, or a death): segments fall away and dim over 300 ms with no flash, and the number returns to 0 in the Label colour. A safe end and a Flare Toss do not fall: the meter drops at once (Story 1.26 D4). Chain 0 shows all segments as outlines, with the notch still visible. [UX: EXPERIENCE → State Patterns > Chain break / Chain 0] [Owner: E1]
 - UX-DR140: Flare thrown: half the chain goes (GDD Flare Toss), the meter drops, and the flare burns in the world for 4 s, fading over its last 1 s (diegetic flare burn). [UX: EXPERIENCE → State Patterns > Flare thrown, HUD & Diegetic UI] [Owner: E1]
 - UX-DR141: Chain at cap (20): the meter is full and hits still pay. Any extra cue at the cap is open (O11). [UX: EXPERIENCE → State Patterns > Chain at cap] [Owner: E1 (base), E7 (O11)]
 - UX-DR142: Zone boundary (O4): when the camera centre crosses a palette-zone boundary, the gutter fill, rules and every zone-role UI colour cross-fade to the new zone over 500 ms, with no flash. Snaps under reduced motion. Amber and red never change. [UX: EXPERIENCE → Game Feel & Juice, State Patterns > Zone change] [Owner: E4]
@@ -2022,7 +2022,7 @@ So that I feel every link and know when a cling will run out.
 
 **Given** the chain
 **When** it grows
-**Then** the amber number (0 in the Empty colour) steps 24 → 26 → 28 → 32 px at 3 / 6 / 10 with a 1 px pop for 67 ms, its digits hand-pixelled at each of the 4 sizes as text grids in code (`ui/hud/hud_digits.gd`, drawn as rects like the HUD icons; sonlm, 2026-12-10: not sprites, since the lone 0 takes a zone colour and a test reads rects), drafted by Claude and approved by sonlm before commit; the 20-segment meter at x 444 fills bottom-up; the flare notch sits beside segment 2 (UX-DR13, UX-DR34, UX-DR35, UX-DR37, UX-DR135, UX-DR136)
+**Then** the amber number (0 in the Label colour: sonlm's pick, 2026-12-10) steps 24 → 26 → 28 → 32 px at 3 / 6 / 10 with a 1 px pop for 67 ms, its digits hand-pixelled at each of the 4 sizes as text grids in code (`ui/hud/hud_digits.gd`, drawn as rects like the HUD icons; sonlm, 2026-12-10: not sprites, since the lone 0 takes a zone colour and a test reads rects), drafted by Claude and approved by sonlm before commit; the 20-segment meter at x 444 fills bottom-up; the flare notch sits beside segment 2 (UX-DR13, UX-DR34, UX-DR35, UX-DR37, UX-DR135, UX-DR136)
 
 **Given** a bank
 **When** the chain ends safely

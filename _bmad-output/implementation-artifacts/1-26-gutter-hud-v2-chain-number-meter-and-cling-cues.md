@@ -159,11 +159,11 @@ All coordinates are screen pixels of the 480 × 270 view unless a line says "loc
   - [x] the 24 and 32 sets from Fusion's shapes (Dev Notes), then the 26 and 28 sets by hand
   - [x] two link candidates as 7 × 7 grids: A two joined links, B a link on its side
   - [x] `deck_mock.gd` and `screenshot.gd`: the `digits_sheet` shots, into `builds/shots-1.26/`
-- [ ] Task 3: **art sheet (sonlm). HALT and ask, with the shots and the laptop copy line.** Three picks, as option lists:
+- [x] Task 3: **art sheet (sonlm). HALT and ask, with the shots and the laptop copy line.** Three picks, as option lists:
   - [x] the digits: approve, or name what to change (redraw, show again)
   - [x] the link icon: A, B or none
-  - [ ] the chain at 0: the EMPTY role or the LABEL role, judged in the ×2 shot at Deck size (the 1.18 procedure: nearest scaling, the image 11.3 cm wide)
-  - [ ] record sonlm's words in the Debug Log with the date; apply them (DESIGN first)
+  - [x] the chain at 0: the EMPTY role or the LABEL role, judged in the ×2 shot at Deck size (the 1.18 procedure: nearest scaling, the image 11.3 cm wide)
+  - [x] record sonlm's words in the Debug Log with the date; apply them (DESIGN first)
 - [x] Task 4: `Fx`: `popup()`'s anchor and length, `bank_popup()`, `bank_burst()`, the rows; `chain_popup()` out (AC3)
 - [x] Task 5: `player.gd`: the bank on a safe end, `chain_banked`, the popups out (AC2)
 - [x] Task 6: `world.gd` and `ember_cache.gd`: `view_position()`, `show_banked()`, `embers_banked`, the death popup out (AC4)
@@ -177,7 +177,7 @@ All coordinates are screen pixels of the 480 × 270 view unless a line says "loc
   - [x] the eight red-checks and the probes of "Risks and traps", recorded
 - [x] Task 12: shots, docs, ledger, green, export (AC14, AC15)
 - [ ] Task 13: **laptop look (sonlm). HALT and ask; never fill in a verdict.** Recorded in the Debug Log with the date and the build.
-  - [ ] hand over `builds/shots-1.26/` and the build with the exact laptop lines (the jump-server form)
+  - [x] hand over `builds/shots-1.26/` and the build with the exact laptop lines (the jump-server form)
   - [ ] in the build: pogo a chain to 12 (the number pops and steps at 3, 6 and 10, the meter fills, no popup over the hit); land (the popup, the sparks, the embers flying, the carried row counting up); take a hit mid-chain (the segments fall and dim); toss a flare at 8 (the meter drops to 4); cling with a chain (the cue and the bar drain together; kick, pogo, cling again); cling until the chain banks; pick up an Ember Cache
   - [ ] the same with `--set=reduce_flashing:true` (6 dim sparks, no bloom) and `--set=reduced_motion:true` (no rise, no flight)
   - [ ] verdicts, each keep or change: the pop and the steps; a hit with no popup over it; the fall; the bank (popup, sparks, flight and when the flight starts); a kill just after a landing, which has no sparks; the cue and the bar; a cling at chain 0, which shows neither; the number at Deck size in `hud_chain_<zone>_x2.png`
@@ -459,13 +459,30 @@ Claude Fable 5.2 (`claude-fable-5-2`), gds-dev-story, started 2026-12-10.
 - **After the build:** `test_lint` gained one quiet `light_query` sample for the cue's parent reference (`@onready var _player: Player = get_parent()`), so the boundary is stated and not an accident of spelling. For the code review to judge.
 - **What pick 3 will touch, when sonlm makes it** (grepped, so nothing is missed): `HudArt.CHAIN_ZERO_ROLE`; `smoke_hud_chain`'s `ZERO_ROLE`; `tests/deck_mock.gd` (the play-area `0` and the sheet's captions); DESIGN (`components.chain-number.color-zero`, the Colors table's Empty row and the contrast note under it, Components > Chain number); EXPERIENCE (Component Patterns > Chain number, State Patterns > Chain 0); `epics.md` (UX-DR7's Empty line, the large-text contrast line, UX-DR34, UX-DR139, Story 1.26's AC); `project-context.md` and `docs/component-inventory.md` (the lines that say the pick is open); the ledger item.
 - **Task 13 (laptop look, sonlm): handed over 2026-12-10** with build `20261210-4c8a3c4` and `builds/shots-1.26/`. No verdict is recorded here until sonlm gives one.
+- **Session 3, 2026-12-10: sonlm's answer to the hand-over** (build `20261210-4c8a3c4`), word for word:
+  > 1.Seems ok, it is very basic UI though
+  > 2. What is a hit and popup
+  > 3. yes
+  > 4. How do i toss flare again. Also when is the menu screen
+  > 5. What
+  > 6. yes
+  > 7. what
+  > 9b
+  - **Read as one pick and no verdict.** The hand-over carried two lists numbered from 1 ("What to do in the build", 1 to 7, and "Your verdicts", 1 to 8, with the open pick as 9), so a bare number does not say which list it answers. "4. How do i toss flare again" is the to-do list's step 4 (verdict 4 was the bank); "2. What is a hit and popup" is verdict 2; "3. yes" and "6. yes" may be "keep" or "yes, I did that step"; "1. Seems ok" may be either; 5 and 7 are questions; 8 has no answer. The agent's reading stops there: none of the eight verdicts is recorded as keep or change. The fault is the hand-over's (two numbered lists, and the words "hit", "popup" and "cling with no chain" unexplained). The eight are asked again in one list lettered A to H, each with the keys to press, what shows, and what the build before did.
+  - **Pick 3 = b: the `0` at chain 0 takes the LABEL role** ("9b": item 9 of the hand-over was this pick, a = EMPTY, b = LABEL). Applied, DESIGN first: DESIGN (`components.chain-number.color-zero` is the label colour; the Roles table: "chain number at 0" moved from the Empty row to the Label row; the note under the contrast tables: the `0` meets the text floor in every zone, 5.93 / 5.14, 4.96 / 4.53, 4.71 / 4.55; Components > Chain number), EXPERIENCE (Component Patterns > Chain number, State Patterns > Chain 0), `epics.md` (UX-DR7's Empty line and its large-text line, UX-DR34, UX-DR139, Story 1.26's AC), `HudArt.CHAIN_ZERO_ROLE := Palettes.Role.LABEL`, `smoke_hud_chain`'s `ZERO_ROLE := "label"`, `tests/deck_mock.gd` (the play-area `0`; the sheet's second page stays as the record of the pick, both roles captioned), `project-context.md`, `docs/component-inventory.md`, the ledger item (closed).
+  - **Red-check:** with `CHAIN_ZERO_ROLE` put back to EMPTY in a scratch copy, `smoke_hud_chain` fails 5 checks (the number at count 0, the `0` after a chain ends, a new life's `0`, the two zone checks).
+  - **Suite:** `./run_tests.sh` -> `== ALL GREEN (43 tests)`, 3,890 `ok`.
+  - **Shots:** `builds/shots-1.26/` made again (19 files). Read back from `hud_chain_<zone>_x2.png`, the strip at 0 links: the `0` is `#6e7b8f` (violet), `#b08a5a` (dusk), `#8f7e70` (umber), each zone's LABEL colour.
+  - **"it is very basic UI though"** is kept word for word in the ledger, owner Story 1.30 (the CP2 gate reviews the HUD defaults in the kit build). A remark, not a change request: nothing is built from it.
+  - **sonlm's two questions, answered from the code:** a Flare Toss is a tap of Light (`V`) with 2 or more links (`Player._handle_flare()`, `ChainState.FLARE_MIN_LINKS`); held past the tap window it is a Snuff. The menu screens are Stories 1.31 to 1.38 (UI kit, station menu, title screen, pause tab, options, slot picker), all in the backlog behind 1.27 to 1.30.
+  - **Task 3 is closed** (all three picks made). **Task 13 stays open:** its first subtask (the hand-over) is done; the eight verdicts are asked again and none is recorded.
 
 ### Completion Notes List
 
-- Tasks 1, 2 and 4 to 11 are done. Task 3 (art sheet, sonlm, 2026-12-10): the digits are approved and the link icon is A; the chain at 0 is not picked yet, so Task 3 stays open and the default (EMPTY) is built. Task 13, the laptop look, is sonlm's.
+- Tasks 1 to 12 are done. Task 3 (sonlm, 2026-12-10): the digits are approved, the link icon is A, and the chain at 0 is in the LABEL role (the third pick came with the answer to the laptop look's hand-over: "9b"). Task 13, the laptop look, is sonlm's: handed over, no verdict recorded yet.
 - The right gutter is the chain: the icon, the number (pop, steps), the meter (notch, fall, grace bar). Beside the player the cue drains with the grace. A safe end shows `x{links} +{embers}`, sparks and a bloom inside the burst's gate, and embers that fly into the carried row. The three M1 popups are gone.
 - Tests green; needs a laptop look. Nothing about how it looks or feels is claimed here.
-- Open for sonlm: the chain number's colour at 0 (EMPTY or LABEL), and Task 13's verdicts.
+- Open for sonlm: Task 13's eight verdicts. The first answer (2026-12-10) could not be read as verdicts (Debug Log, session 3); they are asked again, lettered A to H.
 - To report: `smoke_bot` failed once in one full run and passed in every run after it (Debug Log, ledger).
 - Build for the laptop look: `20261210-4c8a3c4` (`BUILD OK`, web smoke 7 passed).
 - For the code review: the cue holds its parent as a typed member, which the lint `light_query` does not fire on (a quiet sample in `test_lint` states it).
@@ -507,3 +524,4 @@ Not in git (ignored `builds/`): `builds/shots-1.26/`, 19 files: `digits_sheet_x2
 - 2026-12-10: Task 3, sonlm at the art sheet ("1a 2a 3What is th the pint"): all four digit sizes approved, link icon A (two joined links); the chain at 0 is not picked (a question, answered; asked again by Task 13). DESIGN, `HudArt.LINK`, the Deck mock and `test_palettes`' count follow the two picks.
 - 2026-12-10: Tasks 4 to 11 and Task 12's shots, docs and ledger: `Fx.bank_popup()` / `bank_burst()` and the popup's new anchor and 0.6 s; the Player's bank on a safe end and `chain_banked`; `World.show_banked()` / `embers_banked`; `POPUP_BANK`; `HudChainNumber`, `HudMeter`, the chain icon; `ClingCue`; the embers' flight and the snap rules; `smoke_hud_chain` (200 `ok`), eight red-checks, four probes, the bot's line measured. 43 tests green, 3,889 `ok`. `smoke_bot` failed once in one full run and did not repeat (ledgered).
 - 2026-12-10: Task 12 closed: build `20261210-4c8a3c4`, `BUILD OK`. Halted at Task 13 (laptop look, sonlm), with Task 3's third pick still open.
+- 2026-12-10: sonlm's answer to the hand-over: the third pick is b, the `0` at chain 0 in the LABEL role ("9b"). DESIGN, EXPERIENCE, `epics.md`, `HudArt.CHAIN_ZERO_ROLE`, `smoke_hud_chain`, the Deck mock, the docs and the ledger follow; Task 3 closed. 43 tests green, 3,890 `ok`; the shots made again. "it is very basic UI though" ledgered (Story 1.30). The rest of the answer is not read as verdicts: Task 13's eight are asked again.

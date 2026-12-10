@@ -7,7 +7,8 @@ extends RefCounted
 ## ColorRects and Labels only; every colour from Palettes. The chain number is drawn from
 ## HudDigits' grids since Story 1.26, never from the font (Fusion x3 and x4 stood in until then).
 ## It also builds the two pages of Story 1.26's art sheet (digits_page(), zero_page()): the forty
-## digits, the link icon candidates and the chain at 0 in two roles, for sonlm's picks.
+## digits, the link icon candidates and the chain at 0 in two roles, for sonlm's picks (all made
+## 2026-12-10: the four sizes, icon A, the `0` in LABEL; the pages stay as the record).
 ## A helper, not a test (no test_/smoke_ prefix), and no class_name:
 ##   const DeckMock := preload("res://tests/deck_mock.gd")
 
@@ -91,9 +92,9 @@ static func build(zone: StringName) -> Control:
 	_rect(root, Rect2(458, 249, 3, 6), label, &"right")
 
 	# Play area: every chain count at the size the game draws it (0–2 at 24 px, 3–5 at 26, 6–9 at
-	# 28, 10–20 at 32), the 0 in EMPTY, as the chain at 0.
+	# 28, 10–20 at 32), the 0 in LABEL, as the chain at 0 (sonlm's pick, 2026-12-10).
 	for i in 10:
-		_number(root, i, Vector2i(76 + 32 * i, 16), HudDigits.size_for(i), empty if i == 0 else Palettes.AMBER, &"play")
+		_number(root, i, Vector2i(76 + 32 * i, 16), HudDigits.size_for(i), label if i == 0 else Palettes.AMBER, &"play")
 	for i in range(10, 21):
 		var k := i - 10 if i <= 15 else i - 16
 		var top := 56 if i <= 15 else 96
