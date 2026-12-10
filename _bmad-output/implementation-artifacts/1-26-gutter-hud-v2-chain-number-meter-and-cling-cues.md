@@ -499,14 +499,14 @@ Claude Fable 5.2 (`claude-fable-5-2`), gds-dev-story, started 2026-12-10.
 
 ### Completion Notes List
 
-- Tasks 1 to 12 are done. Task 3 (sonlm, 2026-12-10): the digits are approved, the link icon is A, and the chain at 0 is in the LABEL role (the third pick came with the answer to the laptop look's hand-over: "9b"). Task 13, the laptop look, is sonlm's: handed over, no verdict recorded yet.
+- Tasks 1 to 12 are done. Task 3 (sonlm, 2026-12-10): the digits are approved, the link icon is A, and the chain at 0 is in the LABEL role (the third pick came with the answer to the laptop look's hand-over: "9b"). Task 13, the laptop look, is done (sonlm, 2026-12-10).
 - The right gutter is the chain: the icon, the number (pop, steps), the meter (notch, fall, grace bar). Beside the player the cue drains with the grace. A safe end shows `x{links} +{embers}`, sparks and a bloom inside the burst's gate, and embers that fly into the carried row. The three M1 popups are gone.
 - Tests green; the laptop look is done (sonlm, 2026-12-10: every verdict keep, the `0` at chain 0 in LABEL). The verdicts are sonlm's words in the Debug Log; the agent claims nothing about how it looks or feels.
 - Task 13's eight verdicts (sonlm, 2026-12-10, asked on build `20261210-799ef85`): all keep; nothing to apply. The reduce-flashing and reduced-motion runs: looked at, keep (sonlm, "Ia"). Nothing is open for sonlm in this story.
 - To report: `smoke_bot` failed once in one full run and passed in every run after it (Debug Log, ledger).
 - Build for the laptop look: `20261210-799ef85` (`BUILD OK`, web smoke 7 passed; the `0` in the LABEL role). The first hand-over was `20261210-4c8a3c4`.
 - For the code review: the cue holds its parent as a typed member, which the lint `light_query` does not fire on (a quiet sample in `test_lint` states it).
-- The cling grace is chain state now (`ChainState.cling_left` / `cling_grace`, `refill_cling()`, `drain_cling()`, `cling_fraction()`), counted by the Player through the chain with the same arithmetic as before; `Player.cling_side()` is new. Nothing reads them yet (Tasks 8 to 10).
+- The cling grace is chain state now (`ChainState.cling_left` / `cling_grace`, `refill_cling()`, `drain_cling()`, `cling_fraction()`), counted by the Player through the chain with the same arithmetic as before; `Player.cling_side()` is new. `Gutters` hands the meter the fraction every tick, and `ClingCue` reads the side and the fraction.
 - `HudDigits` holds the forty digit grids sonlm approved. `HudArt.LINK` is the two joined links sonlm picked.
 
 ### File List
