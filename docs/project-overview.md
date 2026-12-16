@@ -35,7 +35,7 @@ The repository holds the **M1 core-loop prototype**: one hand-built shaft with c
 - **Embers**: held → banked on a safe break, lost on death
 - **Snuff** (hold Light): go dark and break the chain to escape
 - **Crawlers** (walkers and hoverers) as chain fuel
-- **Lurkers**: notice big lights on screen, telegraph 0.9 s, hunt, and give up when they lose the scent
+- **Lurkers**: notice big lights on screen, telegraph 0.9 s, hunt, and give up when they lose the scent; the gutters warn of them (Story 1.27): a red frame and an eye while one telegraphs, an eye at the play area's edge while one stirs off screen, and stripes on the chain meter over the links a Flare Toss would spend
 - **Lantern anchors and a Lift Station** in `m1_shaft` (Story 1.24): touching one lights it and moves the dive's respawn point down the shaft, a death respawns there with full HP (at the shaft's spawn `P` while the dive has no point), and ↓ at the station rests: heal, deposit the carried embers, bring the enemies back, and write the first save made in play
 - 4 brightness levels
 - No debug HUD and no function keys: since Story 1.11, debug builds have DevTools, with entry args (`--room`, `--chain`, `--log`, `--set`) and four overlays on the backquote key

@@ -136,14 +136,18 @@ spacing:
   # E1 defaults added 2026-11-11. [ASSUMPTION — default, review]
   chain-pop: 1px
   text-outline: 1px
-  eye-width: 7px
-  eye-height: 5px
-  edge-cue-inset: 2px
-  edge-cue-margin: 8px
+  eye-width: 7px  # no longer a default: the eye art was kept by sonlm at Story 1.27's art sheet, 2026-12-16
+  eye-height: 5px  # the same pick
+  edge-cue-inset: 2px  # no longer a default: kept by sonlm at the same sheet
+  edge-cue-margin: 8px  # still a default: the sheet could not show it; judged in the build (Story 1.27's laptop look)
+  # The glow beside the edge eye: variant A, sonlm's pick at Story 1.27's art sheet, 2026-12-16 ("a.A").
+  edge-glow-width: 2px
+  edge-glow-core: 9px
+  edge-glow-tail: 2px
   cling-cue-width: 2px
   cling-cue-height: 8px
   cling-cue-gap: 2px
-  hatch-pitch: 3px
+  hatch-pitch: 3px  # no longer a default: kept by sonlm at Story 1.27's art sheet, 2026-12-16
   glyph-size: 12px
   glyph-max-width: 32px
   glyph-lift: 4px
@@ -275,10 +279,10 @@ components:
     color: '{components.zone-roles.dusk.label}'
     offset: '{spacing.notch-offset}'
   flare-cost-hatch:
-    pattern: '1 px diagonal lines over the lit segments a toss would remove'
-    shows: 'only while a lurker is stirring or hunting and the chain is 2 or more'
-    color: '{components.zone-roles.dusk.gutter}'  # [ASSUMPTION — default, review]
-    pitch: '{spacing.hatch-pitch}'  # [ASSUMPTION — default, review]
+    pattern: '1 px diagonal lines over the lit segments a toss would remove: cell (dx, dy) of a 12 x 6 segment is hatched when (dx - dy) mod 3 is 0'  # Story 1.27
+    shows: 'while a lurker stirs (on screen or off), telegraphs or hunts, and the chain is 2 or more'  # Story 1.27 D3
+    color: '{components.zone-roles.dusk.gutter}'  # sonlm's pick at Story 1.27's art sheet, 2026-12-16 ("c. Keep")
+    pitch: '{spacing.hatch-pitch}'  # the same pick
   cling-cue:  # [ASSUMPTION — default, review]
     form: 'vertical bar beside the player, drains top-down'
     size: '{spacing.cling-cue-width} x {spacing.cling-cue-height}'
@@ -289,19 +293,23 @@ components:
     width: '{spacing.alert-frame}'
     color: '{colors.predator-red}'
     pulse-max: '2 Hz'
+    pulse: 'alpha between 0.4 and 1.0, a sine at 2 Hz counted from the tick the frame appears, where it is 1.0; it never restarts while the frame shows'  # Story 1.27; the 0.4 is [ASSUMPTION — default, review]
+    minimum: '24 ticks (400 ms)'  # EXPERIENCE D8 [ASSUMPTION — default, review]
     reduce-flashing: 'solid, no pulse'
   alert-eye:
     color: '{colors.predator-red}'
     top: '{spacing.alert-eye-top}'
-    size: '{spacing.eye-width} x {spacing.eye-height}'  # [ASSUMPTION — default, review]
-    art: 'open eye (see Shapes)'  # [ASSUMPTION — default, review]
+    size: '{spacing.eye-width} x {spacing.eye-height}'  # sonlm's pick at Story 1.27's art sheet, 2026-12-16 ("b. keep")
+    art: 'open eye (see Shapes)'  # the same pick
   edge-cue:
     color: '{colors.predator-red}'
     glow-floor: '3:1 against zone index 0'
-    form: 'half-open eye at the play-area edge, level with the lurker; opens wider as it stirs; same art as the alert eye'
+    form: 'at the play-area edge, level with a lurker that stirs off screen: the half-open eye, then the open eye; nothing while it does not stir; same art as the alert eye'  # Story 1.27
     size: '{spacing.eye-width} x {spacing.eye-height}'
-    inset: '{spacing.edge-cue-inset}'  # [ASSUMPTION — default, review]
-    margin: '{spacing.edge-cue-margin}'  # [ASSUMPTION — default, review]
+    inset: '{spacing.edge-cue-inset}'  # sonlm's pick at Story 1.27's art sheet, 2026-12-16 ("d. ... keep")
+    margin: '{spacing.edge-cue-margin}'  # [ASSUMPTION — default, review]: judged in the build, not on the sheet
+    glow: '{spacing.edge-glow-width} strip between the gutter and the eye: a {spacing.edge-glow-core} core centred on the eye, opaque, from the zone glow floor to predator red at 2 Hz; a {spacing.edge-glow-tail} tail at each end in predator red at 50%'  # variant A: sonlm's pick at the same sheet ("a.A")
+    step: 'the picture (none, half, open) changes at most once per 21 ticks (0.35 s)'  # Story 1.27 D4
   glyph-prompt:  # [ASSUMPTION — default, review]
     type: '{typography.hud-value}'
     size: '{spacing.glyph-size}'
@@ -547,7 +555,7 @@ Label carries the text floor because it also colours idle menu text. Empty carri
 | `chain-amber` | 13.20 / 11.45 | 13.58 / 12.42 | 14.19 / 13.72 | text and shapes |
 | `predator-red` | 4.40 / 3.82 | 4.53 / 4.14 | 4.73 / 4.58 | shapes only (frame, eye, edge cue) |
 
-Edge cue glow floor: at its peak, the glow must reach 3:1 against zone index 0. Over a flat zone 0 that takes about 83% predator red in Dusk (`#bb4038`, 3.03:1), 79% in Umber (`#b23d36`, 3.04:1) and 75% in Cold violet (`#a63834`, 3.01:1). The eye itself is solid predator red.
+Edge cue glow floor: at its peak, the glow must reach 3:1 against zone index 0. Over a flat zone 0 that takes about 83% predator red in Dusk (`#bb4038`, 3.03:1), 79% in Umber (`#b23d36`, 3.04:1) and 75% in Cold violet (`#a63834`, 3.01:1). The eye itself is solid predator red. The glow's core is opaque, so the floor holds over any wall or backdrop behind it, and it stands beside the eye, never under it: at the floor the glow and the eye are about 1.2 : 1 apart, and a glow around the eye would swallow it (Story 1.27).
 
 Rules and dividers stay at index 1 (1.3–2.4:1). [ASSUMPTION] They are decorative, so the shape floor does not apply.
 
@@ -608,11 +616,11 @@ The ember rows have two layouts, and the pixel scale the view is drawn at picks 
 | Autosave icon | Left | 7 × 7, x 26–32, top y `{spacing.autosave-top}` (y 252–258) [ASSUMPTION — default, review] |
 | Chain icon | Right | 7 × 7, x 447–453, top y `{spacing.icon-top}` (y 10–16): two joined links (Shapes), in the label colour, over the chain number. sonlm's pick at Story 1.26's art sheet (2026-12-10: "2a"); the ring it replaces read as a 0 while it stood alone ("Hide the link", the same day). |
 | Chain number | Right | Centred x 450: the first digit's left edge is x 450 − width / 2 (whole division), so `7` covers x 443–456 and `20` x 432–467. Cap top y `{spacing.value-top}`; the tallest cap, 24 px at 32 px, ends on y 47. During the pop it is drawn `{spacing.chain-pop}` higher. |
-| Alert eye | Right | Centred x 450, top y `{spacing.alert-eye-top}` |
+| Alert eye | Right | The open eye, x 447–453 (the chain icon's columns), top y `{spacing.alert-eye-top}` (y 68–72): under the chain number, whose tallest digits end on y 47, and over the meter, whose segment 20 starts on y 87 |
 | Chain meter | Right | x 444; segment n top at y 258 − 9·(n − 1); segment 1 spans y 258–263, segment 20 top is y 87 |
 | Cling grace bar | Right | x 440–441, `{spacing.grace-bar-gap}` left of the meter, alongside the lit segments. Its bottom is y 263, the foot of segment 1. Its height is the lit stack's (9 × links − 3 px) times the fraction of the grace that is left, rounded up, so it shows at least 1 px until the tick the chain banks. It drains from the top. |
 | Flare notch | Right | x 458, beside segment 2 (y 249–254) |
-| Alert frame | Both | 1 px predator-red border around each gutter's edges, drawn over the inner and outer rules while it shows |
+| Alert frame | Both | 1 px predator-red border around each gutter's edges (x 0–59 and x 420–479, y 0–269), drawn over the inner and outer rules while it shows. Each corner pixel is drawn once, so no corner is brighter while the frame is dim. |
 
 A 7 px icon cannot centre exactly in a 60 px gutter, so each gutter's centre column is the one nearer the screen's edge: x 29 on the left (the pips' x 26–32 fix it) and x 450 on the right (the meter's and the chain number's). The autosave lantern stands on the pips' column and the chain link is its mirror image (Story 1.25, 2026-12-03; "centred x 30" could not say which of two columns).
 
@@ -623,7 +631,7 @@ A 7 px icon cannot centre exactly in a 60 px gutter, so each gutter's centre col
 | Element | Position |
 |---|---|
 | Cling cue | `{spacing.cling-cue-width}` × `{spacing.cling-cue-height}`, `{spacing.cling-cue-gap}` outside the player sprite on the side away from the wall, top level with the sprite's head |
-| Off-screen edge cue | Eye `{spacing.edge-cue-inset}` inside the play-area edge (x 62 left, x 411 right), level with the lurker, clamped `{spacing.edge-cue-margin}` from the top and bottom of the play area. Stays on the play-area side of the gutter rule. |
+| Off-screen edge cue | Eye `{spacing.edge-cue-inset}` inside the play-area edge (x 62–68 left, x 411–417 right; sonlm kept the inset at Story 1.27's art sheet, 2026-12-16). Left when the lurker is in the left half of the view, else right (sonlm, 2026-12-10). Its centre row is level with the lurker, clamped to y 10–259, so the open eye keeps `{spacing.edge-cue-margin}` to the top and the bottom of the play area and the half-open and the open eye share a centre; a lurker above the view shows on rows 8–12, one below on rows 257–261. The glow fills the `{spacing.edge-cue-inset}` between the gutter and the eye (x 60–61 left, x 418–419 right): its core covers the eye's centre row ± 4, its tails 2 rows more at each end. Two cues on one side closer than 14 rows: one is drawn, the more open one. Stays on the play-area side of the gutter rule. |
 | Glyph prompt | Centred above the object, bottom edge `{spacing.glyph-lift}` above the object's top; clamped `{spacing.glyph-clamp}` inside the play area (x 64–416, y ≥ 4) |
 | "Not saved" note | Bottom-left of the play area, x 64, level with the autosave icon |
 | Death card text | Centred in the play area, `{spacing.death-text-width}` wide (16 px margins), block centred vertically. See the [death card mock](mockups/key-death-card.html). |
@@ -688,7 +696,7 @@ All corners are square: `{rounded.none}`. Shapes are whole-pixel rectangles. The
 
 Empty states are outlines, never dim fills. An empty pip is the heart's 1 px outline and an empty meter segment a 1 px outline of its full size, both in the zone's empty colour.
 
-Default icon art, `X` = drawn pixel. [ASSUMPTION — default, review], except the chain link, which is sonlm's pick (below).
+Default icon art, `X` = drawn pixel. [ASSUMPTION — default, review], except the chain link, which is sonlm's pick (below), and the open and the half-open eye, which sonlm kept at Story 1.27's art sheet (2026-12-16: "b. keep").
 
 ```
 Heart 7×7      Chain link 7×7   Eye open 7×5   Eye half 7×3   Lantern 7×7
@@ -727,7 +735,39 @@ XXXXX       XXXXX
 .XXX.       .XXX.
 ```
 
-The off-screen edge cue steps closed → half → open as the lurker stirs. The alert eye in the gutter uses the open frame. The crossed autosave icon adds a 1 px diagonal across the lantern, from top-left to bottom-right.
+The off-screen edge cue steps half → open as the lurker stirs, and back the same way. The closed eye is not drawn (Story 1.27): a lurker that does not stir warns of nothing, and a line at the edge would be a cue for it. The alert eye in the gutter uses the open frame.
+
+The flare cost hatch, on one 12 × 6 meter segment: `X` cells are drawn in the zone gutter colour, the others stay amber (kept by sonlm at Story 1.27's art sheet, 2026-12-16).
+
+```
+Hatch 12×6
+X..X..X..X..
+.X..X..X..X.
+..X..X..X..X
+X..X..X..X..
+.X..X..X..X.
+..X..X..X..X
+```
+
+The edge cue's glow, variant A (sonlm's pick at the same sheet over a 5-row and a 15-row core): beside the eye, 2 px wide, `C` the opaque core and `t` the tails at 50%. Shown here on the left edge with the open eye; the right edge is its mirror image.
+
+```
+t.........
+t.........
+C.........
+C.........
+C...XXX...
+C..X...X..
+C.X..X..X.
+C..X...X..
+C...XXX...
+C.........
+C.........
+t.........
+t.........
+```
+
+(In that drawing the glow is one cell wide for two pixels.) The crossed autosave icon adds a 1 px diagonal across the lantern, from top-left to bottom-right.
 
 ## Components
 
@@ -744,11 +784,11 @@ Visual specs only. EXPERIENCE.md Component Patterns gives behaviour and copy for
 | Chain meter | 20 vertical segments of 12 × 6 at 9 px pitch, filling bottom to top to the cap. Filled = amber; empty = 1 px outline in the empty colour. Links stay lit during cling. When links go: a safe end (a landing, a Snuff, a cling timeout, a room exit) empties it at once; a Flare Toss turns the spent segments to outlines at once; a hit that breaks the chain, and a death, leave outlines at once and draw the lit segments again falling and fading for 300 ms (18 ticks): at tick t each is t² / 12 px lower (whole px: 0, 3, 12 and 24 px at t 0, 6, 12, 17) at alpha 1 − t / 18. The alpha only falls, so nothing brightens. A new chain during a fall lights its segments under the falling ones, and a safe end of that new chain leaves the fall running to its own end (code review of Story 1.26). The fall was kept at Story 1.26's laptop look (sonlm, 2026-12-10). |
 | Cling grace bar | A 2 px vertical bar left of the meter, shown only while clinging with a chain of 1 link or more (at chain 0 there is nothing to lose, so nothing shows). It shows the grace that is left and drains top-down while the cling lasts: the grace is 1.0 s per chain, refilled by a landing or a pogo hit and not by a new cling, so a second cling on the same chain starts below full. Height and place in Gutter HUD coordinates. It stands still in a pause and a hitstop, as the grace does. It uses the HP colour so it reads apart from the amber links. [ASSUMPTION — default, review] |
 | Flare notch | 3 × 6 mark in the label colour, 2 px right of segment 2. |
-| Flare cost hatch | Diagonal hatch on the lit segments a toss would take (the top half of the lit stack, rounding per GDD Flare Toss). Shown only while a lurker is stirring or hunting and the chain is ≥ 2 (log 2026-11-11). The hatch is 1 px lines from top-left to bottom-right every `{spacing.hatch-pitch}`, in the zone gutter colour over the amber fill. [ASSUMPTION — default, review] for colour and pitch. |
+| Flare cost hatch | Diagonal hatch on the lit segments a toss would take (the top half of the lit stack, rounding per GDD Flare Toss). Shown while a lurker stirs (on screen or off), telegraphs or hunts, and the chain is ≥ 2 (log 2026-11-11; the telegraph added in Story 1.27, since the toss is weighed there). It follows the alert frame through a telegraph, so it can outlast a cut telegraph by the frame's 400 ms. The hatch is 1 px lines from top-left to bottom-right every `{spacing.hatch-pitch}`, in the zone gutter colour over the amber fill (Shapes): the colour and the pitch are sonlm's pick at Story 1.27's art sheet, 2026-12-16. Falling segments of a broken chain are never hatched. |
 | Cling cue | A `{spacing.cling-cue-width}` × `{spacing.cling-cue-height}` vertical bar beside the player, on the side away from the wall, in the HP colour with the text outline (the zone surface colour on 4 sides, no corners). It drains top-down in step with the grace bar: its fill is 8 px times the fraction of the grace left, rounded up. Shown only while clinging with a chain of 1 link or more and grace left; it is not a light, and it is drawn unshaded so it reads in the dark. [ASSUMPTION — default, review] |
-| Alert frame | A 1 px predator-red border on both gutters that pulses at 2 Hz or slower. Paired with the alert eye, it uses shape, motion and colour. Under reduce flashing it stays solid with no pulse (log 2026-11-11). |
-| Alert eye | The open eye (Shapes), `{spacing.eye-width}` × `{spacing.eye-height}`, predator red, in the right gutter, shown with the frame. [ASSUMPTION — default, review] for the art. |
-| Off-screen edge cue | A small half-open predator-red eye at the play-area edge, level with the lurker, that opens wider as it stirs. It uses the alert eye's art (log 2026-11-11) and sits on the play-area side of the gutter rule. A red glow that meets the glow floor (Colors) goes with it. Position in Layout & Spacing. |
+| Alert frame | A 1 px predator-red border on both gutters that pulses at 2 Hz or slower: its alpha moves between 1.0 and 0.4 as a sine at 2 Hz. It appears at full strength, and the pulse counts from that tick and never restarts while the frame shows, so overlapping telegraphs are one frame. It shows for the telegraph and at least 400 ms (24 ticks). Paired with the alert eye, it uses shape, motion and colour. Under reduce flashing it stays solid with no pulse (log 2026-11-11). The 0.4 and the 400 ms are [ASSUMPTION — default, review]. |
+| Alert eye | The open eye (Shapes), `{spacing.eye-width}` × `{spacing.eye-height}`, predator red, in the right gutter, shown with the frame. It is solid: it never pulses. The art was kept by sonlm at Story 1.27's art sheet (2026-12-16). |
+| Off-screen edge cue | A small half-open predator-red eye at the play-area edge, level with a lurker that stirs off screen, that opens wider as it stirs. Nothing is drawn for a lurker on screen or one that does not stir. It uses the alert eye's art (log 2026-11-11) and sits on the play-area side of the gutter rule. Its picture (none, half-open, open) changes at most once per 350 ms; its height follows the lurker. A red glow goes with it, always: a 2 px strip between the gutter and the eye (Shapes; variant A, sonlm's pick at Story 1.27's art sheet, 2026-12-16). The strip's core moves between the zone's glow floor (Colors) and full predator red at 2 Hz, and is steady at full red under reduce flashing; its tails are predator red at 50%. Position in Layout & Spacing. |
 | Glyph prompt | A keycap: a `{spacing.glyph-size}` square with a 1 px outline and an 8 px label in the HP colour, filled with the zone surface colour as a backing, so it needs no text outline. Long keys (Esc, Enter, Space) widen to fit the label plus 4 px, up to `{spacing.glyph-max-width}`. Arrows are 5 × 5 arrow icons. Gamepad face buttons use the same box with the corner pixels removed and a generic letter (A, B, X, Y); sticks and d-pad use 5 × 5 direction icons. No brand colours. [ASSUMPTION — default, review] |
 | Bank popup | Amber text `x{links} +{embers}` (e.g. "x12 +24"; string key `POPUP_BANK`) above the player where a chain ends safely with embers held: a landing, a Snuff, a cling timeout, a room exit. Never over a hit (the popup over each hit was removed: sonlm, 2026-12-10; the chain number pops instead), and never for a hit that breaks the chain, a death or a Flare Toss. A bank on the very tick the player dies (a lethal touch on the landing tick) shows nothing of itself: no popup, no sparks, no flying embers; the embers did bank, and the death's cost takes them as carried ones (sonlm, 2026-12-10). At a room exit the popup and the sparks are not seen (they are the old room's) and the flying embers are the exit's cue (sonlm, 2026-12-10). The popup has no rate limit of its own: small text that only fades is no flash, and only ending the chain after every single hit brings it near three a second (sonlm, 2026-12-10). With the text outline. 8 px at every count; 10 px would scale the 8 px face by a fraction (Story 1.17 D7, sonlm 2026-11-21). Its cap bottom starts `{spacing.popup-lift}` above the player sprite's top, centred on the player, on whole pixels [ASSUMPTION — default, review]. It lives 600 ms: whole for the first 300 ms, fading over the last 300, rising 14 px meanwhile (not under reduced motion). With it, when the burst's 1/3 s gap allows (EXPERIENCE Game Feel & Juice): 12 sparks for 300 ms and a 32 px amber bloom that starts at 50% alpha and fades over the same 300 ms; under reduce flashing 6 sparks at half alpha and no bloom. A kill on the landing tick takes the sparks and the bank has none. |
 | Speech box | Bottom of the 360 px play area, name tag, one line at a time, no portraits, body-line type. [OPEN] Frame, height and name-tag style. |

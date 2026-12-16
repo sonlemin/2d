@@ -63,7 +63,9 @@ pixel_art_game/
 │   │   │   │   ├── hud_save_icon.gd  # HudSaveIcon: the lantern, 1000 ms of wall clock after a save
 │   │   │   │   ├── hud_digits.gd     # HudDigits: the chain number's digit grids at 24 / 26 / 28 / 32 px, size_for(), number() (Story 1.26)
 │   │   │   │   ├── hud_chain_number.gd # HudChainNumber: the chain count, its pop and size steps (Story 1.26)
-│   │   │   │   └── hud_meter.gd      # HudMeter: 20 segments, the flare notch, the fall, the cling grace bar (Story 1.26)
+│   │   │   │   ├── hud_meter.gd      # HudMeter: 20 segments, the flare notch, the fall, the cling grace bar (Story 1.26), the flare cost hatch (1.27)
+│   │   │   │   ├── hud_alert.gd      # HudAlert: the red frame around both gutters and the alert eye while a predator telegraphs (Story 1.27)
+│   │   │   │   └── hud_edge_cue.gd   # HudEdgeCue: the eye and glow at the play-area edge for a lurker stirring off screen (Story 1.27)
 │   │   │   ├── screen_router.gd  # ScreenRouter: one full-screen UI screen at a time
 │   │   │   └── theme_builder.gd  # ThemeBuilder: the one Theme in code (font, size 8, Label variations), play_text for UI over the play area
 │   │   ├── actors/
@@ -73,7 +75,7 @@ pixel_art_game/
 │   │   │   ├── light_source.gd   # LightSource: a light predators sense (group light_source); radius() is the rule value; sizes its BudgetLight (Story 1.20)
 │   │   │   ├── flare.gd          # Flare: a tossed light that flies, sticks to the first surface, burns flare_burn and fades; the cap's trim() (Story 1.23)
 │   │   │   ├── crawler.gd        # "Chain fuel": walker or hoverer, dies to any hit
-│   │   │   └── lurker.gd         # Predator FSM: IDLE → TELEGRAPH → HUNT → RETURN, through LightSource + Sensing; retargets; stirs off screen
+│   │   │   └── lurker.gd         # Predator FSM: IDLE → TELEGRAPH → HUNT → RETURN, through LightSource + Sensing; retargets; stirs off screen; the HUD's three readers and the wait after a cut telegraph (1.27)
 │   │   ├── objects/
 │   │   │   ├── ember_cache.gd    # EmberCache: the dropped carried embers; an amber light that lures, recovered by touch (Story 1.22)
 │   │   │   ├── lantern_anchor.gd # LanternAnchor: lit by touch (the slot flag with its id), offers itself as the respawn point; a sprite, not a light (Story 1.24)
@@ -136,6 +138,7 @@ pixel_art_game/
 │   │   ├── smoke_lurker.gd       # Light sensing on tests/rooms/sensing/: the M1 trace, LightSource, retargeting, stirring, Q1/Q2 (Story 1.20)
 │   │   ├── smoke_hud.gd          # The gutter HUD on world.tscn: frame, pips, ember rows, flicker, lantern, the rebind after a death (Story 1.25)
 │   │   ├── smoke_hud_chain.gd    # The chain HUD and the bank on world.tscn: digits, number and pop, meter and fall, grace bar and cue, popup, sparks, flying embers (Story 1.26)
+│   │   ├── smoke_hud_alert.gd    # The lurker warnings on world.tscn: the alert frame and eye, the edge eye and glow, the cost hatch, lifetimes, the predator contract (Story 1.27)
 │   │   ├── smoke_health.gd       # HP on world.tscn with tests/rooms/hazards/: contact, spikes, safe ground, bank-heal, death, flash, squash
 │   │   ├── smoke_dev_boot.gd     # A real boot with --room and a planted slot: DevTools applies before Game.boot() (own process)
 │   │   ├── smoke_dev_tools.gd    # DevTools in world.tscn: inert without args, the SMOKE boot marker, each arg, the overlay cycle, no F-key

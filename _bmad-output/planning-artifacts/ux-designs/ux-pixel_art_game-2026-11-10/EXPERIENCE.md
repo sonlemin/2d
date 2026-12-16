@@ -100,7 +100,7 @@ The [HUD mock](mockups/key-hud.html) draws these states. Its frame (d), the bank
 | Chain meter | Right gutter | 20 segments to the cap | No |
 | Cling grace bar | Right gutter, beside the meter | Cling grace left | No |
 | Flare notch | Right gutter, segment 2 | Flare Toss ready at ≥2 links | No |
-| Flare cost hatch | Chain meter, top half of the lit stack | What a toss would cost, while a lurker stirs or hunts | No |
+| Flare cost hatch | Chain meter, top half of the lit stack | What a toss would cost, while a lurker stirs, telegraphs or hunts | No |
 | Alert frame + alert eye | Both gutters; eye in the right gutter | Lurker telegraph in progress | No |
 | Cling cue | By the player | Cling grace while clinging | Semi (follows player) |
 | Off-screen edge cue | Play-area edge, level with the lurker | Half-open eye that opens as it stirs + red glow on the lurker's side (GDD Lurker) | No |
@@ -192,11 +192,11 @@ Behaviour and copy only. DESIGN.md Components gives the visual spec under the sa
 | Chain meter | Fills one segment per link up to 20. During cling the links stay lit. When a hit or a death breaks the chain, the segments fall away and dim. A safe end (bank) empties the meter at once, and a Flare Toss drops the spent segments at once: neither falls. |
 | Cling grace bar | Appears with the grace that is left when a cling starts with a chain, and drains over the cling grace (GDD: 1.0 s per chain). A landing or a pogo hit refills the grace; a new cling does not, so a second cling on the same chain starts below full. When it empties, the chain breaks and banks (GDD cling timeout). Hidden when not clinging, and at chain 0, where there is nothing to lose (Story 1.26). |
 | Flare notch | Static mark at segment `{components.flare-notch.segment}`. Once the meter reaches it, Flare Toss is allowed. |
-| Flare cost hatch | Hatches the lit segments a toss would take. Shows only while a lurker is stirring or hunting and the chain is ≥ 2; hides at once when either stops being true (log 2026-11-11). A "show while V held" variant was dropped, since holding V is Snuff. |
-| Alert frame | Shows on both gutters while a lurker telegraph runs, pulsing at 2 Hz or slower. Pips, numbers and meter keep their colours. |
-| Alert eye | Shows and hides with the alert frame. |
+| Flare cost hatch | Hatches the lit segments a toss would take. Shows while a lurker is stirring (on screen or off), telegraphing or hunting (any target) and the chain is ≥ 2; hides on the tick the last of those ends or the chain falls under 2 (log 2026-11-11; Story 1.27: the telegraph is where J2 weighs the toss). Through a telegraph it follows the alert frame, so after a telegraph that was cut short it stays for the frame's 400 ms. A toss shows the new cost in the same frame. A "show while V held" variant was dropped, since holding V is Snuff. |
+| Alert frame | Shows on both gutters while any lurker telegraph runs (at the player, a flare or the cache), pulsing at 2 Hz or slower, and for at least 400 ms. It appears at full strength; the pulse counts in real time, so it runs on through a hitstop and a pause. It ends when the hunt starts. Pips, numbers and meter keep their colours. A new room, a respawn and a rest clear it at once. |
+| Alert eye | Shows and hides with the alert frame. Solid: it never pulses. |
 | Cling cue | Appears by the player with the grace that is left when a cling starts with a chain, and drains top-down in step with the grace bar. A landing or a pogo hit refills the grace; a new cling does not. Hidden when the cling ends, when the grace runs out, and at chain 0, where there is nothing to lose (Story 1.26). [ASSUMPTION — default, review] |
-| Off-screen edge cue | Shows on the side where a lurker stirs (GDD Lurker), level with it and tracking its height. The eye opens wider as it stirs: closed, half, open (log 2026-11-11). [ASSUMPTION] The glow pulses at 2 Hz, matching the lurker eye pulse. The glow never drops below its floor (DESIGN Colors). |
+| Off-screen edge cue | Shows for a lurker that stirs off screen (GDD Lurker): on the left or the right edge of the play area, the side of the half the lurker is in (sonlm, 2026-12-10), level with it and tracking its height. The eye opens wider as it stirs: nothing, half, open, and back the same way; no closed eye is drawn (log 2026-11-11; Story 1.27). Its picture changes at most once per 350 ms, so it can stay up to 350 ms after its lurker came on screen. A lurker on screen has no cue, and neither has one that hunts off screen (its telegraph was seen; ledger, Story 1.30). [ASSUMPTION] The glow pulses at 2 Hz, matching the lurker eye pulse. The glow never drops below its floor (DESIGN Colors) and is never drawn without the eye. A new room, a respawn and a rest clear it at once. |
 | Glyph prompt | Appears above an interactable when the player is in range and hides out of range, at once, with no bob. Stays clamped inside the play area. The glyph follows the last-used device. [ASSUMPTION — default, review] |
 | Speech box | Opens on ↓ at an NPC. One line at a time; confirm advances. [OPEN] Typewriter reveal or instant; skip rules; line length. |
 | Shop list | Shows the deposited total and prices, with menu items and the ember cursor. [OPEN] Buy confirm and "can't afford" behaviour. |
@@ -223,8 +223,8 @@ Behaviour and copy only. DESIGN.md Components gives the visual spec under the sa
 
 | State | Trigger | UI response |
 |---|---|---|
-| Alert | Lurker telegraph (GDD Lurker) | The alert frame pulses on both gutters (≤ 2 Hz) and the alert eye shows. Lasts the telegraph, at least 400 ms. Overlapping telegraphs merge: the frame stays until the last one ends, and the pulse does not restart. [ASSUMPTION — default, review] |
-| Stirring | Lurker stirs off-screen | Off-screen edge cue on that side (E1) + panned sound (E3). With visual sound cues on (E7), an edge marker shows too. |
+| Alert | Lurker telegraph (GDD Lurker) | The alert frame pulses on both gutters (≤ 2 Hz) and the alert eye shows. Lasts the telegraph, at least 400 ms. Overlapping telegraphs merge: the frame stays until the last one ends, and the pulse does not restart. The flare cost hatch shows with it. [ASSUMPTION — default, review] |
+| Stirring | Lurker stirs off-screen | Off-screen edge cue on that side (E1) + panned sound (E3), and the flare cost hatch. With visual sound cues on (E7), an edge marker shows too. A lurker that stirs in the 8 px strip at the play-area edge is on screen: it has the sound and the hatch, and no edge cue. |
 | Invulnerability | Hit taken | The player blinks for 0.6 s (Game Feel & Juice); steady transparency under reduce flashing. The pips do not blink: the row is drawn whole at all times (sonlm at the Story 1.25 look, 2026-12-10: "the healthbar shouldn't disappear for a moment"; until then the pips blinked with the player). |
 | Cling | Holding Jump at a wall while falling | Links stay lit; the grace bar and the cling cue drain together; at empty the chain breaks and banks, and both go. With no chain, neither shows. Light drops per GDD. |
 | Flare ready | Chain ≥2 | The meter has reached the notch at segment 2. |
@@ -294,6 +294,7 @@ Reduce flashing (Accessibility, E1) changes these effects (log 2026-11-11):
 | Hit flash | Flash | A short dim |
 | Pogo sparks | Full | Smaller |
 | Alert frame | Pulses ≤ 2 Hz | Solid, no pulse |
+| Edge cue glow | Moves between its floor and full predator red at 2 Hz | Steady at full predator red (Story 1.27: the strongest steady signal; the floor is the weakest one allowed) |
 | Invulnerability | Player blinks at 2.5 Hz (the pips never blink; sonlm, 2026-12-10) | Steady transparency |
 | Bank burst and bloom | 12 sparks and a 32 px bloom | 6 sparks at half alpha, no bloom |
 

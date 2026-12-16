@@ -69,8 +69,8 @@ FR16: Predators that sense a flare treat it as the player (lurkers telegraph and
 **Lurker (M1, changed in E1)**
 
 FR17: A lurker wakes when the light radius is ≥ 80 px (4 links), it is within radius × 1.6, and it is on screen (inside the play area between the gutters). [M1]
-FR18: Off-screen stirring: a lurker that would wake but sits just off screen (within 96 px of the play-area edge) shows a half-open eye at the play-area edge, level with the lurker, that opens wider as it stirs, plus a red glow with a minimum strength. It cannot hunt until it is on screen and has telegraphed. (Its panned sound arrives in E3.) [E1]
-FR19: Telegraph: 0.9 s (never below 0.75 s); eyes open with an animation, pulse at 2 Hz and cast red light on the wall; both HUD gutters show a pulsing red frame (≤ 2 Hz) and a small eye icon; HUD values are not recoloured. [M1 + E1]
+FR18: Off-screen stirring: a lurker that would wake but sits just off screen (within 96 px of the play-area edge) shows a half-open eye at the play-area edge, level with the lurker, that opens wider as it stirs, plus a red glow with a minimum strength. It cannot hunt until it is on screen and has telegraphed. (Its panned sound arrives in E3.) As built in Story 1.27: the eye shows only for a lurker off screen (one stirring in the 8 px strip at the play-area edge is on screen: no eye), on the left or the right edge, the side of the half of the view the lurker is in (sonlm, 2026-12-10); nothing shows while it does not stir; the picture changes at most once per 0.35 s; the glow is a 2 px strip beside the eye (sonlm's pick, 2026-12-16). [E1]
+FR19: Telegraph: 0.9 s (never below 0.75 s); eyes open with an animation, pulse at 2 Hz and cast red light on the wall; both HUD gutters show a pulsing red frame (≤ 2 Hz) and a small eye icon, for the telegraph and at least 0.4 s; HUD values are not recoloured. A lurker whose warning was cut short waits 0.35 s before it can start another (sonlm, 2026-12-10, Story 1.27). [M1 + E1]
 FR20: Hunt: 95 px/s straight at its target, through walls. It senses the player while the light radius is ≥ 80 px and within radius × 1.6. When it can't sense its target it stops at once and is harmless, waits 0.6 s, then returns home. A Snuff, landing or cling taken in time always saves the player. [M1]
 FR21: Retargeting: a lurker hunting a flare or the Ember Cache that switches to the player telegraphs again from the start (≥ 0.75 s) before it can hurt the player. Lurkers are not killable in M2. [E1]
 
@@ -236,7 +236,7 @@ AR27: `world/camera_rig.gd`: limits, downward lead, shake (the only allowed `ran
 
 AR28: `actors/light_source.gd` (`LightSource`, group `light_source`, `kind` = `&"player"` / `&"flare"` / `&"cache"`, `radius()`), attached to the player, flares and the Ember Cache; drives its `PointLight2D` or sprite glow. [E1]
 AR29: `rules/sensing.gd` (`Sensing`, static, pure, unit-tested): `can_notice()`, `can_sense()`, `can_stir()`, `pick_target()`; `NOTICE_MIN_RADIUS := 80.0`, `NOTICE_FACTOR := 1.6`; notice requires the predator inside `play_rect()` shrunk by the screen margin. Target = sensed light with the largest radius; ties go to the non-player light. [E1]
-AR30: Lurker FSM `IDLE → TELEGRAPH → HUNT → RETURN`, querying `light_source` + `world.play_rect()` each tick. Stirring keeps it `IDLE` and exposes `stir` (0 closed, 1 half, 2 open) read by the gutter edge cue (and the E3 sound). `monitorable` is true only in `HUNT` with the player as target. Retarget flare/cache → player re-enters `TELEGRAPH`. [E1]
+AR30: Lurker FSM `IDLE → TELEGRAPH → HUNT → RETURN`, querying `light_source` + `world.play_rect()` each tick. Stirring keeps it `IDLE` and exposes `stir` (0 closed, 1 half, 2 open) read by the gutter edge cue (and the E3 sound). `monitorable` is true only in `HUNT` with the player as target. Retarget flare/cache → player re-enters `TELEGRAPH`. Since Story 1.27 the HUD reads a predator only through three readers, each asked by `has_method()`: `telegraphing()`, `hunting()` and `stir_level()` (the E3 sound reads the last too); a telegraph left for rest starts a 0.35 s wait (`RETELEGRAPH_HOLD`) before the next one from rest. [E1]
 AR31: FSM convention: `enum State` + `match` + one `_enter(state)`, float countdowns in physics time, public `state`, UPPER_SNAKE values. Player stays flag-based (grounded, clinging, dashing, swinging) on `PlayerInput` intents. Actor contract: groups `player` / `enemy` / `predator` / `light_source` / `world`, `take_hit()` duck typing, crawler contact polled. Physics layers 1 world · 2 player · 3 (value 4) enemies/pogo-able · 4 (value 8) predators; Slash/Pogo mask 4, Hurtbox mask 12. [all]
 AR32: Weaver: same light query; FSM `BRIGHT_RETREAT`, `DARK_DESCEND`, `BITE_TELEGRAPH`, `STUNNED`, `FLEE`, `RE_WEAVE`, `FALL`; owns `strand.gd` / `strand_anchor.gd` helper nodes (`actors/weaver/`). [E2 / E6]
 AR33: Actor and object scripts: `actors/flare.gd`, `actors/spiderling.gd` (E2); `objects/lantern_anchor.gd`, `lift_station.gd`, `ember_cache.gd` (E1); `chain_gate.gd`, `ember_hoard.gd`, `journal_object.gd` (E4); `npc.gd` (E5); `silk_anchor.gd` (E6). [E1–E6]
@@ -508,16 +508,16 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   [UX: DESIGN → Components > Flare notch; EXPERIENCE → Component Patterns, State Patterns] [Owner: E1]
 - UX-DR38: Flare cost hatch:
   - 1 px diagonal lines (top-left to bottom-right) every 3 px, in the zone gutter colour, over the lit segments a toss would remove (the top half of the lit stack, rounded per GDD Flare Toss).
-  - Shown only while a lurker is stirring or hunting AND the chain is ≥ 2. Hides at once when either stops being true.
+  - Shown only while a lurker is stirring or hunting AND the chain is ≥ 2. Hides at once when either stops being true. As built in Story 1.27: "a lurker is a threat" is stirring (on screen or off), telegraphing or hunting any light; through a telegraph it follows the alert frame, so it can outlast a cut telegraph by the frame's 400 ms; it hides on the tick the last of the three ends or the chain falls under 2.
   - There is no "show while V held" variant.
   [UX: DESIGN → Components > Flare cost hatch; EXPERIENCE → Component Patterns] [Owner: E1]
 - UX-DR39: Alert frame:
   - A 1 px predator-red border around each gutter's edges, on both gutters, drawn over the inner and outer rules.
-  - Shows while a lurker telegraph runs, pulsing at 2 Hz or slower, for at least 400 ms.
+  - Shows while a lurker telegraph runs, pulsing at 2 Hz or slower, for at least 400 ms. As built in Story 1.27: its alpha moves between 1.0 and 0.4, from 1.0 on the tick it appears; a new room, a respawn and a rest clear it at once.
   - Overlapping telegraphs merge: the frame stays until the last one ends, and the pulse does not restart (D8).
   - Under reduce flashing it is solid with no pulse.
   [UX: DESIGN → Components > Alert frame; EXPERIENCE → State Patterns > Alert] [Owner: E1]
-- UX-DR40: Alert eye: the open-eye art (7×5, predator red) in the right gutter, centred x 450, top y 68. It shows and hides with the alert frame. [UX: DESIGN → Components > Alert eye; EXPERIENCE → Component Patterns] [Owner: E1]
+- UX-DR40: Alert eye: the open-eye art (7×5, predator red) in the right gutter, centred x 450 (x 447–453), top y 68. It shows and hides with the alert frame, and never pulses. [UX: DESIGN → Components > Alert eye; EXPERIENCE → Component Patterns] [Owner: E1]
 - UX-DR41: Autosave icon (D11):
   - A 7×7 lantern in the HP colour, left gutter, centred x 30, top y 252.
   - Shown while saving for at least 1000 ms, steady (no blink).
@@ -533,9 +533,9 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   [UX: DESIGN → Components > Cling cue, In-world UI positions; EXPERIENCE → Component Patterns] [Owner: E1]
 - UX-DR43: Off-screen edge cue:
   - A 7×5 predator-red eye 2 px inside the play-area edge (x 62 left, x 411 right), on the play-area side of the gutter rule.
-  - Level with the lurker, tracking its height, clamped 8 px from the top and bottom of the play area. Shows on the side where a lurker stirs.
-  - The eye steps closed → half → open as the lurker stirs.
-  - A red glow goes with it, pulsing at 2 Hz (A12) and never dropping below the 3:1 glow floor. The glow is never shown alone.
+  - Level with the lurker, tracking its height, clamped 8 px from the top and bottom of the play area. Shows on the side where a lurker stirs. As built in Story 1.27: only for a lurker outside the play area; the side is the half of the view the lurker is in (sonlm, 2026-12-10), so a lurker above or below the view shows in that corner.
+  - The eye steps closed → half → open as the lurker stirs. As built: nothing is drawn while it does not stir (no closed eye), and the picture changes at most once per 0.35 s.
+  - A red glow goes with it, pulsing at 2 Hz (A12) and never dropping below the 3:1 glow floor. The glow is never shown alone. As built: a 2 px strip between the gutter and the eye, a 9-row opaque core with 2-row tails (variant A, sonlm's pick at the art sheet, 2026-12-16); steady at full red under reduce flashing.
   [UX: DESIGN → Components > Off-screen edge cue, In-world UI positions, Shapes; EXPERIENCE → Component Patterns] [Owner: E1 (stirring sound E3)]
 - UX-DR44: Glyph prompt (D5):
   - A 12 px square keycap: 1 px outline and 8 px label in the HP colour, filled with the zone surface as a backing (no text outline).
@@ -926,6 +926,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - Hit flash → a short dim.
   - Pogo sparks → smaller.
   - Alert frame → solid, no pulse.
+  - Edge cue glow → steady at full predator red (Story 1.27).
   - Invulnerability (the player; the pips never blink, sonlm 2026-12-10) 2.5 Hz blink → steady transparency.
   - Bank burst and bloom → toned down.
   [UX: EXPERIENCE → Game Feel & Juice] [Owner: E1]
@@ -2046,15 +2047,19 @@ So that I hear and see it before it can reach me.
 **When** the alert shows
 **Then** both gutters get a 1 px predator-red frame pulsing ≤ 2 Hz for at least 400 ms, plus the open-eye icon (right gutter, centred x 450, y 68); overlapping telegraphs keep one frame without restarting the pulse; under reduce flashing the frame is solid; HUD values are never recoloured; colour is never the only signal (FR19, UX-DR29, UX-DR39, UX-DR40, UX-DR129)
 **And** no `Color(1, 0.35, 0.3)` or `#ff594d` remains in the code (M1: the `shaft.gd` alert and the `player.gd` loss popup); predator red is `#d9473f` from `core/palettes.gd` (UX-DR2)
+**And** as built: the frame's alpha moves between 1.0 and 0.4 and is 1.0 on the tick it appears; the eye is solid; a new room, a respawn and a rest clear the alert at once; the lurker's wall glow is the same predator red (it was the last M1 red, `Color(1, 0.25, 0.2)`), and `test_palettes` walks the code for all three M1 reds
+**And** a lurker whose telegraph was cut short waits 0.35 s before it can start another from rest (sonlm, 2026-12-10; GDD Lurker; `Spec.RETELEGRAPH_HOLD`): on the notice edge it started a telegraph 15 times a second, and starts at most 3 with the wait
 
 **Given** a stirring lurker (`stir` from Story 1.20)
 **When** it is off screen
 **Then** a 7×5 eye shows 2 px inside the play-area edge on its side (x 62 or x 411), level with the lurker and clamped 8 px from the top and bottom, stepping closed → half → open with `stir`, with a red glow pulsing at 2 Hz that never drops below the glow floor; the glow never shows alone (FR18, UX-DR43, UX-DR9)
 **And** a test proves stirring never leads to a hunt without an on-screen telegraph (AR50)
+**And** as built: no eye at `stir` 0 (no closed eye) and none for a lurker on screen, the 8 px strip included; the side is the half of the view the lurker is in, so a lurker above or below the view shows in that corner (sonlm, 2026-12-10); the eye's centre row is clamped to y 10–259; one cue's picture changes at most once per 21 ticks; the glow is a 2 px strip beside the eye, a 9-row core with 2-row tails, and the eye art and the 2 px inset were kept (sonlm at the art sheet, 2026-12-16); the test of AR50 reads what is drawn (`smoke_hud_alert`)
 
 **Given** a lurker stirring or hunting and a chain ≥ 2
 **When** the meter draws
 **Then** the segments a toss would remove carry a 1 px diagonal hatch every 3 px in the gutter colour, hiding at once when either condition ends (UX-DR38)
+**And** as built: it shows while a lurker stirs (on screen or off), telegraphs or hunts any light, the telegraph read as the alert frame with its 400 ms minimum; a toss shows the new cost in the same frame; the colour and the pitch were kept (sonlm at the art sheet, 2026-12-16)
 
 ### Story 1.28: Death-card voice anchors
 
