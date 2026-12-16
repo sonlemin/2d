@@ -36,7 +36,9 @@ const RESPAWN_TICKS := 36  ## World's 0.6 s between a death and the next life (M
 const FLICKER_GAP_AC7 := 20
 ## A PULSE row drawn by its own Fx function -> the case that measures that function's rate. A
 ## PULSE whose `fn` is neither here nor pulse() fails _test_pulse_sampled (code review of 1.25).
-const PULSE_MEASURED := {"flicker_next": "_test_flicker"}
+const PULSE_MEASURED := {"flicker_next": "_test_flicker", "alert_alpha": "_test_alert_alpha", "glow_mix": "_test_glow_mix"}
+## Story 1.27 AC3, never read from Fx: the alert frame's alpha at the bottom of its pulse.
+const ALERT_DIM_AC3 := 0.4
 ## Fx's shared materials (AR46, Story 1.12 D6): each one built once and reused, never one per effect,
 ## and the code-built effects free themselves. Story 1.16: the accessibility gate (AR57), the
 ## flash-rate table held to the cap (NFR8, UX-DR125), the reduced variants (UX-DR126/127) and
@@ -68,6 +70,9 @@ func run() -> void:
 	_test_bank_popup()
 	await _test_bank_burst()
 	_test_chain_rows()
+	_test_alert_alpha()
+	_test_glow_mix()
+	_test_alert_rows()
 	await _test_warm_up()
 	Game.reset_for_tests()
 	print("PASS" if _fail == 0 else "FAILED (%d)" % _fail)
@@ -692,6 +697,65 @@ func _test_chain_rows() -> void:
 		var ok: bool = not e.is_empty() and e.kind == w[0] and e.fn == w[1] and (e.reduced.begins_with(w[2]) if w[2] != "" else e.reduced == "") and e.get("why", "") != ""
 		check(ok, "EFFECTS %s: kind %s, fn '%s', reduced variant %s, and a why (got %s)" % [name, Fx.Kind.keys()[w[0]], w[1], "'%s...'" % w[2] if w[2] != "" else "none", e])
 	check(not Fx.EFFECTS.has(&"chain_popup"), "EFFECTS has no chain_popup row (Story 1.26 Q2)")
+
+
+## Story 1.27 AC3, D5: the alert frame's alpha by the ticks since it appeared. Full on the tick it
+## appears, never outside [0.4, 1.0], a 2 Hz sine (GDD Lurker: "a pulsing red frame (≤ 2 Hz)"), and
+## 1.0 on every tick under reduce flashing (UX-DR126: "solid, no pulse").
+func _test_alert_alpha() -> void:
+	Game.reset_for_tests()
+	var v: Array[float] = []
+	for t in int(SAMPLE_S * TICKS):
+		v.append(Fx.alert_alpha(t))
+	check(is_equal_approx(v[0], 1.0), "alert_alpha(0) is 1.0: the frame appears at full strength (got %.3f)" % v[0])
+	check(v.min() >= ALERT_DIM_AC3 - 0.0001 and v.max() <= 1.0001, "...and stays within [%.1f, 1.0] (got %.3f..%.3f)" % [ALERT_DIM_AC3, v.min(), v.max()])
+	check(v.min() < ALERT_DIM_AC3 + 0.02, "...and its trough reaches %.1f (got %.3f)" % [ALERT_DIM_AC3, v.min()])
+	var band := Rate.hz_band(Rate.turns(v), TICKS, 2)
+	check(band.x > 0.0 and band.x <= Spec.PULSE_HZ_MAX and band.y >= Spec.PULSE_HZ_MAX, "...pulsing at %s Hz, sampled at 60 ticks/s (%.3f to %.3f; cap %s)" % [Spec.PULSE_HZ_MAX, band.x, band.y, Spec.PULSE_HZ_MAX])
+	# The onset is the strongest moment: nothing after tick 0 is brighter, and the first ticks fall.
+	check(v[1] < v[0] and v[2] < v[1], "...and it only dims from the tick it appears (%.3f, %.3f, %.3f)" % [v[0], v[1], v[2]])
+	Game.settings.set_value(&"reduce_flashing", true)
+	var steady := true
+	for t in int(SAMPLE_S * TICKS):
+		steady = steady and Fx.alert_alpha(t) == 1.0
+	check(steady, "under reduce flashing alert_alpha() is 1.0 on every tick: solid, no pulse (UX-DR126)")
+	Game.reset_for_tests()
+
+
+## Story 1.27 AC3, D6, D12: how far the edge cue's glow is from its floor (0) toward full red (1)
+## on a physics frame: a 2 Hz sine (EXPERIENCE A12), and steady at full under reduce flashing.
+func _test_glow_mix() -> void:
+	Game.reset_for_tests()
+	var v: Array[float] = []
+	for t in int(SAMPLE_S * TICKS):
+		v.append(Fx.glow_mix(1000 + t))
+	check(v.min() >= 0.0 and v.max() <= 1.0 and v.min() < 0.02 and v.max() > 0.98, "glow_mix() runs the whole of 0..1 and never leaves it (got %.3f..%.3f)" % [v.min(), v.max()])
+	var band := Rate.hz_band(Rate.turns(v), TICKS, 2)
+	check(band.x > 0.0 and band.x <= Spec.PULSE_HZ_MAX and band.y >= Spec.PULSE_HZ_MAX, "...pulsing at %s Hz, sampled at 60 ticks/s (%.3f to %.3f; cap %s)" % [Spec.PULSE_HZ_MAX, band.x, band.y, Spec.PULSE_HZ_MAX])
+	Game.settings.set_value(&"reduce_flashing", true)
+	var steady := true
+	for t in int(SAMPLE_S * TICKS):
+		steady = steady and Fx.glow_mix(1000 + t) == 1.0
+	check(steady, "under reduce flashing glow_mix() is 1.0 on every tick: steady at full red (D12)")
+	Game.reset_for_tests()
+
+
+## Story 1.27 AC3: the five rows this story adds, each of the kind the AC names.
+func _test_alert_rows() -> void:
+	var want := {
+		&"alert_frame": [Fx.Kind.PULSE, "alert_alpha", "reduce flashing"],
+		&"alert_eye": [Fx.Kind.ONCE, "", ""],
+		&"edge_glow": [Fx.Kind.PULSE, "glow_mix", "reduce flashing"],
+		&"edge_cue": [Fx.Kind.ONCE, "", ""],
+		&"cost_hatch": [Fx.Kind.ONCE, "", ""],
+	}
+	for name: StringName in want:
+		var e: Dictionary = Fx.EFFECTS.get(name, {})
+		var w: Array = want[name]
+		var ok: bool = not e.is_empty() and e.kind == w[0] and e.fn == w[1] and (e.reduced.begins_with(w[2]) if w[2] != "" else e.reduced == "") and e.get("why", "") != ""
+		check(ok, "EFFECTS %s: kind %s, fn '%s', reduced variant %s, and a why (got %s)" % [name, Fx.Kind.keys()[w[0]], w[1], "'%s...'" % w[2] if w[2] != "" else "none", e])
+	var hz_ok: bool = Fx.EFFECTS.has(&"alert_frame") and Fx.EFFECTS.has(&"edge_glow") and Fx.EFFECTS[&"alert_frame"].hz == Spec.PULSE_HZ_MAX and Fx.EFFECTS[&"edge_glow"].hz == Spec.PULSE_HZ_MAX
+	check(hz_ok, "...and the two pulses declare %s Hz (GDD Lurker; EXPERIENCE A12)" % Spec.PULSE_HZ_MAX)
 
 
 ## D10: one item per cached material, under the parent it is given (the room, AR23), drawn above the

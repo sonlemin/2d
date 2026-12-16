@@ -14,24 +14,42 @@ extends Area2D
 ##   light. Onto the player always costs a full telegraph; off the player onto a decoy costs none.
 ##   Identity is the node, so a new life's light is a new target. A hunt switches onto a player light
 ##   only where it notices it: off screen it stays on the decoy (_hunt_pick(); review of 1.20, sonlm).
+## - A telegraph cut short (the light went, or the view moved off it) is followed by a wait of
+##   RETELEGRAPH_HOLD before the next one from rest (Story 1.27, sonlm): it only adds warning time.
 ## - Stir: a light it would sense while it sits off screen (or in the notice margin) raises `stir`,
 ##   which the edge cue (1.27) and the stirring sound (E3) read. A stirring lurker never hunts.
 ##
 ## Pillar 2 (every death teaches): it always telegraphs. Its eyes open and pulse for the telegraph
 ## time (Tuning lurker_telegraph_time) before it moves, and it damages only while `monitorable`, which
 ## is true only while it hunts a player light it senses (_harmful(), D7).
+##
+## What the HUD may draw of a predator (Story 1.27 D1) is three readers, its whole contract:
+## telegraphing() (the alert frame and eye), hunting() and stir_level() (the edge cue, the flare
+## cost hatch). The HUD finds predators by group and asks has_method() for each one on its own, so
+## a predator without them (E2's Weaver, until E2 answers UX O10) draws no warning and is no error.
+## The stirring sound (E3) reads stir_level() too. `state`, `stir` and `stirring` stay public for
+## tests and overlay 2; nothing under ui/ reads them.
 
 enum State { IDLE, TELEGRAPH, HUNT, RETURN }
 
 # Telegraph, hunt and return numbers are Game.tuning keys (lurker_*, AR15); the telegraph's
 # >= 0.75 s floor (Pillar 2) is Spec.TELEGRAPH_MIN. The sensing numbers are the GDD's, in Sensing.
 # Presentation, which no system bends:
-const GLOW_ENERGY := 1.3  ## red light the eyes cast on the wall around them; presentation (M1 lurker.glow_energy).
+const GLOW_ENERGY := 1.3  ## red light the eyes cast on the wall around them, in Palettes.RED (Story 1.27 D8: one predator red; was the M1 glow colour, set in the scene); presentation (M1 lurker.glow_energy).
 const EYE_OPEN_TIME := 0.2  ## s for the eyes to open (squash -> full) at the start of the telegraph; presentation (M1 lurker.eye_open_time).
 const STIR_STEP_TIME := 0.35  ## s between two steps of `stir` (closed, half, open), in every state: 1.27's eye and glow draw it, so it changes at most 1 / 0.35 ≈ 2.9 times a second, under NFR8's 3 flashes/s (D9); presentation, sonlm 2026-11-22 (Q3), reviewed at the CP2 gate (1.30).
 ## The stir clock sums 1/60 s ticks, which lands a hair under 0.35 s on the 21st: this keeps the step
-## on that tick, not the 22nd.
+## on that tick, not the 22nd. The wait below counts the same way.
 const STIR_CLOCK_SLACK := 1e-6
+## s of game time a lurker whose telegraph was cut short (rows T1, T2: the light went, or it is
+## no longer noticed on screen) waits before it can start another from rest (GDD Predators:
+## Lurker, Telegraph; sonlm, 2026-12-10, Story 1.27 Q1; Spec.RETELEGRAPH_HOLD). A telegraph needs
+## the lurker on screen on every tick, so a view bobbing across the notice edge restarted it every
+## other tick: the eye snapped between its slit and its fade 15 times a second with nothing
+## holding the rate (NFR8). The project's third hold of this length, after `stir`'s step and the
+## light budget's relight: a hold in time, since a view can bob further than any band at the edge.
+## It only ever adds warning time.
+const RETELEGRAPH_HOLD := STIR_STEP_TIME
 
 var state: State = State.IDLE
 ## The light it telegraphs at or hunts; null in IDLE and RETURN once a tick has found nothing.
@@ -46,6 +64,7 @@ var _velocity := Vector2.ZERO
 var _home := Vector2.ZERO
 var _t := 0.0
 var _stir_clock := STIR_STEP_TIME  # s since `stir` last stepped; starts full, so the first step is at once
+var _since_cut := RETELEGRAPH_HOLD  # s since a telegraph was last left for rest; starts full, so a first telegraph is never delayed
 
 @onready var _eyes: Sprite2D = $Eyes
 @onready var _body_sprite: Sprite2D = $Sprite
@@ -55,6 +74,9 @@ var _stir_clock := STIR_STEP_TIME  # s since `stir` last stepped; starts full, s
 func _ready() -> void:
 	add_to_group("predator")
 	_home = global_position
+	# GDD Art Style: predator red is reserved for "lurker eyes, telegraphs", and the eye sprite is
+	# already that red. A demoted glow's fallback sprite copies this colour on every sync.
+	_glow.color = Palettes.RED
 	_eyes.modulate.a = 0.0
 	monitorable = false  # harmless until it hunts: contact hurts only after a telegraph
 
@@ -63,6 +85,21 @@ func _ready() -> void:
 ## `monitorable` is true (Pillar 2).
 func contact_cause() -> StringName:
 	return &"lurker"
+
+
+## The HUD's contract (Story 1.27 D1): the alert frame and eye show while any predator telegraphs.
+func telegraphing() -> bool:
+	return state == State.TELEGRAPH
+
+
+## The HUD's contract: a hunt of any light, the player's or a decoy's (the flare cost hatch).
+func hunting() -> bool:
+	return state == State.HUNT
+
+
+## The HUD's contract, and E3's stirring sound: `stir`, 0 closed, 1 half-open, 2 open.
+func stir_level() -> int:
+	return stir
 
 
 ## The test seam (D7): set the target, then enter the state, as the FSM would. A forced HUNT at a
@@ -115,6 +152,7 @@ func _harmful(sensed_now: bool) -> bool:
 func _physics_process(delta: float) -> void:
 	var t := Game.tuning
 	_t += delta
+	_since_cut = minf(_since_cut + delta, RETELEGRAPH_HOLD)  # all it is asked is "has the hold passed"
 	# Read before anything moves this tick, as M1 read senses() at the top.
 	var lit := _lit_sources()
 	var was := state
@@ -146,10 +184,12 @@ func _physics_process(delta: float) -> void:
 
 
 ## IDLE and RETURN, with the light read before this tick's step home. I1: a noticed light wakes it,
-## full telegraph. I2: otherwise `stirs` (some lit light would wake it off screen) sets `stirring`;
-## RETURN reaches home -> IDLE.
+## full telegraph, unless its last telegraph was cut short under RETELEGRAPH_HOLD ago: then it
+## rests as if nothing were noticed until the hold has passed (`stirs` is false while a light is
+## noticed, as before). I2: otherwise `stirs` (some lit light would wake it off screen) sets
+## `stirring`; RETURN reaches home -> IDLE.
 func _rest(pick_n: LightSource, stirs: bool) -> void:
-	if pick_n != null:
+	if pick_n != null and _since_cut >= RETELEGRAPH_HOLD - STIR_CLOCK_SLACK:
 		target = pick_n
 		_enter(State.TELEGRAPH)
 		return
@@ -162,7 +202,9 @@ func _rest(pick_n: LightSource, stirs: bool) -> void:
 func _telegraph(pick_n: LightSource) -> void:
 	if not LightSource.live(target) or pick_n == null:
 		# T1: the light went out (M1 D6). T2: nothing is noticed on screen any more (Q1: every tick of
-		# the warning is seen).
+		# the warning is seen). A telegraph left for rest is the one thing that starts the wait: one
+		# that ran its time, a hunt that ended and a switch onto the player (T3, H3) do not.
+		_since_cut = 0.0
 		_enter(State.IDLE if global_position.distance_to(_home) < 1.0 else State.RETURN)
 	elif pick_n != target and pick_n.kind == Sensing.KIND_PLAYER:
 		# T3 (FR21): onto the player is always a full telegraph.

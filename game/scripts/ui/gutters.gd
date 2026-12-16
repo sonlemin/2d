@@ -2,18 +2,23 @@ class_name Gutters
 extends Control
 ## The two HUD gutters either side of the 360 px play area (UX-DR18), and the gutter HUD's binder
 ## (Story 1.25; FR36, AR39). Flat strips: their fill and the clear colour follow the active zone's
-## gutter role (Story 1.18, UX-DR4). Over the strips, six parts built in code (no .tscn, D15), in
+## gutter role (Story 1.18, UX-DR4). Over the strips, eight parts built in code (no .tscn, D15), in
 ## this order: HudFrame (rules, chain icon), HudPips, HudEmbers, HudSaveIcon, HudChainNumber,
-## HudMeter (Story 1.26); Story 1.27 adds its own after them. A part draws; this script listens
+## HudMeter (Story 1.26), HudAlert, HudEdgeCue (Story 1.27). A part draws; this script listens
 ## and routes.
 ## Bound once, in _ready(), to what lasts all session (Game.dive, Game.save_succeeded,
-## Game.palette, Game.display) and to World.player_spawned and World.embers_banked; bound again by bind_player() to every new life's
+## Game.palette, Game.display) and to World.player_spawned, World.embers_banked and
+## World.room_entered; bound again by bind_player() to every new life's
 ## ChainState and Health (AR39: per-life objects are rebound on player_spawned, and nothing keeps
 ## a previous player). Every connection is a method, never a lambda (a captured RefCounted leaks),
 ## and no Player node is kept: only the two per-life state objects, to drop their connections.
 ## First colour: Gutters is World's child, so this _ready runs before World's. It paints the
 ## current zone (the default, or the last one), then World's first room build sets the room's
 ## zone and `changed` repaints before the first frame is drawn.
+## Predators are read, never listened to (Story 1.27 D1): once per tick, every node of group
+## `predator` is asked for the three readers of the HUD's contract (telegraphing(), hunting(),
+## stir_level()), each through has_method(). No predator class is named here, so one without them
+## (the Weaver, until E2 decides) raises no warning and no error.
 
 var _strips: Array[ColorRect] = []
 var _frame: HudFrame
@@ -22,6 +27,9 @@ var _embers: HudEmbers
 var _save_icon: HudSaveIcon
 var _number: HudChainNumber
 var _meter: HudMeter
+var _alert: HudAlert
+var _cue: HudEdgeCue
+var _world: World  # `owner`; null when the gutters are built alone (a test): then no predator is read
 var _chain: ChainState  # the bound life's, kept only to disconnect it at the next bind
 var _health: Health
 
@@ -46,7 +54,10 @@ func _ready() -> void:
 	_save_icon = HudSaveIcon.new()
 	_number = HudChainNumber.new()
 	_meter = HudMeter.new()
-	for part: Control in [_frame, _pips, _embers, _save_icon, _number, _meter]:
+	# Last, so the alert frame is drawn over HudFrame's rules.
+	_alert = HudAlert.new()
+	_cue = HudEdgeCue.new()
+	for part: Control in [_frame, _pips, _embers, _save_icon, _number, _meter, _alert, _cue]:
 		add_child(part)
 	_apply_palette()
 	Game.palette.changed.connect(_apply_palette)
@@ -64,12 +75,15 @@ func _ready() -> void:
 	# first player_spawned is emitted inside World._ready(), which runs after this one, and the
 	# group `world` is still empty here: never look World up by group. Built alone (a test), there
 	# is no owner and the HUD shows a full life with nothing held.
-	var world := owner as World
-	if world != null:
-		world.player_spawned.connect(bind_player)
+	_world = owner as World
+	if _world != null:
+		_world.player_spawned.connect(bind_player)
 		# The bank's seam (Story 1.26 D6): a safe end of the chain and a recovered Ember Cache both
 		# arrive here, already as a point of the view. With no World nothing flies.
-		world.embers_banked.connect(_on_embers_banked)
+		_world.embers_banked.connect(_on_embers_banked)
+		# Every room build (an exit, a respawn, a rest): the warnings of the room that was freed
+		# go at once (Story 1.27 D13).
+		_world.room_entered.connect(_on_room_entered)
 
 
 ## World.player_spawned (boot and every respawn): drops the last life's ChainState and Health and
@@ -99,7 +113,8 @@ func bind_player(player: Player) -> void:
 	_embers.clear_flights()
 
 
-## The crack, the flicker, the number's pop, the meter's fall and the embers' flight count physics
+## The crack, the flicker, the number's pop, the meter's fall, the embers' flight, the alert's pulse
+## and hold and the edge cue's step count physics
 ## ticks (D7): the UI layer always processes, so they run 60 a real second through a hitstop and a
 ## pause. Nothing in the HUD keeps a clock on game time: the pip row blinked with the player's
 ## invulnerability until sonlm's look of 2026-12-10 ("the healthbar shouldn't disappear for a
@@ -114,6 +129,47 @@ func _physics_process(_delta: float) -> void:
 	_meter.tick(now)
 	if _chain != null:
 		_meter.show_cling(_chain.clinging and _chain.count > 0, _chain.cling_fraction())
+	if _world != null:
+		_read_predators(now)
+
+
+## The three warnings of Story 1.27, from one pass over group `predator` (D1). This runs after the
+## room's lurkers and the camera rig in the same physics frame (the UI layer is World's last
+## child), so it reads this tick's states and this tick's play rect.
+## - The alert frame and eye: some predator is telegraphing.
+## - The edge cue: one entry per predator that has stir_level(); HudEdgeCue.cue_for() says whether
+##   it is off screen, on which side and at which row.
+## - The flare cost hatch (D3): a lurker is a threat while one stirs (on screen or off),
+##   telegraphs or hunts any light. The telegraph is read as the frame's shown(), which carries
+##   its minimum; `stir` is paced by the lurker. Nothing unpaced is read, so the hatch can't flicker.
+func _read_predators(now: int) -> void:
+	var alert := false
+	var hunt := false
+	var stir := false
+	var entries: Array[Dictionary] = []
+	var play := _world.play_rect()
+	for node in get_tree().get_nodes_in_group(&"predator"):
+		if node.has_method(&"telegraphing") and node.call(&"telegraphing"):
+			alert = true
+		if node.has_method(&"hunting") and node.call(&"hunting"):
+			hunt = true
+		if node.has_method(&"stir_level") and node is Node2D:
+			var level: int = node.call(&"stir_level")
+			stir = stir or level > 0
+			var entry := HudEdgeCue.cue_for(play, (node as Node2D).global_position, level)
+			entry.id = node.get_instance_id()
+			entries.append(entry)
+	_alert.show_alert(alert, now)
+	_cue.show_cues(entries, now)
+	_meter.show_cost(_alert.shown() or stir or hunt)
+
+
+## World.room_entered: no frame, cue or hatch of the last room is left. The next tick reads the
+## new room's predators.
+func _on_room_entered(_room_id: StringName) -> void:
+	_alert.reset()
+	_cue.reset()
+	_meter.show_cost(false)
 
 
 ## ChainState.changed: a link, a toss, or the chain's end (0).
@@ -168,3 +224,5 @@ func _apply_palette() -> void:
 	_save_icon.refresh()
 	_number.refresh()
 	_meter.refresh()
+	_alert.refresh()
+	_cue.refresh()

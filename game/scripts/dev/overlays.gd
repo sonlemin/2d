@@ -19,7 +19,6 @@ extends Node
 ##   engine's interpolation fraction.
 ## - ScreenMarks draws in screen pixels on its own CanvasLayer above the UI, over the gutters. Mode
 ##   1's play rect is here too: it moves with the camera, so in world space it shook while falling.
-##   So is mode 2's stir marker for a lurker off screen, a debug stand-in for 1.27's edge cue.
 ## Nothing pulses or blinks (NFR8), and no colour is the reserved amber or red (NFR9).
 
 const PerfRun := preload("perf_run.gd")
@@ -433,13 +432,6 @@ static func predator_label(state_name: String, target_kind: StringName, stir: in
 	return s
 
 
-## Where mode 2's stir marker goes for a lurker at `pos` outside `play`: on the play rect's edge,
-## level with it, clamped 4 px inside. Public and pure, for tests.
-static func stir_marker_at(play: Rect2, pos: Vector2) -> Vector2:
-	var inner := play.grow(-4.0)
-	return Vector2(clampf(pos.x, inner.position.x, inner.end.x), clampf(pos.y, inner.position.y, inner.end.y))
-
-
 ## Mode 2's HP line: "hp 3/4", plus "inv 0.42 s" while invulnerable. Public and pure, for tests.
 static func hp_text(hp: int, invuln: float) -> String:
 	var s := "hp %d/%d" % [hp, Health.MAX]
@@ -465,9 +457,6 @@ func play_rect_on_screen() -> Rect2:
 
 func _draw_screen() -> void:
 	match mode:
-		2:
-			if is_instance_valid(world):
-				_draw_stir_markers()
 		1:
 			if is_instance_valid(world):
 				var r := play_rect_on_screen()
@@ -491,26 +480,6 @@ func _draw_screen() -> void:
 			for row in clock_list:
 				_text(_screen_marks, Vector2(3, y), "%s ×%s" % [row.id, row.scale], WHITE if row.live else DIM)
 				y += 10.0
-
-
-## Mode 2, in screen pixels: a magenta square and "stir N" at the play rect's edge for each lurker off
-## screen with its eye open (stir > 0), so the laptop look can see stirring before 1.27's cue. Placed
-## like mode 1's play rect: the game's rect, offset by the view of the same tick.
-func _draw_stir_markers() -> void:
-	var play := world.play_rect()
-	var origin := world.light_rect().position
-	for n: Node in get_tree().get_nodes_in_group(&"predator"):
-		var l := n as Lurker
-		if l == null or l.stir <= 0 or play.has_point(l.global_position):
-			continue
-		var at := stir_marker_at(play, l.global_position) - origin
-		_screen_marks.draw_rect(Rect2(at - Vector2(2, 2), Vector2(4, 4)), MAGENTA)
-		var s := "stir %d" % l.stir
-		var w := ThemeDB.fallback_font.get_string_size(s, HORIZONTAL_ALIGNMENT_LEFT, -1, FONT_SIZE).x
-		var centre := play.get_center() - origin
-		var tx := at.x + 5.0 if at.x < centre.x else at.x - 5.0 - w
-		var ty := at.y + 3.0 if at.y < centre.y else at.y - 13.0
-		_text(_screen_marks, Vector2(tx, ty), s, MAGENTA)
 
 
 ## World text beside a mark spanning `left`..`right`, on the side that faces the middle of the play

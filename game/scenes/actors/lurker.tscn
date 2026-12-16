@@ -28,7 +28,6 @@ texture = ExtResource("3_eyes")
 
 [node name="Glow" type="PointLight2D" parent="."]
 position = Vector2(0, -4)
-color = Color(1, 0.25, 0.2, 1)
 energy = 0.0
 texture = ExtResource("4_light")
 texture_scale = 0.8

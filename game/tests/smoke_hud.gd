@@ -487,8 +487,8 @@ func test_geometry_and_zones() -> void:
 	# AC10: the parts, after the strips, in order; each a full-rect Control that never takes the mouse.
 	var kids := _gutters().get_children()
 	var kinds := kids.map(func(n: Node) -> String: return (n.get_script() as Script).get_global_name() if n.get_script() != null else n.get_class())
-	check(kinds == ["ColorRect", "ColorRect", "HudFrame", "HudPips", "HudEmbers", "HudSaveIcon", "HudChainNumber", "HudMeter"] and _parts().size() == 6,
-			"Gutters' children: the two strips, then HudFrame, HudPips, HudEmbers, HudSaveIcon and Story 1.26's HudChainNumber and HudMeter, six parts with shapes() (got %s)" % [kinds])
+	check(kinds == ["ColorRect", "ColorRect", "HudFrame", "HudPips", "HudEmbers", "HudSaveIcon", "HudChainNumber", "HudMeter", "HudAlert", "HudEdgeCue"] and _parts().size() == 8,
+			"Gutters' children: the two strips, then HudFrame, HudPips, HudEmbers, HudSaveIcon, Story 1.26's HudChainNumber and HudMeter and Story 1.27's HudAlert and HudEdgeCue, eight parts with shapes() (got %s)" % [kinds])
 	var parts: Array = kids.slice(2)
 	check(parts.all(func(c: Control) -> bool: return c.get_global_rect() == Rect2(0, 0, VIEW.x, VIEW.y) and c.mouse_filter == Control.MOUSE_FILTER_IGNORE and c.scene_file_path == ""),
 			"...each part a full-rect Control at (0, 0) that ignores the mouse, built in code (no .tscn)")

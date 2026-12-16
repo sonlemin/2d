@@ -14,6 +14,9 @@ const SPARK_COUNT := 14  ## particles per pogo spark burst; presentation (M1 val
 const INVULN_BLINK_HZ := 2.5  ## Hz the player blinks while invulnerable (GDD Combat damage table "blinking at 2.5 Hz"; UX-DR125 blinks are 2.5 Hz).
 const INVULN_LIT := 0.625  ## fraction of each blink period drawn lit (M1: 0.25 s of 0.4 s), so the player is visible more than not.
 const EYE_PULSE_HZ := 2.0  ## Hz of the lurker's telegraph eye pulse, a smooth sine (GDD Predators "pulse at 2 Hz"; the pulse cap is 2 Hz, so nothing may raise it; was lurker.EYE_PULSE_HZ).
+const ALERT_PULSE_HZ := 2.0  ## Hz of the gutter alert frame's pulse, a smooth sine in real time (GDD Predators: Lurker "a pulsing red frame (≤ 2 Hz)"; the pulse cap is 2 Hz, so nothing may raise it; Story 1.27).
+const ALERT_DIM := 0.4  ## alpha of the alert frame at the bottom of its pulse: still a clear red line, since the frame must never read as gone (Story 1.27 D5; the spines give no depth: default, reviewed at 1.30).
+const EDGE_GLOW_HZ := 2.0  ## Hz of the edge cue's glow, between its floor and full predator red (EXPERIENCE A12: "the glow pulses at 2 Hz, matching the lurker eye pulse"; within the pulse cap; Story 1.27).
 const STEADY_ALPHA := 0.5  ## alpha a blink holds instead under reduce flashing (UX-DR126 "steady transparency"): still clearly visible.
 const POPUP_RISE := 14.0  ## px a popup rises over its life; presentation (M1 value, was inline).
 const POPUP_TIME := 0.6  ## s a popup lives (EXPERIENCE Game Feel, Bank: "rises and fades over 600 ms"; was 0.85 s: a 0.6 s fade after 0.25 s).
@@ -105,6 +108,16 @@ const EFFECTS := {
 			why = "once per chain broken by a hit or a death, and hits are at least the 0.6 s invulnerability apart: the lit segments fall and fade over 18 ticks (hud_meter.gd); the alpha only falls, so nothing brightens, and the outlines they leave are drawn at once"},
 	&"ember_fly": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "reduced motion: no flight, the count is shown at once",
 			why = "at most 5 embers of 5 x 5 px fly from a bank into the carried row over 30 ticks (hud_embers.gd): steady amber on the move, no change of brightness"},
+	&"alert_frame": {kind = Kind.PULSE, hz = ALERT_PULSE_HZ, fn = "alert_alpha", reduced = "reduce flashing: solid, no pulse",
+			why = "the 1 px predator-red frame around both gutters while a lurker telegraphs (hud_alert.gd, Story 1.27): its alpha moves between ALERT_DIM and 1.0 at 2 Hz, from full on the tick it appears, and never restarts while it shows; it shows at least 24 ticks, so it appears at most 3 times a second (UX-DR39, UX-DR126)"},
+	&"alert_eye": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
+			why = "the 7 x 5 eye in the right gutter (hud_alert.gd): solid, never pulsing, so the alert never rests on brightness alone (UX-DR129); it shows and hides with the frame, and the frame's 24-tick minimum holds it to 3 appearances a second at most"},
+	&"edge_glow": {kind = Kind.PULSE, hz = EDGE_GLOW_HZ, fn = "glow_mix", reduced = "reduce flashing: steady at full strength",
+			why = "the 2 px strip beside the off-screen edge eye (hud_edge_cue.gd, Story 1.27): its core moves between the zone's glow floor and full predator red at 2 Hz and is never weaker than the floor (UX-DR9), so the pulse is a small change of one colour, about 1.2 : 1"},
+	&"edge_cue": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
+			why = "the eye at the play-area edge for a lurker stirring off screen (hud_edge_cue.gd): its picture (none, half, open) changes at most once per 21 ticks (HudEdgeCue.STEP_TICKS), under 3 changes a second however the lurker flips across the edge; its height follows the lurker, which is motion"},
+	&"cost_hatch": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
+			why = "diagonal lines in the gutter colour over the lit meter segments a Flare Toss would spend (hud_meter.gd, Story 1.27): a change of shape, not of brightness; it follows the alert frame's hold, a lurker's stir step (0.35 s) and a hunt, and the player's own hits and tosses"},
 	&"camera_shake": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "shake off: none (CameraRig asks shake_on())",
 			why = "part of the hit burst: World kicks the rig on Player.hit_burst, never on pogo_hit (burst_allowed())"},
 	&"light_kick": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
@@ -256,9 +269,32 @@ static func flicker_next(frame: int, ticks_since_change: int, on: bool) -> int:
 	return 0
 
 
-## 0..1 sine at `hz`, the shape of every smooth pulse (the lurker's eyes; the alert frame, 1.27).
+## 0..1 sine at `hz`, the shape of every smooth pulse (the lurker's eyes; the alert frame and the
+## edge cue's glow, Story 1.27, through alert_alpha() and glow_mix()).
 static func pulse(t: float, hz: float) -> float:
 	return 0.5 + 0.5 * sin(t * TAU * hz)
+
+
+## The gutter alert frame's alpha `ticks` physics ticks after it appeared (Story 1.27 D5): 1.0 on
+## tick 0, so the frame is at its strongest on the tick it appears, then a sine down to ALERT_DIM
+## and back at ALERT_PULSE_HZ. Never outside [ALERT_DIM, 1.0]. 1.0 throughout under reduce
+## flashing (UX-DR126: "solid, no pulse"). HUD ticks are real time: 60 a second through a hitstop
+## and a pause, which is the time NFR8's cap is counted in.
+static func alert_alpha(ticks: int) -> float:
+	if reduce_flashing():
+		return 1.0
+	var t := float(ticks) / Engine.physics_ticks_per_second
+	# A quarter period ahead: the sine starts at its peak.
+	return ALERT_DIM + (1.0 - ALERT_DIM) * pulse(t + 0.25 / ALERT_PULSE_HZ, ALERT_PULSE_HZ)
+
+
+## How far the edge cue's glow is from its floor (0.0) toward full predator red (1.0) on physics
+## frame `now` (Story 1.27 D6, D12). The floor is the weakest the glow may be (UX-DR9), so the
+## mix only ever adds to it. 1.0 under reduce flashing: the strongest steady signal.
+static func glow_mix(now: int) -> float:
+	if reduce_flashing():
+		return 1.0
+	return pulse(float(now) / Engine.physics_ticks_per_second, EDGE_GLOW_HZ)
 
 
 ## The hit spark (Story 1.16 D6): the Player plays it on each body a swing kills, when the hit

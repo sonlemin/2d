@@ -9,6 +9,9 @@ extends RefCounted
 ## It also builds the two pages of Story 1.26's art sheet (digits_page(), zero_page()): the forty
 ## digits, the link icon candidates and the chain at 0 in two roles, for sonlm's picks (all made
 ## 2026-12-10: the four sizes, icon A, the `0` in LABEL; the pages stay as the record).
+## And Story 1.27's art sheet (cue_page(), alert_page(), cue_shapes()): the edge eye with three
+## glow variants, the alert frame and eye, and the cost hatch, one sheet per zone, for sonlm's
+## picks at that story's Task 3.
 ## A helper, not a test (no test_/smoke_ prefix), and no class_name:
 ##   const DeckMock := preload("res://tests/deck_mock.gd")
 
@@ -28,6 +31,43 @@ const LANTERN := ["..XXX..", ".X...X.", ".X.X.X.", ".X.X.X.", ".X...X.", ".XXXXX
 ## ring they replace read as the digit 0: sonlm, 2026-12-10). sonlm picked A; B stays for the sheet.
 const LINK_A := LINK  ## A: two joined links
 const LINK_B := [".......", ".XXXXX.", "X.....X", "X.....X", "X.....X", ".XXXXX.", "......."]  ## B: a link on its side
+## Story 1.27 Task 2: the sheet's own copies (the sheet was drawn before the parts were built).
+## DESIGN Shapes: the open and the half-open eye; the hatch is DESIGN Components' "1 px lines from
+## top-left to bottom-right every 3 px" on a 12 x 6 segment.
+const EYE_OPEN := ["..XXX..", ".X...X.", "X..X..X", ".X...X.", "..XXX.."]
+const EYE_HALF := [".XXXXX.", "X..X..X", ".XXXXX."]
+const HATCH := ["X..X..X..X..", ".X..X..X..X.", "..X..X..X..X", "X..X..X..X..", ".X..X..X..X.", "..X..X..X..X"]
+const ALERT_DIM := 0.4  ## the alert frame's alpha at the bottom of its pulse (Story 1.27 AC3, a default)
+const ALERT_EYE_TOP := 68  ## DESIGN spacing alert-eye-top
+## The glow's three candidates (Story 1.27 D11): variant -> [core rows, tail rows at each end]. A
+## 2 px strip between the gutter and the eye; the core is opaque, the tails predator red at
+## GLOW_TAIL_ALPHA.
+const GLOWS := {"A": [9, 2], "B": [5, 2], "C": [15, 3]}
+const GLOW_TAIL_ALPHA := 0.5
+const EDGE_EYE_X := {-1: 62, 1: 411}  ## DESIGN In-world UI positions: "x 62 left, x 411 right"
+const EDGE_GLOW_X := {-1: 60, 1: 418}  ## the two play-area columns between the gutter and the eye
+## The cue page's cells: 48 x 36 px of the view at one edge of the play area, each with one cue on
+## its middle row. Six columns (a variant's half and open eye), four rows (CUE_ROWS).
+const CUE_CELL := Vector2i(48, 36)
+const CUE_CELL_X := {-1: 48, 1: 384}  ## a cell's left edge in the view: 12 px of gutter, the 4 px band, the wall and 16 px of the room
+const CUE_COLS := [["A", 1], ["A", 2], ["B", 1], ["B", 2], ["C", 1], ["C", 2]]  ## [variant, shown: 1 half, 2 open]
+## [caption, side (-1 left, 1 right), backdrop ("dark" or "lit"), the glow's core at full red].
+const CUE_ROWS := [
+	["left edge, dark wall, glow weakest", -1, "dark", false],
+	["left edge, dark wall, glow strongest", -1, "dark", true],
+	["left edge, lit wall, glow weakest", -1, "lit", false],
+	["right edge, dark wall, glow weakest", 1, "dark", false],
+]
+const CUE_ORIGIN := Vector2i(24, 40)  ## the first cell's top-left on the page
+const CUE_PITCH := Vector2i(76, 56)  ## cell to cell
+## The alert page's strips, 8 px of play surface and one right gutter each: [links, the frame's
+## alpha or -1 for no alert, caption]. The hatch is on every one, as play would show it.
+const ALERT_STRIPS := [
+	[12, 1.0, "full"], [12, ALERT_DIM, "dim"], [20, 1.0, "full"], [20, ALERT_DIM, "dim"],
+	[2, -1.0, "hatch"], [5, -1.0, "hatch"], [8, -1.0, "hatch"],
+]
+const STRIP_W := 68
+
 ## A test literal, never in strings.csv and never story copy (NR2): two pangrams, DESIGN's
 ## slot-detail format at a real line length, and the digits with Latin-1.
 const BODY_LINES := [
@@ -155,6 +195,83 @@ static func zero_page() -> Control:
 		# stand at the same x as the last zone's.
 		_rect(root, Rect2(x, 0, 160, 1), Palettes.role_in(zone, Palettes.Role.HP), &"")
 	return root
+
+
+## Story 1.27's art sheet, the edge cue (Task 2, AC13): one cue as {rect, color} in view pixels.
+## `side` -1 left or 1 right, `row` the eye's centre row, `shown` 1 (half) or 2 (open), `variant`
+## a GLOWS key, `core` the glow core's colour (the zone's floor at its weakest, predator red at
+## its strongest). The eye is solid predator red and shares no pixel with the glow.
+static func cue_shapes(side: int, row: int, shown: int, variant: String, core: Color) -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	var rows: int = GLOWS[variant][0]
+	var tail: int = GLOWS[variant][1]
+	@warning_ignore("integer_division")
+	var top := row - rows / 2
+	var gx: int = EDGE_GLOW_X[side]
+	out.append({rect = Rect2(gx, top, 2, rows), color = core})
+	out.append({rect = Rect2(gx, top - tail, 2, tail), color = Color(Palettes.RED, GLOW_TAIL_ALPHA)})
+	out.append({rect = Rect2(gx, top + rows, 2, tail), color = Color(Palettes.RED, GLOW_TAIL_ALPHA)})
+	var grid: Array = EYE_OPEN if shown == 2 else EYE_HALF
+	@warning_ignore("integer_division")
+	var at := Vector2i(EDGE_EYE_X[side], row - grid.size() / 2)
+	for y in grid.size():
+		var line: String = grid[y]
+		for x in line.length():
+			if line[x] == "X":
+				out.append({rect = Rect2(at.x + x, at.y + y, 1, 1), color = Palettes.RED})
+	return out
+
+
+## Every cell of the cue page: {at (its top-left on the page), side, wall, full, variant, shown}.
+## screenshot.gd fills each with its backdrop (a piece of a real render of the shaft in violet; flat
+## colours in the zones that have no wall art before E4) and paints cue_shapes() over it.
+static func cue_cells() -> Array[Dictionary]:
+	var out: Array[Dictionary] = []
+	for j in CUE_ROWS.size():
+		for i in CUE_COLS.size():
+			out.append({at = CUE_ORIGIN + Vector2i(CUE_PITCH.x * i, CUE_PITCH.y * j), side = CUE_ROWS[j][1], wall = CUE_ROWS[j][2],
+					full = CUE_ROWS[j][3], variant = CUE_COLS[i][0], shown = CUE_COLS[i][1]})
+	return out
+
+
+## The cue page without its cells: the fill and the captions. Captions are test literals.
+static func cue_page(zone: StringName, real_walls: bool) -> Control:
+	var label := Palettes.role_in(zone, Palettes.Role.LABEL)
+	var hp := Palettes.role_in(zone, Palettes.Role.HP)
+	var root := _page(Palettes.role_in(zone, Palettes.Role.GUTTER))
+	_text(root, "%s: the eye at the edge, glow A, B, C" % zone, Vector2(4, 6), hp, &"")
+	_text(root, "walls from the game" if real_walls else "flat colours: no wall art in this zone before E4", Vector2(240, 6), label, &"")
+	for i in CUE_COLS.size():
+		_text(root, "%s %s" % [CUE_COLS[i][0], "half" if CUE_COLS[i][1] == 1 else "open"], Vector2(CUE_ORIGIN.x + CUE_PITCH.x * i, 22), hp, &"")
+	for j in CUE_ROWS.size():
+		_text(root, CUE_ROWS[j][0], Vector2(CUE_ORIGIN.x, CUE_ORIGIN.y + CUE_PITCH.y * j + CUE_CELL.y + 4), label, &"")
+	return root
+
+
+## Story 1.27's art sheet, the gutter (Task 2, AC13): the right gutter with the alert frame at
+## full strength and at its dimmest, the alert eye and the cost hatch at 12 and 20 links, then the
+## hatch alone at 2, 5 and 8 links (20 is on the fourth strip).
+static func alert_page(zone: StringName) -> Control:
+	var root := _page(Palettes.role_in(zone, Palettes.Role.SURFACE))
+	for i in ALERT_STRIPS.size():
+		var strip: Array = ALERT_STRIPS[i]
+		_alert_gutter(root, STRIP_W * i + 8, zone, strip[0], strip[1], strip[2])
+	return root
+
+
+## One right gutter at `x` as an alert shows it: `count` links with the top flare_cost(count)
+## lit segments hatched in the gutter colour; with `frame_alpha` >= 0 the 1 px predator-red frame
+## at that alpha and the solid alert eye.
+static func _alert_gutter(root: Control, x: int, zone: StringName, count: int, frame_alpha: float, caption: String) -> void:
+	var dx := x - 420
+	_right_gutter(root, x, zone, count, Palettes.AMBER, LINK, caption)
+	var cost := ChainState.flare_cost(count)
+	for n in range(count - cost + 1, count + 1):
+		_bitmap(root, Vector2(444 + dx, 258 - 9 * (n - 1)), HATCH, Palettes.role_in(zone, Palettes.Role.GUTTER), &"")
+	if frame_alpha < 0.0:
+		return
+	_outline(root, Rect2(x, 0, 60, 270), Color(Palettes.RED, frame_alpha), &"")
+	_bitmap(root, Vector2(447 + dx, ALERT_EYE_TOP), EYE_OPEN, Palettes.RED, &"")
 
 
 static func _page(fill: Color) -> Control:

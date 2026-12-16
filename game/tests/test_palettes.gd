@@ -19,6 +19,14 @@ const GUTTER_PCT := 55  ## DESIGN colors: "Gutter fill: zone index 0 darkened to
 
 const AMBER := "ffd27a"  ## DESIGN colors chain-amber (UX-DR1)
 const RED := "d9473f"  ## DESIGN colors predator-red (UX-DR2)
+## Story 1.27 AC4: M1's reds as patterns. DESIGN Colors: "The M1 code uses #ff594d for the alert"
+## (also written Color(1, 0.35, 0.3)); the M1 lurker glow was Color(1, 0.25, 0.2). Anchored on
+## `Color(` and closed after the third number, so 0.1, … and …, 0.25 are other colours.
+const M1_REDS: Array[String] = [
+	"(?i)ff594d",
+	"Color\\(\\s*1(\\.0+)?\\s*,\\s*0?\\.350*\\s*,\\s*0?\\.30*\\s*[,)]",
+	"Color\\(\\s*1(\\.0+)?\\s*,\\s*0?\\.250*\\s*,\\s*0?\\.20*\\s*[,)]",
+]
 ## DESIGN.md per zone, in DESIGN order: the front-matter `colors` and `components.zone-roles`
 ## (world 0–3, gutter, the six roles), Colors > Contrast floors (every ratio as hundredths, on the
 ## gutter / on the play area; `was`: the base index before its override) and the edge-cue glow floor
@@ -77,6 +85,7 @@ func run() -> void:
 	_test_game_palette()
 	_test_zones()
 	_test_spark()
+	_test_m1_red()
 	await _test_deck_mock()
 	Game.reset_for_tests()
 	print("PASS" if _fail == 0 else "FAILED (%d)" % _fail)
@@ -320,6 +329,15 @@ func _test_game_palette() -> void:
 	check(bad.is_empty(), "color(role) is DESIGN's umber colour for all six roles (wrong: %s)" % [bad])
 	p.reset()
 	check(p.zone() == &"dusk" and _changed == 2, "reset() goes back to dusk, emitting changed (got %s, %d)" % [p.zone(), _changed])
+	# Story 1.27 AC4 (D7): the HUD reads the edge cue's glow floor through the instance, never by zone id.
+	var glows := []
+	for zone: StringName in DESIGN:
+		p.set_zone(zone)
+		glows.append(p.glow().to_html(false))
+	p.reset()
+	_changed = 2
+	check(glows == [DESIGN[&"dusk"].glow, DESIGN[&"umber"].glow, DESIGN[&"violet"].glow],
+			"glow() follows set_zone(): DESIGN's floor in dusk, umber and violet (#bb4038, #b23d36, #a63834; got %s)" % [glows])
 	p.set_zone(&"violet")
 	Game.reset_for_tests()
 	check(p.zone() == &"dusk" and Game.palette == p, "Game.reset_for_tests() resets the same instance to dusk (got %s)" % p.zone())
@@ -350,6 +368,64 @@ func _test_zones() -> void:
 		if not Palettes.has_zone(StringName(zone)):
 			off.append("%s: '%s'" % [f, zone])
 	check(not files.is_empty() and off.is_empty(), "every one of the %d files under res://rooms names a zone in Palettes.zones() (off: %s)" % [files.size(), off])
+
+
+## Story 1.27 AC4 (D8): every place of `text` that writes one of M1's two alert reds, as the matched
+## text. Pure. The hex in any case; the two Color() literals with `1` or `1.0`, a leading zero or
+## none, any spacing. A third number that goes on (0.25 for 0.2) is another colour.
+static func m1_red_hits(text: String) -> Array:
+	var out := []
+	for pattern: String in M1_REDS:
+		var re := RegEx.new()
+		re.compile(pattern)
+		for m in re.search_all(text):
+			out.append(m.get_string())
+	return out
+
+
+## Every .gd and .tscn under `dir_path`, sorted.
+static func code_files(dir_path: String, out: Array[String]) -> void:
+	var dir := DirAccess.open(dir_path)
+	if dir == null:
+		return
+	for f in dir.get_files():
+		if f.ends_with(".gd") or f.ends_with(".tscn"):
+			out.append(dir_path.path_join(f))
+	for d in dir.get_directories():
+		code_files(dir_path.path_join(d), out)
+
+
+## Story 1.27 AC4: predator red has one home, Palettes.RED. M1's alert red (the loss popup's hex and
+## its Color() form) and M1's lurker glow colour are in no script and no scene, comments included.
+func _test_m1_red() -> void:
+	var firing := {
+		"modulate = Color(\"#FF594D\")": 1,
+		"c = Color(1, 0.35, 0.3)": 1,
+		"c = Color( 1.0,.35 , 0.3, 1)": 1,
+		"color = Color(1, 0.25, 0.2, 1)": 1,
+		"color = Color(1.0, .25,0.20)": 1,
+		"# was Color(1, 0.25, 0.2) and #ff594d": 2,
+	}
+	var near := ["c = Color(\"#ff594e\")", "c = Color(1, 0.36, 0.3)", "c = Color(1, 0.35, 0.35)", "c = Color(1, 0.25, 0.25, 1)",
+			"c = Color(0.1, 0.25, 0.2)", "c = Color(11, 0.35, 0.3)", "c = Color(1, 0.35, 0.03)", "c = Color(1, 0.25, 2)"]
+	var missed := []
+	for sample: String in firing:
+		if m1_red_hits(sample).size() != firing[sample]:
+			missed.append("%s -> %s" % [sample, m1_red_hits(sample)])
+	check(missed.is_empty(), "m1_red_hits fires on the hex in any case and on both Color() forms, with 1 or 1.0, .35 or 0.35, any spacing (missed: %s)" % [missed])
+	var wrong := []
+	for sample: String in near:
+		if not m1_red_hits(sample).is_empty():
+			wrong.append("%s -> %s" % [sample, m1_red_hits(sample)])
+	check(wrong.is_empty(), "...and is quiet on the near-misses: #ff594e, Color(1, 0.36, 0.3), a longer third number, another first number (fired: %s)" % [wrong])
+	var files: Array[String] = []
+	code_files("res://scripts", files)
+	code_files("res://scenes", files)
+	var hits := []
+	for f in files:
+		for h: String in m1_red_hits(FileAccess.get_file_as_string(f)):
+			hits.append("%s: %s" % [f, h])
+	check(files.size() > 40 and hits.is_empty(), "no M1 red in the %d .gd and .tscn files under res://scripts and res://scenes: predator red is Palettes.RED alone (found: %s)" % [files.size(), hits])
 
 
 ## AC3 (D8): the spark is the reserved amber exactly, not M1's #ffd17a.

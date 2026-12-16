@@ -20,8 +20,23 @@ extends Node
 ## 12 links, the four strips side by side: 480x270, so the x2 file is 960x540 and shows the
 ## number at Deck size when it is viewed 11.3 cm wide. The hud_<zone> shots above hold 72 hits, so
 ## their right gutter shows 20 links.
+## Then Story 1.27's art sheet (AC13): alert_sheet_<zone>_x2.png and _x3.png for every zone, two
+## 480x270 pages one above the other. Top: the edge eye, half and open, with the glow's variants A,
+## B and C, at the left and the right edge of the play area, each on the same piece of backdrop: in
+## violet a piece of a real render of the shaft (the 4 px band beside the gutter and the wall, dark
+## and lit by a chain of 20), in dusk and umber flat colours (no wall art before E4). Bottom: the
+## right gutter with the alert frame at alpha 1.0 and at its dimmest, the alert eye and the cost
+## hatch at 12 and 20 links, and the hatch alone at 2, 5 and 8.
+## Then the real alert HUD (Story 1.27 AC13): hud_alert_<zone>_x2.png and _x3.png for every zone,
+## two whole views of world.tscn one above the other, at 12 links. Top: a lurker telegraphing on
+## screen (the frame at full strength, the alert eye, the hatch). Bottom: a lurker stirring under
+## the view (the open edge eye in the bottom corner with its glow at its weakest, the hatch). The
+## lurker is spawned by the tool and its tick is stopped, so the state holds; the HUD's own tick
+## is stopped on the tick the picture wants. The 1.25 and 1.26 shots above must show none of the
+## three warnings, and each says FAILED if it does.
 
 const WorldScene := preload("res://scenes/world/world.tscn")
+const LurkerScene := preload("res://scenes/actors/lurker.tscn")
 const DeckMock := preload("res://tests/deck_mock.gd")
 ## Zone -> [room, entry] for the HUD shots: the shipped shaft is violet; the other two zones have
 ## only test rooms until E4 (t_zone_b has no P: the player hangs in its top opening, tick stopped).
@@ -29,9 +44,12 @@ const HUD_ROOMS := {&"violet": [&"m1_shaft", &"spawn"], &"dusk": [&"t_zone_a", &
 const HUD_CARRIED := 386  ## the 1.18 look's number (ledger: "1240 easy, 386 harder")
 const HUD_HITS := 72  ## counted hits for a four-digit held pile: 210 for the first 20 links, then 52 x 20 = +1250
 const CHAIN_COUNTS: Array[int] = [0, 4, 7, 12]  ## Story 1.26 AC14: one count at each of the four digit sizes
+const ALERT_LINKS := 12  ## Story 1.27 AC13: the chain in the hud_alert shots: a toss would spend 6, so segments 7 to 12 are hatched
+const ALERT_HATCHED := 6  ## GDD Flare Toss: half of 12, rounded up
 const CHAIN_STRIP := 120  ## px of the view's right edge in each strip: the right gutter and as much play area beside it
 
 var _hud_player: Player
+var _lit_row := 135  # the player's row in the view when the shaft backdrop was shot
 
 
 func _shoot(path: String) -> void:
@@ -96,6 +114,9 @@ func _shoot_hud(out: String, zone: StringName, n: int) -> bool:
 	if labels.size() != 2 or (labels[0] as Label).text != "+1250" or (labels[1] as Label).text != str(HUD_CARRIED):
 		print("FAILED hud_%s: the HUD's two counts are not +1250 and %d (got %s)" % [zone, HUD_CARRIED, labels.map(func(l: Label) -> String: return l.text)])
 		ok = false
+	if not _no_warning(world):
+		print("FAILED hud_%s_x%d: a frame, a cue or a hatch is drawn in a room with no stirring lurker" % [zone, n])
+		ok = false
 	world.queue_free()
 	await _frames(1)
 	return ok
@@ -129,12 +150,114 @@ func _shoot_chain(out: String, zone: StringName) -> bool:
 			print("FAILED hud_chain_%s: count %d rendered %s at chain %d" % [zone, CHAIN_COUNTS[i], img.get_size(), player.chain.count])
 			ok = false
 			continue
+		if not _no_warning(world):
+			print("FAILED hud_chain_%s: a frame, a cue or a hatch is drawn in a room with no stirring lurker" % zone)
+			ok = false
 		img.convert(Image.FORMAT_RGBA8)
 		sheet.blit_rect(img, Rect2i(480 - CHAIN_STRIP, 0, CHAIN_STRIP, 270), Vector2i(CHAIN_STRIP * i, 0))
 	for n: int in [2, 3]:
 		var scaled := sheet.duplicate() as Image
 		scaled.resize(sheet.get_width() * n, sheet.get_height() * n, Image.INTERPOLATE_NEAREST)
 		var path := out.path_join("hud_chain_%s_x%d.png" % [zone, n])
+		var err := scaled.save_png(path)
+		print(("saved " if err == OK else "FAILED ") + path)
+		ok = ok and err == OK
+	world.queue_free()
+	await _frames(1)
+	return ok
+
+
+## The three parts Story 1.27's warnings are drawn by, under `world`'s gutters.
+func _alert_parts(world: World) -> Dictionary:
+	var out := {}
+	for part in world.get_node("UI/Gutters").get_children():
+		if part is HudAlert:
+			out.alert = part
+		elif part is HudEdgeCue:
+			out.cue = part
+		elif part is HudMeter:
+			out.meter = part
+	return out
+
+
+## True when `world`'s HUD draws no alert frame, no edge cue and no cost hatch.
+func _no_warning(world: World) -> bool:
+	var parts := _alert_parts(world)
+	return not (parts.alert as HudAlert).shown() and (parts.cue as HudEdgeCue).shapes().is_empty() and (parts.meter as HudMeter).hatched() == 0
+
+
+## Story 1.27 AC13: one zone's alert HUD on the real World, two whole views one above the other
+## (480x540), saved x2 and x3 with nearest.
+func _shoot_alert(out: String, zone: StringName) -> bool:
+	Game.reset_for_tests()
+	var world: World = WorldScene.instantiate()
+	world.start_room = HUD_ROOMS[zone][0]
+	world.start_entry = HUD_ROOMS[zone][1]
+	world.player_spawned.connect(_on_hud_spawned)  # before add_child: the first spawn is inside it
+	add_child(world)
+	var player := _hud_player
+	player.set_physics_process(false)
+	Game.display.set_process(false)
+	Game.display.apply(Vector2i(960, 540))
+	for i in ALERT_LINKS:
+		player.chain.add_hit()
+	var room := world.current_room()
+	var gutters := world.get_node("UI/Gutters")
+	var parts := _alert_parts(world)
+	var alert := parts.alert as HudAlert
+	var cue := parts.cue as HudEdgeCue
+	var meter := parts.meter as HudMeter
+	var sheet := Image.create(480, 540, false, Image.FORMAT_RGBA8)
+	var ok := true
+	# Top: a lurker in the left wall, level with the player, telegraphing. Its tick is stopped, so
+	# its look is set by hand: eyes open, casting their glow.
+	var near := room.spawn(LurkerScene, Vector2(8.0, player.global_position.y - 16.0)) as Lurker
+	near.set_physics_process(false)
+	near.force(Lurker.State.TELEGRAPH, player.light_source)
+	(near.get_node("Eyes") as Sprite2D).modulate.a = 1.0
+	near.call(&"_update_look")
+	for i in 10:
+		await get_tree().physics_frame
+		if alert.shown():
+			break
+	for i in 30:  # one whole pulse: the frame is at full strength again
+		await get_tree().physics_frame
+	gutters.set_physics_process(false)
+	await _frames(3)
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	if img.get_size() != Vector2i(480, 270) or not alert.shown() or meter.hatched() != ALERT_HATCHED or not cue.shapes().is_empty():
+		print("FAILED hud_alert_%s: the telegraph view rendered %s with the frame %s, %d hatched, %d cue shapes" % [zone, img.get_size(), alert.shown(), meter.hatched(), cue.shapes().size()])
+		ok = false
+	else:
+		img.convert(Image.FORMAT_RGBA8)
+		sheet.blit_rect(img, Rect2i(0, 0, 480, 270), Vector2i.ZERO)
+	# Bottom: that lurker gone, another one under the view, stirring with its eye open.
+	gutters.set_physics_process(true)
+	near.queue_free()
+	var under := room.spawn(LurkerScene, Vector2(8.0, world.play_rect().end.y + 30.0)) as Lurker
+	under.set_physics_process(false)
+	under.stir = 2
+	for i in 120:
+		await get_tree().physics_frame
+		# The frame's minimum is over, the cue is up, and the tick just drawn has the glow at its
+		# weakest (frame 23 of the glow's 30): the hardest picture to read.
+		if not alert.shown() and not cue.shapes().is_empty() and (Engine.get_physics_frames() - 1) % 30 == 23:
+			break
+	gutters.set_physics_process(false)
+	await _frames(3)
+	await RenderingServer.frame_post_draw
+	img = get_viewport().get_texture().get_image()
+	if img.get_size() != Vector2i(480, 270) or alert.shown() or meter.hatched() != ALERT_HATCHED or cue.shapes().is_empty():
+		print("FAILED hud_alert_%s: the stirring view rendered %s with the frame %s, %d hatched, %d cue shapes" % [zone, img.get_size(), alert.shown(), meter.hatched(), cue.shapes().size()])
+		ok = false
+	else:
+		img.convert(Image.FORMAT_RGBA8)
+		sheet.blit_rect(img, Rect2i(0, 0, 480, 270), Vector2i(0, 270))
+	for n: int in [2, 3]:
+		var scaled := sheet.duplicate() as Image
+		scaled.resize(sheet.get_width() * n, sheet.get_height() * n, Image.INTERPOLATE_NEAREST)
+		var path := out.path_join("hud_alert_%s_x%d.png" % [zone, n])
 		var err := scaled.save_png(path)
 		print(("saved " if err == OK else "FAILED ") + path)
 		ok = ok and err == OK
@@ -168,6 +291,102 @@ func _shoot_sheet(out: String) -> bool:
 		var scaled := sheet.duplicate() as Image
 		scaled.resize(480 * n, 540 * n, Image.INTERPOLATE_NEAREST)
 		var path := out.path_join("digits_sheet_x%d.png" % n)
+		var err := scaled.save_png(path)
+		print(("saved " if err == OK else "FAILED ") + path)
+		ok = ok and err == OK
+	return ok
+
+
+## A 480x270 render of `page`, which is freed; null when the render is another size.
+func _render_page(page: Control, what: String) -> Image:
+	add_child(page)
+	await _frames(3)
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	remove_child(page)
+	page.queue_free()
+	await _frames(1)
+	if img.get_size() != Vector2i(480, 270):
+		print("FAILED %s rendered %s, not 480x270" % [what, img.get_size()])
+		return null
+	img.convert(Image.FORMAT_RGBA8)
+	return img
+
+
+## The shaft as the game draws it, the player beside the left wall with a chain of 20: the wall
+## is lit level with the player and dark at the bottom of the view and on the right.
+func _shoot_shaft_backdrop() -> Image:
+	Game.reset_for_tests()
+	var world: World = WorldScene.instantiate()
+	world.player_spawned.connect(_on_hud_spawned)  # before add_child: the first spawn is inside it
+	add_child(world)
+	var player := _hud_player
+	player.set_physics_process(false)
+	for i in ChainState.MAX_CHAIN:
+		player.chain.add_hit()
+	for tick in 30:  # the light eases to the chain's radius
+		await get_tree().physics_frame
+	await _frames(3)
+	await RenderingServer.frame_post_draw
+	var img := get_viewport().get_texture().get_image()
+	_lit_row = int(world.view_position(player.global_position).y)
+	world.queue_free()
+	await _frames(1)  # World's CanvasModulate is gone before a page draws
+	if img.get_size() != Vector2i(480, 270):
+		print("FAILED alert_sheet: the shaft rendered %s, not 480x270" % img.get_size())
+		return null
+	img.convert(Image.FORMAT_RGBA8)
+	return img
+
+
+## A zone with no wall art yet: the gutters and the 4 px band in the gutter colour, the play area
+## in zone index 0 (`lit` false) or with index 2 for a lit wall tile at each edge.
+func _flat_backdrop(zone: StringName, lit: bool) -> Image:
+	var img := Image.create(480, 270, false, Image.FORMAT_RGBA8)
+	img.fill(Palettes.role_in(zone, Palettes.Role.GUTTER))
+	img.fill_rect(Rect2i(64, 0, 352, 270), Palettes.world_in(zone, 0))
+	if lit:
+		for x: int in [64, 400]:
+			img.fill_rect(Rect2i(x, 0, 16, 270), Palettes.world_in(zone, 2))
+	for x: int in [59, 420]:
+		img.fill_rect(Rect2i(x, 0, 1, 270), Palettes.role_in(zone, Palettes.Role.RULE))
+	return img
+
+
+## `color` over every pixel of `rect`, by its alpha.
+static func _paint(img: Image, rect: Rect2i, color: Color) -> void:
+	var solid := Color(color, 1.0)
+	for y in range(rect.position.y, rect.end.y):
+		for x in range(rect.position.x, rect.end.x):
+			img.set_pixel(x, y, img.get_pixel(x, y).lerp(solid, color.a))
+
+
+## Story 1.27 AC13: one zone's art sheet. `shaft` is the real render (violet's backdrop).
+func _shoot_alert_sheet(out: String, zone: StringName, shaft: Image) -> bool:
+	var real := zone == &"violet" and shaft != null
+	var top: Image = await _render_page(DeckMock.cue_page(zone, real), "alert_sheet_%s: the cue page" % zone)
+	var bottom: Image = await _render_page(DeckMock.alert_page(zone), "alert_sheet_%s: the alert page" % zone)
+	if top == null or bottom == null:
+		return false
+	var backdrops := {"dark": shaft if real else _flat_backdrop(zone, false), "lit": shaft if real else _flat_backdrop(zone, true)}
+	# The dark piece is cut at the bottom of the view, the lit one level with the player.
+	var rows := {"dark": 240, "lit": _lit_row if real else 135}
+	for cell: Dictionary in DeckMock.cue_cells():
+		var row: int = rows[cell.wall]
+		var from := Rect2i(DeckMock.CUE_CELL_X[cell.side], row - DeckMock.CUE_CELL.y / 2, DeckMock.CUE_CELL.x, DeckMock.CUE_CELL.y)
+		top.blit_rect(backdrops[cell.wall], from, cell.at)
+		var core: Color = Palettes.RED if cell.full else Palettes.glow_floor(zone)
+		for shape: Dictionary in DeckMock.cue_shapes(cell.side, row, cell.shown, cell.variant, core):
+			var r := Rect2i(shape.rect)
+			_paint(top, Rect2i(r.position - from.position + cell.at, r.size), shape.color)
+	var sheet := Image.create(480, 540, false, Image.FORMAT_RGBA8)
+	sheet.blit_rect(top, Rect2i(0, 0, 480, 270), Vector2i.ZERO)
+	sheet.blit_rect(bottom, Rect2i(0, 0, 480, 270), Vector2i(0, 270))
+	var ok := true
+	for n: int in [2, 3]:
+		var scaled := sheet.duplicate() as Image
+		scaled.resize(480 * n, 540 * n, Image.INTERPOLATE_NEAREST)
+		var path := out.path_join("alert_sheet_%s_x%d.png" % [zone, n])
 		var err := scaled.save_png(path)
 		print(("saved " if err == OK else "FAILED ") + path)
 		ok = ok and err == OK
@@ -222,11 +441,17 @@ func run() -> void:
 		mock.queue_free()
 		await _frames(1)
 	ok = await _shoot_sheet(out) and ok
+	var shaft: Image = await _shoot_shaft_backdrop()
+	ok = shaft != null and ok
+	for zone: StringName in Palettes.zones():
+		ok = await _shoot_alert_sheet(out, zone, shaft) and ok
 	RoomLoader.add_root("res://tests/rooms/zones")
 	for zone: StringName in Palettes.zones():
 		for n: int in [2, 3]:
 			ok = await _shoot_hud(out, zone, n) and ok
 	for zone: StringName in Palettes.zones():
 		ok = await _shoot_chain(out, zone) and ok
+	for zone: StringName in Palettes.zones():
+		ok = await _shoot_alert(out, zone) and ok
 	Game.reset_for_tests()  # the chains above recorded a best chain on Game.slot
 	print("PASS" if ok else "FAILED")

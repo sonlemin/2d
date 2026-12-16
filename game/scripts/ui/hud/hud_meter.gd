@@ -14,6 +14,9 @@ extends Control
 ## The grace bar draws a value the Player counts on game time (ChainState.cling_fraction(), polled
 ## by Gutters every tick): it stands still in a pause and a hitstop because the Player's tick does,
 ## and this part keeps no clock for it. The fall counts physics ticks, 60 a real second.
+## The flare cost hatch (Story 1.27 AC8; UX-DR38): while Gutters says a lurker is a threat, the top
+## lit segments a Flare Toss would spend are drawn hatched, diagonal lines in the gutter colour
+## over the amber: a change of shape, so the cost reads without colour. Never on a falling segment.
 ## Nothing here writes `modulate`: a falling segment's alpha is its own colour's.
 
 ## Ticks (300 ms) a broken chain's segments fall and fade (EXPERIENCE Game Feel, "Chain break").
@@ -33,6 +36,8 @@ var _under := Vector3i(-1, 0, 0)
 var _cling := false  # show_cling()'s last `on`
 var _fraction := 0.0  # show_cling()'s last fraction
 var _grace := 0  # the grace bar's height in px as last drawn; 0 none
+var _cost := false  # show_cost()'s last `on`
+var _hatched := 0  # hatched segments as last drawn
 
 
 func _ready() -> void:
@@ -58,6 +63,7 @@ func show_count(count: int, now: int) -> void:
 		_fall_t = 0
 	_count = count
 	_grace = _grace_height()
+	_hatched = hatched()
 	queue_redraw()
 
 
@@ -82,6 +88,7 @@ func reset(count: int) -> void:
 	_cling = false
 	_fraction = 0.0
 	_grace = 0
+	_hatched = hatched()  # the cost is Gutters' to give, every tick: a new life keeps what it last said
 	queue_redraw()
 
 
@@ -94,6 +101,23 @@ func show_cling(on: bool, fraction: float) -> void:
 	if grace != _grace:
 		_grace = grace
 		queue_redraw()
+
+
+## Once per physics tick from Gutters: `on` while a lurker is a threat (it stirs, telegraphs or
+## hunts; Story 1.27 D3). Redraws only when the hatched set changes; a new count is show_count()'s.
+func show_cost(on: bool) -> void:
+	_cost = on
+	var n := hatched()
+	if n != _hatched:
+		_hatched = n
+		queue_redraw()
+
+
+## How many segments are hatched now, counted from the top of the lit stack: what a Flare Toss
+## would spend (half the chain, rounded up; 0 under 2 links, where no toss happens), while the
+## cost shows. At 8 links that is 4: segments 5 to 8.
+func hatched() -> int:
+	return ChainState.flare_cost(_count) if _cost else 0
 
 
 ## The bar is as tall as the lit stack at a full grace (count segments at the pitch, less the gap
@@ -124,14 +148,20 @@ static func segment(n: int) -> Rect2:
 	return Rect2(HudArt.METER_X, HudArt.METER_BASE_Y - HudArt.METER_PITCH * (n - 1), HudArt.METER_W, HudArt.METER_H)
 
 
-## Every rect drawn now, {rect, color} in screen pixels: the segments, the notch, the falling
-## segments over them, the grace bar.
+## Every rect drawn now, {rect, color} in screen pixels: the segments (whole, hatched or an
+## outline), the notch, the falling segments over them, the grace bar.
 func shapes() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	var empty := Game.palette.color(Palettes.Role.EMPTY)
+	var plain := _count - hatched()  # segments 1 to `plain` are whole; the lit ones above are hatched
 	for n in range(1, HudArt.METER_SEGMENTS + 1):
-		if n <= _count:
+		if n <= plain:
 			out.append({rect = segment(n), color = Palettes.AMBER})
+		elif n <= _count:
+			# The lines in the gutter colour and the rest in amber: every pixel once.
+			var at := Vector2i(segment(n).position)
+			HudArt.add(out, HudArt.runs(HudArt.HATCH, at), Game.palette.color(Palettes.Role.GUTTER))
+			HudArt.add(out, HudArt.runs(HudArt.HATCH, at, 1, "."), Palettes.AMBER)
 		else:
 			HudArt.add(out, HudArt.outline(segment(n)), empty)
 	var beside := segment(HudArt.NOTCH_SEGMENT)
@@ -149,7 +179,8 @@ func shapes() -> Array[Dictionary]:
 	return out
 
 
-## Game.palette.changed, through Gutters: the outlines, the notch and the bar take the new roles.
+## Game.palette.changed, through Gutters: the outlines, the notch, the bar and the hatch's lines
+## take the new roles.
 func refresh() -> void:
 	queue_redraw()
 

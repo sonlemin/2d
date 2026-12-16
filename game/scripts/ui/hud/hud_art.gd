@@ -3,7 +3,8 @@ class_name HudArt
 ## tokens, and the helpers that turn a grid into whole-pixel rectangles. Icons are grids drawn in
 ## code, never PNGs (Q1, sonlm 2026-12-03): a UI icon takes a zone role's colour, which changes
 ## with the room, and the sprite palette has no key a role could tint.
-## A HUD part (HudFrame, HudPips, HudEmbers, HudSaveIcon, HudChainNumber, HudMeter; 1.27 adds its own) is a full-rect
+## A HUD part (HudFrame, HudPips, HudEmbers, HudSaveIcon, HudChainNumber, HudMeter, and Story
+## 1.27's HudAlert and HudEdgeCue) is a full-rect
 ## Control whose shapes() returns every rect it draws now as {rect, color} in screen pixels, and
 ## whose _draw() only plays that list back with play(). So a headless test reads what is drawn, and
 ## nothing in the HUD moves: with physics interpolation on, a Control whose position changes can
@@ -76,6 +77,28 @@ const GRACE_GAP := 2  ## DESIGN spacing grace-bar-gap 2px: the bar's right edge 
 ## The one place the role is named.
 const CHAIN_ZERO_ROLE := Palettes.Role.LABEL
 
+## The warnings (Story 1.27; UX-DR38, UX-DR39, UX-DR40, UX-DR43).
+const ALERT_FRAME := 1  ## DESIGN spacing alert-frame 1px: the alert frame's width, around each gutter
+const ALERT_EYE_TOP := 68  ## DESIGN spacing alert-eye-top 68px: the alert eye's top, under the chain number and over the meter
+const EYE_W := 7  ## DESIGN spacing eye-width 7px
+const EYE_H := 5  ## DESIGN spacing eye-height 5px: the open eye; the half eye is 3 rows on the same centre row
+const EDGE_CUE_INSET := 2  ## DESIGN spacing edge-cue-inset 2px: the play-area edge to the edge eye (x 62 left, x 411 right)
+const EDGE_CUE_MARGIN := 8  ## DESIGN spacing edge-cue-margin 8px: the open edge eye keeps this to the play area's top and bottom
+const HATCH_PITCH := 3  ## DESIGN spacing hatch-pitch 3px: one hatch line to the next
+const PLAY_X := GUTTER_W  ## x 60: the play area's first column (DESIGN Layout: the 360 px between the gutters)
+const PLAY_END := VIEW_W - GUTTER_W  ## x 420: one past the play area's last column
+## The two gutters, left and right: what the alert frame outlines (DESIGN Gutter HUD coordinates,
+## Alert frame: "a 1 px predator-red border around each gutter's edges").
+const GUTTER_RECTS: Array[Rect2] = [Rect2(0, 0, GUTTER_W, VIEW_H), Rect2(PLAY_END, 0, GUTTER_W, VIEW_H)]
+## The edge cue's glow (Story 1.27 D11): a strip on the play-area columns between the gutter and
+## the eye, so the eye stands on the play area and reads at the glow's weakest. Variant A of the
+## art sheet: sonlm's pick over a 5-row and a 15-row core (2026-12-16, "a.A").
+const GLOW_W := 2  ## px: the strip's width, the whole of EDGE_CUE_INSET
+const GLOW_CORE := 9  ## rows of the opaque core, centred on the eye's centre row: this is what meets the 3:1 glow floor (UX-DR9)
+const GLOW_TAIL := 2  ## rows of falloff above and below the core
+const GLOW_TAIL_ALPHA := 0.5  ## the tails' alpha, in predator red
+const CUE_SPACE := GLOW_CORE + 2 * GLOW_TAIL + 1  ## 14 rows: two cues on one side nearer than this would touch, so one is drawn
+
 ## The four 1 px rules' x, left to right: outer, inner, inner, outer (UX-DR18, UX-DR30).
 const RULE_XS: Array[int] = [0, GUTTER_W - RULE, VIEW_W - GUTTER_W, VIEW_W - OUTER_RULE]
 const RULE_WS: Array[int] = [OUTER_RULE, RULE, RULE, OUTER_RULE]  ## each rule's width, in RULE_XS' order
@@ -101,6 +124,17 @@ const EMBER: Array[String] = [".XXX.", "XXXXX", "XXXXX", "XXXXX", ".XXX."]  ## t
 ## them. The rate never changed: 3 changes a second is the cap (Fx.FLICKER_TICKS).
 const EMBER_FLICKER: Array[String] = ["..X..", "XXXXX", "XXXXX", "XXXXX", ".XXX."]
 
+## The predator's eye (DESIGN Shapes), open and half-open: the alert eye in the gutter is the open
+## one, the edge cue steps half -> open as a lurker stirs. Each is its own mirror image, so one
+## grid serves both edges, and both have the pupil on their middle row. DESIGN's 7 x 1
+## closed eye is not here: a lurker with `stir` 0 warns of nothing and draws nothing (Story 1.27 D10).
+const EYE_OPEN: Array[String] = ["..XXX..", ".X...X.", "X..X..X", ".X...X.", "..XXX.."]
+const EYE_HALF: Array[String] = [".XXXXX.", "X..X..X", ".XXXXX."]
+## The flare cost hatch (DESIGN Components: "1 px lines from top-left to bottom-right every
+## hatch-pitch, in the zone gutter colour over the amber fill"): the cells of a 12 x 6 segment
+## drawn in the gutter colour, cell (dx, dy) where dx - dy is a multiple of HATCH_PITCH. 24 of 72.
+const HATCH: Array[String] = ["X..X..X..X..", ".X..X..X..X.", "..X..X..X..X", "X..X..X..X..", ".X..X..X..X.", "..X..X..X..X"]
+
 
 ## True when the ember rows are the stacked block at `pixel_scale`, a `Game.display.scale` (DESIGN Gutter HUD
 ## coordinates): x2 and smaller, which is the Steam Deck, the 960 x 540 web page, x1 and the fit
@@ -112,17 +146,19 @@ static func stacked_at(pixel_scale: float) -> bool:
 
 ## `grid` with its top-left pixel at `at`: one rect per run of X in a row. `scale` draws every
 ## cell that many px square (the stacked embers are the 5 px grid at 2: DESIGN ember-block-icon).
-static func runs(grid: Array, at: Vector2i, scale := 1) -> Array[Rect2]:
+## `cell` is the character whose runs are drawn: "." gives the rest of the grid, so a hatched
+## meter segment draws its lines and its fill with no pixel twice (Story 1.27).
+static func runs(grid: Array, at: Vector2i, scale := 1, cell := "X") -> Array[Rect2]:
 	var out: Array[Rect2] = []
 	for y in grid.size():
 		var row: String = grid[y]
 		var x := 0
 		while x < row.length():
-			if row[x] != "X":
+			if row[x] != cell:
 				x += 1
 				continue
 			var start := x
-			while x < row.length() and row[x] == "X":
+			while x < row.length() and row[x] == cell:
 				x += 1
 			out.append(Rect2(at.x + start * scale, at.y + y * scale, (x - start) * scale, scale))
 	return out

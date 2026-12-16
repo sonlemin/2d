@@ -870,10 +870,10 @@ func test_overlay_light() -> void:
 		pm.draw.connect(_on_draw.bind("player"))
 		fm.draw.connect(_on_draw.bind("flare"))
 		lurkers[1].get_node(^"DevPredatorMarks").draw.connect(_on_draw.bind("lurker"))
-	# The top lurker sits far above the view: an open eye there draws mode 2's stir marker on screen.
+	# The top lurker sits far above the view. With its eye open, the HUD's own edge eye shows it
+	# (Story 1.27): mode 2's magenta stand-in for it is gone, and its label still says "stir 2".
 	var top := lurkers[0] as Lurker
 	top.stir = 2
-	(ov.get_node("Screen/ScreenMarks") as Node2D).draw.connect(_on_draw.bind("screen"))
 	for i in 3:
 		await frames(1)
 	await get_tree().process_frame
@@ -881,8 +881,10 @@ func test_overlay_light() -> void:
 	check(lurker.state == Lurker.State.TELEGRAPH and lurker.target == p.light_source, "(premise) the lurker telegraphs at the player, so its sense line draws (state %s)" % Lurker.State.keys()[lurker.state])
 	check(_draws.get("player", 0) > 0 and _draws.get("flare", 0) > 0 and _draws.get("lurker", 0) > 0,
 			"mode 2 draws the rings and labels on both lights and the label and sense line on the lurker, with no error (got %s)" % [_draws])
-	check(top.stir > 0 and not _world.play_rect().has_point(top.global_position) and _draws.get("screen", 0) > 0,
-			"...and the stir marker for the open-eyed lurker off screen, with no error (stir %d)" % top.stir)
+	var cue: HudEdgeCue = _world.get_node("UI/Gutters").get_children().filter(func(n: Node) -> bool: return n is HudEdgeCue)[0]
+	var methods := (Overlays as Script).get_script_method_list().map(func(m: Dictionary) -> String: return m.name)
+	check(top.stir > 0 and not _world.play_rect().has_point(top.global_position) and not cue.shapes().is_empty() and not methods.has("stir_marker_at") and not methods.has("_draw_stir_markers"),
+			"...and the open-eyed lurker off screen is shown by the HUD's edge eye, with no stand-in marker left in the overlay (stir %d, %d cue shapes)" % [top.stir, cue.shapes().size()])
 	var made: Array = ov.mark_nodes()
 	ov.mode = 3
 	await get_tree().process_frame
@@ -932,16 +934,13 @@ func test_overlay_flare() -> void:
 	await _teardown()
 
 
-## The pure pieces of mode 2: a predator's label and where its stir marker goes.
+## The pure piece of mode 2: a predator's label ("stir N" on its own mark).
 func test_overlay_light_pure() -> void:
 	check(Overlays.light_label(&"player", 84.0) == "player 84 px" and Overlays.light_label(&"flare", 102.2) == "flare 102 px" and Overlays.light_label(&"cache", 80.0) == "cache 80 px",
 			"light labels: the kind and the rule radius in whole px")
 	check(Overlays.predator_label("IDLE", &"", 0) == "IDLE" and Overlays.predator_label("TELEGRAPH", &"flare", 0) == "TELEGRAPH flare"
 			and Overlays.predator_label("HUNT", &"player", 0) == "HUNT player" and Overlays.predator_label("IDLE", &"", 2) == "IDLE stir 2",
 			"predator labels: IDLE, TELEGRAPH flare, HUNT player, IDLE stir 2")
-	var play := Rect2(0, 100, 360, 270)
-	check(Overlays.stir_marker_at(play, Vector2(8, 60)) == Vector2(8, 104) and Overlays.stir_marker_at(play, Vector2(200, 450)) == Vector2(200, 366),
-			"the stir marker sits level with the lurker, 4 px inside the play rect's top or bottom edge")
 
 
 ## Mode 2 across a death: the marks go with the old player's light (extinguished, D5), and the next

@@ -179,8 +179,8 @@ func test_framing() -> void:
 	var want := [Rect2(0, 0, 60, 270), Rect2(420, 0, 60, 270)]
 	check(strips == want, "Gutters' ColorRect children are exactly the two 60 px strips, at screen x 0 and 420 (got %s)" % [strips])
 	# Story 1.25 AC10: the HUD parts follow the strips, so they draw over them, in this order.
-	var order := kids.map(func(n: Node) -> String: return "strip" if n is ColorRect else "frame" if n is HudFrame else "pips" if n is HudPips else "embers" if n is HudEmbers else "save_icon" if n is HudSaveIcon else "chain_number" if n is HudChainNumber else "meter" if n is HudMeter else n.get_class())
-	check(order == ["strip", "strip", "frame", "pips", "embers", "save_icon", "chain_number", "meter"], "...and the six HUD parts follow them: frame, pips, embers, save icon, and Story 1.26's chain number and meter (got %s)" % [order])
+	var order := kids.map(func(n: Node) -> String: return "strip" if n is ColorRect else "frame" if n is HudFrame else "pips" if n is HudPips else "embers" if n is HudEmbers else "save_icon" if n is HudSaveIcon else "chain_number" if n is HudChainNumber else "meter" if n is HudMeter else "alert" if n is HudAlert else "edge_cue" if n is HudEdgeCue else n.get_class())
+	check(order == ["strip", "strip", "frame", "pips", "embers", "save_icon", "chain_number", "meter", "alert", "edge_cue"], "...and the eight HUD parts follow them: frame, pips, embers, save icon, Story 1.26's chain number and meter, and Story 1.27's alert and edge cue, last so the alert frame draws over the rules (got %s)" % [order])
 
 
 func test_chain_and_bank() -> void:

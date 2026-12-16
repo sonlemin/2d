@@ -7,7 +7,8 @@ extends Node
 ## - target choice and retargeting with stand-in lights (FR16, FR21; D6): identity by node, a decoy
 ##   to a decoy, and the decoy kept off screen (review of 1.20);
 ## - stirring off screen, its step limit and the stir-to-hunt guarantee (AC5; D3, D9);
-## - Q1 (the hunt senses off screen, the telegraph doesn't), Q2 (re-sense in the wait), no World.
+## - Q1 (the hunt senses off screen, the telegraph doesn't), Q2 (re-sense in the wait), no World;
+## - the wait after a telegraph that was cut short (Story 1.27 AC2; sonlm, 2026-12-10).
 ## The player's physics is off throughout (placed by hand, the camera snapped), so the play rect is
 ## exact and the only actor deciding anything is the lurker. Stand-ins are LightSources added under
 ## the room (AR23: it frees them). Frame maths (development-guide.md): a read after an await sees the
@@ -36,6 +37,7 @@ const BELOW_BAND := Vector2(40, 331)
 ## The chains used here: 10 (109.6 px, sensed from 175 px) and 20 (138.4 px, from 221 px).
 const CHAIN_MID := 10
 const CHAIN_MAX := 20
+const RED := "d9473f"  ## DESIGN colors predator-red (UX-DR2): "lurker eyes, telegraphs" (GDD Art Style, reserved colours)
 
 var _fail := 0
 var _h: Dictionary
@@ -61,6 +63,7 @@ func run() -> void:
 	await test_light_source()
 	await test_first_tick()
 	await test_demoted()
+	await test_glow_red()
 	await test_target_choice()
 	await test_flare_to_player_in_telegraph()
 	await test_tie()
@@ -74,6 +77,9 @@ func run() -> void:
 	await test_stir_pacing_light()
 	await test_stir_pacing_edge()
 	await test_stir_to_hunt()
+	await test_retelegraph_flip()
+	await test_retelegraph_hold()
+	await test_retelegraph_not_held()
 	await test_q1_off_screen()
 	await test_q2_resense()
 	await test_no_world()
@@ -309,6 +315,26 @@ func test_demoted() -> void:
 	check(held, "a demoted light stays demoted (enabled false) over 10 ticks of easing")
 	check(s.shown_radius() > 90.0 and s.shown_radius() < 120.0 and is_equal_approx(s.light.texture_scale, s.shown_radius() / (LightTexture.get_width() / 2.0)),
 			"...while its size eases toward the new radius (shown %.1f, texture_scale %.3f)" % [s.shown_radius(), s.light.texture_scale])
+	await _free()
+
+
+## Story 1.27 AC4 (D8): the wall glow is the one predator red, DESIGN's #d9473f, on the light and on
+## the additive sprite that stands in for it once the budget has demoted it (the sprite copies the
+## light's colour on every sync). M1's own glow colour is gone from the scene.
+func test_glow_red() -> void:
+	await _build()
+	var glow := _l.get_node("Glow") as BudgetLight
+	check(glow != null and glow.color.to_html(false) == RED, "the lurker's wall glow is predator red #%s at rest (got #%s)" % [RED, glow.color.to_html(false) if glow != null else "none"])
+	_chain(CHAIN_MID)
+	place(BESIDE)
+	_l.force(Lurker.State.TELEGRAPH, _p.light_source)
+	await frames(2)
+	check(glow.energy > 0.0 and glow.visible and glow.color.to_html(false) == RED, "...and through a telegraph, lit (energy %.2f, #%s)" % [glow.energy, glow.color.to_html(false)])
+	glow.set_demoted(true)
+	await frames(2)
+	var sprite := glow.get_node_or_null("Fallback") as Sprite2D
+	var tint := Color(sprite.modulate, 1.0).to_html(false) if sprite != null else "none"
+	check(sprite != null and sprite.visible and tint == RED, "a demoted glow's fallback sprite is the same red (visible %s, #%s)" % [sprite != null and sprite.visible, tint])
 	await _free()
 
 
@@ -716,6 +742,129 @@ func test_stir_to_hunt() -> void:
 			closed = i - first_t
 			break
 	check(closed >= 0 and closed <= 2 * step, "...and stir reached 0 within two steps (%d ticks after the first TELEGRAPH tick, at most %d)" % [closed, 2 * step])
+	await _free()
+
+
+# --- 4b. The wait after a cut telegraph (Story 1.27 AC2, D2) --------------------------------------
+
+## The ticks at which `states` enters TELEGRAPH from another state.
+static func _telegraph_starts(states: Array) -> Array[int]:
+	var out: Array[int] = []
+	for i in states.size():
+		if states[i] == Lurker.State.TELEGRAPH and (i == 0 or states[i - 1] != Lurker.State.TELEGRAPH):
+			out.append(i)
+	return out
+
+
+## The ledger's case (review of 1.20): the lurker 1 px either side of the notice rect's top, the
+## player bright, two ticks a side. Each time it is inside it notices, each time outside its
+## telegraph is cut. With no wait it started a telegraph every 4 ticks, 15 a second: its eye
+## snapped between its slit and its fade with nothing holding the rate (NFR8).
+func test_retelegraph_flip() -> void:
+	await _build()
+	_chain(CHAIN_MAX)
+	place(BELOW_BAND)
+	var edge := Sensing.notice_rect(_play()).position.y
+	var states: Array = []
+	for i in 180:
+		_l.global_position = Vector2(LURKER_AT.x, edge + (1.0 if i % 4 < 2 else -1.0))
+		await frames(1)
+		states.append(_l.state)
+	var starts := _telegraph_starts(states)
+	var most := 0
+	for i in starts.size():
+		most = maxi(most, starts.filter(func(t: int) -> bool: return t >= starts[i] and t - starts[i] < 60).size())
+	check(starts.size() >= 4 and not states.has(Lurker.State.HUNT), "(premise) flipped across the notice edge every two ticks for 3 s: it started telegraphs and never hunted (%d starts)" % starts.size())
+	check(most <= Spec.FLASH_HZ_MAX, "across the notice edge it enters TELEGRAPH at most Spec.FLASH_HZ_MAX %d times in any 60 ticks (got %d; starts at %s)" % [Spec.FLASH_HZ_MAX, most, starts.slice(0, 6)])
+	await _free()
+
+
+## A first telegraph is never delayed. After a cut one, the next from rest starts
+## Spec.RETELEGRAPH_HOLD after the cut, or at once when the light comes later than that.
+func test_retelegraph_hold() -> void:
+	var hold := int(ceil(Spec.RETELEGRAPH_HOLD * Engine.physics_ticks_per_second - 0.001))
+	for gap: int in [10, 30]:
+		await _build()
+		_chain(CHAIN_MAX)
+		place(BESIDE)
+		await frames(1)
+		check(_l.state == Lurker.State.TELEGRAPH, "a first telegraph is not delayed: noticed, TELEGRAPH on that tick (got %s)" % _name(_l.state))
+		await frames(5)
+		place(BELOW_40)  # off screen: the telegraph is cut on this tick (T2)
+		await frames(1)
+		check(_l.state == Lurker.State.IDLE and not _l.monitorable, "(premise) off screen, the telegraph is cut: IDLE, harmless")
+		# The cut was tick 0. The light is back on tick `gap`.
+		var rested := true
+		for i in range(1, gap):
+			await frames(1)
+			rested = rested and _l.state == Lurker.State.IDLE
+		place(BESIDE)
+		var waited := gap
+		var quiet := true
+		while waited < 60:
+			await frames(1)
+			if _l.state == Lurker.State.TELEGRAPH:
+				break
+			quiet = quiet and _l.state == Lurker.State.IDLE and _l.target == null and not _l.stirring and not _l.monitorable
+			waited += 1
+		var want := maxi(gap, hold)
+		check(rested and waited == want, "noticed again %d ticks after the cut, the telegraph starts %d ticks after it (Spec.RETELEGRAPH_HOLD is %d ticks; got %d)" % [gap, want, hold, waited])
+		check(quiet, "...and while it waits it rests as if nothing were noticed: IDLE, no target, not stirring, harmless")
+		# The telegraph it starts is a whole one.
+		var tele := 0
+		while _l.state == Lurker.State.TELEGRAPH and tele < 120:
+			await frames(1)
+			tele += 1
+		check(_l.state == Lurker.State.HUNT and tele >= _floor_ticks(), "...then a full telegraph, %d ticks, at least Spec.TELEGRAPH_MIN (%d), before the hunt" % [tele, _floor_ticks()])
+		await _free()
+
+
+## Only a telegraph left for rest starts the wait, and only a telegraph from rest waits: a switch
+## onto the player from a telegraph (T3) or a hunt (H3) is a full telegraph from an engaged state,
+## and a hunt that ended is followed by a telegraph at once.
+func test_retelegraph_not_held() -> void:
+	# T3 and H3 inside the wait.
+	for from: int in [Lurker.State.TELEGRAPH, Lurker.State.HUNT]:
+		await _build()
+		_chain(CHAIN_MAX)
+		place(BESIDE)
+		await frames(3)
+		place(BELOW_40)
+		await frames(1)
+		check(_l.state == Lurker.State.IDLE, "(premise) a telegraph cut 0 ticks ago")
+		var flare := _stand_in(Sensing.KIND_FLARE, 90.0, DECOY_AT)
+		place(BESIDE)
+		_l.force(from, flare)  # engaged with a decoy, inside the wait
+		# A telegraph at the flare that is nearly over: 0.2 s left. A switch onto the player that
+		# kept this timer would hunt the player 12 ticks later (red-checked: a wait that holds T3
+		# falls through to the row that keeps the timer).
+		_l._timer = 0.2
+		await frames(1)
+		check(_l.state == Lurker.State.TELEGRAPH and _l.target == _p.light_source,
+				"inside the wait, from a %s at a flare the player's brighter light takes it into a telegraph on the next tick: %s is not held (state %s, target %s)" % [_name(from), "T3" if from == Lurker.State.TELEGRAPH else "H3", _name(_l.state), _kind(_l)])
+		var tele := 1
+		while _l.state == Lurker.State.TELEGRAPH and tele < 120:
+			await frames(1)
+			tele += 1
+		check(_l.state == Lurker.State.HUNT and tele > _floor_ticks(), "...and it is a full telegraph from its start, never the rest of the flare's: the hunt comes %d ticks after the switch (Spec.TELEGRAPH_MIN is %d)" % [tele - 1, _floor_ticks()])
+		await _free()
+	# A telegraph that ran its full time, then a hunt that ended: no wait.
+	await _build()
+	_chain(CHAIN_MAX)
+	place(BESIDE)
+	var ticks := 0
+	while _l.state != Lurker.State.HUNT and ticks < 120:
+		await frames(1)
+		ticks += 1
+	_chain(0)  # the light falls to 40 px: the scent is lost
+	ticks = 0
+	while _l.state == Lurker.State.HUNT and ticks < 120:
+		await frames(1)
+		ticks += 1
+	check(_l.state == Lurker.State.RETURN, "(premise) a full telegraph, a hunt, the scent lost: RETURN")
+	_chain(CHAIN_MAX)
+	await frames(1)
+	check(_l.state == Lurker.State.TELEGRAPH, "a hunt that ended starts no wait: noticed on its way home, TELEGRAPH on that tick (got %s)" % _name(_l.state))
 	await _free()
 
 

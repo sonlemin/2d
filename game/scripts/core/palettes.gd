@@ -118,6 +118,12 @@ func color(role: Role) -> Color:
 	return role_in(_zone, role)
 
 
+## The active zone's edge-cue glow floor (Story 1.27 D7): the HUD reads it here and re-reads on
+## `changed`, never glow_floor() by a zone id it kept (E4's cross-fade will blend it).
+func glow() -> Color:
+	return glow_floor(_zone)
+
+
 ## Snaps to `zone` (E1: a room cut; E4 adds the cross-fade). `changed` fires only on a real change,
 ## so a same-zone room swap redraws nothing.
 func set_zone(zone: StringName) -> void:
