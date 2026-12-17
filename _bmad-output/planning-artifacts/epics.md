@@ -946,7 +946,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
 - UX-DR130: Contrast floors per UX-DR7/8 enforced in every zone. [UX: EXPERIENCE → Accessibility Floor] [Owner: E1]
 - UX-DR131: Steam Deck legibility check in E1 at ×2 (960×540 on a 7" panel or equivalent) with Fusion Pixel Font 8px. The full Deck pass, with gamepad glyphs, is E7. [UX: EXPERIENCE → Responsive & Platform, Foundation] [Owner: E1 (check), E7 (pass)]
 - UX-DR132: Death-card accessibility: held input is ignored, there is a skip lockout and auto-advance, and lines are kept for the death log. [UX: EXPERIENCE → Accessibility Floor] [Owner: E1]
-- UX-DR133: Brightness at 4 levels: Options > Accessibility from E1 (R1), Options > Video from E7. [UX: EXPERIENCE → Accessibility Floor] [Owner: E1 → E7]
+- UX-DR133: Brightness at 4 levels: Options > Accessibility from E1 (R1), Options > Video from E7. Since 2026-12-17 the default is level 3, the brightest (sonlm, 2026-12-17: "3 is good"; level 1 until then), so the option can only make the dark darker: Story 1.36 decides with sonlm whether a level above it is added (ledger). [UX: EXPERIENCE → Accessibility Floor] [Owner: E1 → E7]
 - UX-DR134: E7 accessibility additions:
   - Large HUD.
   - Text scale (menus, speech, journal; layout open, O12).
@@ -2269,7 +2269,7 @@ So that I can make the game fit me without restarting.
 
 **Given** the Accessibility tab
 **When** it shows
-**Then** it has Reduce flashing, Screen shake, Reduced motion (default follows the OS on web, Off on PC), Light tap window (0.12 / 0.2 / 0.3 s), Cling toggle, Snuff toggle, and Brightness (4 levels, replacing M1's F1 key) (FR33, R1, UX-DR76, UX-DR127, UX-DR128)
+**Then** it has Reduce flashing, Screen shake, Reduced motion (default follows the OS on web, Off on PC), Light tap window (0.12 / 0.2 / 0.3 s), Cling toggle, Snuff toggle, and Brightness (4 levels, replacing M1's F1 key; the default is level 3, the brightest (sonlm, 2026-12-17: "3 is good"; level 1 until then), and this story decides with sonlm whether a level above it is added; a change of the settings file's version from this story on carries a migration that keeps what the player set: ledger, 2026-12-17) (FR33, R1, UX-DR76, UX-DR127, UX-DR128)
 **And** Brightness changes only the world's ambient level; a test proves light radii, `Sensing` results, the reserved colours and the HUD colours are identical at every level
 
 **Given** any control
