@@ -101,7 +101,7 @@ The [HUD mock](mockups/key-hud.html) draws these states. Its frame (d), the bank
 | Cling grace bar | Right gutter, beside the meter | Cling grace left | No |
 | Flare notch | Right gutter, segment 2 | Flare Toss ready at ≥2 links | No |
 | Flare cost hatch | Chain meter, top half of the lit stack | What a toss would cost, while a lurker stirs, telegraphs or hunts | No |
-| Alert frame + alert eye | Both gutters; eye in the right gutter | Lurker telegraph in progress | No |
+| Alert frame | Both gutters | Lurker telegraph in progress | No |
 | Cling cue | By the player | Cling grace while clinging | Semi (follows player) |
 | Off-screen edge cue | Play-area edge, level with the lurker | Half-open eye that opens as it stirs + red glow on the lurker's side (GDD Lurker) | No |
 | Flare burn | World | The flare burns 4 s and fades over its last 1 s | Yes |
@@ -194,7 +194,6 @@ Behaviour and copy only. DESIGN.md Components gives the visual spec under the sa
 | Flare notch | Static mark at segment `{components.flare-notch.segment}`. Once the meter reaches it, Flare Toss is allowed. |
 | Flare cost hatch | Hatches the lit segments a toss would take. Shows while a lurker is stirring (on screen or off), telegraphing or hunting (any target) and the chain is ≥ 2; hides on the tick the last of those ends or the chain falls under 2 (log 2026-11-11; Story 1.27: the telegraph is where J2 weighs the toss). Through a telegraph it follows the alert frame, so after a telegraph that was cut short it stays for the frame's 400 ms. A toss shows the new cost in the same frame. A "show while V held" variant was dropped, since holding V is Snuff. |
 | Alert frame | Shows on both gutters while any lurker telegraph runs (at the player, a flare or the cache), pulsing at 2 Hz or slower, and for at least 400 ms. It appears at full strength; the pulse counts in real time, so it runs on through a hitstop and a pause. It ends when the hunt starts. Pips, numbers and meter keep their colours. A new room, a respawn and a rest clear it at once. |
-| Alert eye | Shows and hides with the alert frame. Solid: it never pulses. |
 | Cling cue | Appears by the player with the grace that is left when a cling starts with a chain, and drains top-down in step with the grace bar. A landing or a pogo hit refills the grace; a new cling does not. Hidden when the cling ends, when the grace runs out, and at chain 0, where there is nothing to lose (Story 1.26). [ASSUMPTION — default, review] |
 | Off-screen edge cue | Shows for a lurker that stirs off screen (GDD Lurker): on the left or the right edge of the play area, the side of the half the lurker is in (sonlm, 2026-12-10), level with it and tracking its height. The eye opens wider as it stirs: nothing, half, open, and back the same way; no closed eye is drawn (log 2026-11-11; Story 1.27). Its picture changes at most once per 350 ms, so it can stay up to 350 ms after its lurker came on screen. A lurker on screen has no cue, and neither has one that hunts off screen (its telegraph was seen; ledger, Story 1.30). [ASSUMPTION] The glow pulses at 2 Hz, matching the lurker eye pulse. The glow never drops below its floor (DESIGN Colors) and is never drawn without the eye. A new room, a respawn and a rest clear it at once. |
 | Glyph prompt | Appears above an interactable when the player is in range and hides out of range, at once, with no bob. Stays clamped inside the play area. The glyph follows the last-used device. [ASSUMPTION — default, review] |
@@ -223,7 +222,7 @@ Behaviour and copy only. DESIGN.md Components gives the visual spec under the sa
 
 | State | Trigger | UI response |
 |---|---|---|
-| Alert | Lurker telegraph (GDD Lurker) | The alert frame pulses on both gutters (≤ 2 Hz) and the alert eye shows. Lasts the telegraph, at least 400 ms. Overlapping telegraphs merge: the frame stays until the last one ends, and the pulse does not restart. The flare cost hatch shows with it. [ASSUMPTION — default, review] |
+| Alert | Lurker telegraph (GDD Lurker) | The alert frame pulses on both gutters (≤ 2 Hz). Lasts the telegraph, at least 400 ms. Overlapping telegraphs merge: the frame stays until the last one ends, and the pulse does not restart. The flare cost hatch shows with it. [ASSUMPTION — default, review] |
 | Stirring | Lurker stirs off-screen | Off-screen edge cue on that side (E1) + panned sound (E3), and the flare cost hatch. With visual sound cues on (E7), an edge marker shows too. A lurker that stirs in the 8 px strip at the play-area edge is on screen: it has the sound and the hatch, and no edge cue. |
 | Invulnerability | Hit taken | The player blinks for 0.6 s (Game Feel & Juice); steady transparency under reduce flashing. The pips do not blink: the row is drawn whole at all times (sonlm at the Story 1.25 look, 2026-12-10: "the healthbar shouldn't disappear for a moment"; until then the pips blinked with the player). |
 | Cling | Holding Jump at a wall while falling | Links stay lit; the grace bar and the cling cue drain together; at empty the chain breaks and banks, and both go. With no chain, neither shows. Light drops per GDD. |
@@ -310,7 +309,7 @@ Note (2026-11-22, Story 1.19, sonlm): the white hit flash (67 ms) shows at most 
 | Reduced motion | Toggle in Options > Accessibility; scope in Game Feel & Juice; OS default on web | E1 |
 | Light tap window | 0.12 / 0.2 / 0.3 s | E1 [ASSUMPTION] |
 | Contrast | 4.5:1 text, 3:1 UI shapes, per-zone overrides (DESIGN Colors) | E1 |
-| Colour | Never the only signal (GDD Art Style). Alert = frame + pulse + eye. Empty = outline. Held = `+` and flicker; carried = solid icon. Toss cost = diagonal hatch. Save failed = crossed icon. | E1 |
+| Colour | Never the only signal (GDD Art Style). Alert = the lurker's own eyes opening on screen, with the gutter frame and its pulse (the alert eye in the gutter was removed: sonlm, 2026-12-17). Empty = outline. Held = `+` and flicker; carried = solid icon. Toss cost = diagonal hatch. Save failed = crossed icon. | E1 |
 | Off-screen cue | Half-open eye that opens as the lurker stirs, plus the glow floor; never glow alone | E1 |
 | Death card | Held input ignored, skip lockout and auto-advance (Interaction Primitives); lines kept for the death log | E1 |
 | Brightness | 4 levels in Options > Accessibility, replacing the M1 F1 hotkey; moves to Options > Video in E7. It changes only the world's ambient level: never light radii, what predators sense, the reserved colours or the HUD | E1 (decided 2026-11-12, A1) |
@@ -386,7 +385,7 @@ Failure path: Son dies before the station. The death card names the cause, and S
 1. Son is at chain 15. The light is wide, the music plays the full theme, and the chain number is at peak size.
 2. A small half-open red eye appears at the left play-area edge, with a red glow and a panned growl. It opens wider as the lurker stirs. With visual sound cues on, an edge marker shows too.
 3. Son clings to a wall. The light drops. The links stay lit, and the grace bar and the cling cue start to drain.
-4. The lurker telegraphs: its eyes open, the gutter frame pulses red and the alert eye shows for 0.9 s.
+4. The lurker telegraphs: its eyes open, the gutter frame pulses red for 0.9 s.
 5. **Climax:** Son taps V for Flare Toss. The meter is past the notch, so the toss is allowed. The hatched top half of the lit stack goes, and the flare draws the lurker while it burns its 4 s, fading over the last one.
 6. Son pogoes to a ledge. The chain banks and the music resolves on a chord.
 
@@ -456,7 +455,7 @@ Failure path: Son has no cable. Son presses any key, and play resumes on the key
 
 | Epic | UX surfaces |
 |---|---|
-| E1 Kit v2 | Gutter HUD v2: gutter icons, HP pips with outlined empties, held/carried ember counter (flicker vs solid), chain number, chain meter, cling grace bar, flare notch, flare cost hatch, cling cue, alert frame + eye, off-screen edge cue with glow floor. Contrast floors and per-zone UI tokens. Fusion Pixel Font 8px integrated (OFL files shipped) and the Deck-size check run with it. Gutter outer rule. Options with Game + Accessibility tabs (reduce flashing, screen shake, reduced motion, Light tap window [ASSUMPTION], Cling toggle and Snuff toggle). Pause tab (Resume / Options / Quit, bank summary, controls reference). Gamepad defaults, glyph swap, disconnect pause. Glyph prompts. Death card (timing, 3 tiers, layout). Placeholder station rest and station menu. Save/load with save-failure handling, autosave icon, difficulty step. Menu bindings (keys, repeat, wrap) and confirm step. String table. 960×540 embed with fullscreen suggestion. [ASSUMPTION] Title (with Load), slot picker and click-to-play gate also land here, since save/load does. |
+| E1 Kit v2 | Gutter HUD v2: gutter icons, HP pips with outlined empties, held/carried ember counter (flicker vs solid), chain number, chain meter, cling grace bar, flare notch, flare cost hatch, cling cue, alert frame, off-screen edge cue with glow floor. Contrast floors and per-zone UI tokens. Fusion Pixel Font 8px integrated (OFL files shipped) and the Deck-size check run with it. Gutter outer rule. Options with Game + Accessibility tabs (reduce flashing, screen shake, reduced motion, Light tap window [ASSUMPTION], Cling toggle and Snuff toggle). Pause tab (Resume / Options / Quit, bank summary, controls reference). Gamepad defaults, glyph swap, disconnect pause. Glyph prompts. Death card (timing, 3 tiers, layout). Placeholder station rest and station menu. Save/load with save-failure handling, autosave icon, difficulty step. Menu bindings (keys, repeat, wrap) and confirm step. String table. 960×540 embed with fullscreen suggestion. [ASSUMPTION] Title (with Load), slot picker and click-to-play gate also land here, since save/load does. |
 | E2 Weaver prototype | Debug entry into the Weaver arena (dev only). Gutters in the arena. Diegetic Weaver health (no bar). |
 | E3 Audio | Options > Audio volume sliders. Stirring sound for the off-screen edge cue. |
 | E4 Layer 1 world | Map tab; full station menu with fast travel; journal objects read via ↓; zone-tinted UI across Dusk, Umber and Cold violet, with the 500 ms zone cross-fade. Map tab: mock before build via gds-ux Update. |
@@ -545,7 +544,7 @@ No longer open: pause key, off-screen edge eye, flare cost hatch, reduce-flashin
 - A11. [ASSUMPTION] Reduced motion defaults to off on PC.
 - A12. [ASSUMPTION] The off-screen edge cue's glow pulses at 2 Hz.
 - A13. [ASSUMPTION] Options changes apply at once.
-- A14. [ASSUMPTION] Layout values in DESIGN: 7 × 7 heart and chain icons, alert-eye spot, 2 px grace bar, 1 px alert frame.
+- A14. [ASSUMPTION] Layout values in DESIGN: 7 × 7 heart and chain icons, 2 px grace bar, 1 px alert frame.
 - A15. [ASSUMPTION] Rules and dividers are decorative and exempt from the 3:1 shape floor.
 - A16. [ASSUMPTION] Large HUD doubles the 8 px numbers; the chain number keeps its sizes.
 

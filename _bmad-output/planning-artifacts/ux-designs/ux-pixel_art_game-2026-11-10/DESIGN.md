@@ -122,7 +122,6 @@ spacing:
   grace-bar-width: 2px
   grace-bar-gap: 2px
   alert-frame: 1px
-  alert-eye-top: 68px
   large-icon: 14px
   large-ember-icon: 10px
   large-stack-top: 120px
@@ -296,15 +295,11 @@ components:
     pulse: 'alpha between 0.4 and 1.0, a sine at 2 Hz counted from the tick the frame appears, where it is 1.0; it never restarts while the frame shows'  # Story 1.27; the 0.4 is [ASSUMPTION — default, review]
     minimum: '24 ticks (400 ms)'  # EXPERIENCE D8 [ASSUMPTION — default, review]
     reduce-flashing: 'solid, no pulse'
-  alert-eye:
-    color: '{colors.predator-red}'
-    top: '{spacing.alert-eye-top}'
-    size: '{spacing.eye-width} x {spacing.eye-height}'  # sonlm's pick at Story 1.27's art sheet, 2026-12-16 ("b. keep")
-    art: 'open eye (see Shapes)'  # the same pick
+  # alert-eye: removed (sonlm, 2026-12-17, Story 1.27's laptop look: "I don't think normal players notice it"; "Remove it"). It was the open eye in the right gutter, top y 68, shown with the frame.
   edge-cue:
     color: '{colors.predator-red}'
     glow-floor: '3:1 against zone index 0'
-    form: 'at the play-area edge, level with a lurker that stirs off screen: the half-open eye, then the open eye; nothing while it does not stir; same art as the alert eye'  # Story 1.27
+    form: 'at the play-area edge, level with a lurker that stirs off screen: the half-open eye, then the open eye; nothing while it does not stir; the eye art in Shapes'  # Story 1.27
     size: '{spacing.eye-width} x {spacing.eye-height}'
     inset: '{spacing.edge-cue-inset}'  # sonlm's pick at Story 1.27's art sheet, 2026-12-16 ("d. ... keep")
     margin: '{spacing.edge-cue-margin}'  # [ASSUMPTION — default, review]: judged in the build, not on the sheet
@@ -503,7 +498,7 @@ Two colours carry meaning everywhere: amber is the player and red is a predator.
 | Token | Hex | Used for | Never used for |
 |---|---|---|---|
 | `chain-amber` | `#ffd27a` | Chain number, filled meter segments, the held ember icon and count, bank popup, the ember cursor | Anything not the player's light |
-| `predator-red` | `#d9473f` | Alert frame and alert eye, off-screen edge cue | Damage, errors, low HP, decoration, text |
+| `predator-red` | `#d9473f` | Alert frame, off-screen edge cue | Damage, errors, low HP, decoration, text |
 
 The ember cursor counts as the player's lantern, so amber is allowed in menus (log 2026-11-10; [NOTE FOR GDD] in EXPERIENCE.md). Carried embers use the zone HP colour, so held and carried look different (theme C). The M1 code uses `#ff594d` for the alert.
 
@@ -616,7 +611,6 @@ The ember rows have two layouts, and the pixel scale the view is drawn at picks 
 | Autosave icon | Left | 7 × 7, x 26–32, top y `{spacing.autosave-top}` (y 252–258) [ASSUMPTION — default, review] |
 | Chain icon | Right | 7 × 7, x 447–453, top y `{spacing.icon-top}` (y 10–16): two joined links (Shapes), in the label colour, over the chain number. sonlm's pick at Story 1.26's art sheet (2026-12-10: "2a"); the ring it replaces read as a 0 while it stood alone ("Hide the link", the same day). |
 | Chain number | Right | Centred x 450: the first digit's left edge is x 450 − width / 2 (whole division), so `7` covers x 443–456 and `20` x 432–467. Cap top y `{spacing.value-top}`; the tallest cap, 24 px at 32 px, ends on y 47. During the pop it is drawn `{spacing.chain-pop}` higher. |
-| Alert eye | Right | The open eye, x 447–453 (the chain icon's columns), top y `{spacing.alert-eye-top}` (y 68–72): under the chain number, whose tallest digits end on y 47, and over the meter, whose segment 20 starts on y 87 |
 | Chain meter | Right | x 444; segment n top at y 258 − 9·(n − 1); segment 1 spans y 258–263, segment 20 top is y 87 |
 | Cling grace bar | Right | x 440–441, `{spacing.grace-bar-gap}` left of the meter, alongside the lit segments. Its bottom is y 263, the foot of segment 1. Its height is the lit stack's (9 × links − 3 px) times the fraction of the grace that is left, rounded up, so it shows at least 1 px until the tick the chain banks. It drains from the top. |
 | Flare notch | Right | x 458, beside segment 2 (y 249–254) |
@@ -624,7 +618,7 @@ The ember rows have two layouts, and the pixel scale the view is drawn at picks 
 
 A 7 px icon cannot centre exactly in a 60 px gutter, so each gutter's centre column is the one nearer the screen's edge: x 29 on the left (the pips' x 26–32 fix it) and x 450 on the right (the meter's and the chain number's). The autosave lantern stands on the pips' column and the chain link is its mirror image (Story 1.25, 2026-12-03; "centred x 30" could not say which of two columns).
 
-[ASSUMPTION] This file sets these layout values: the 7 × 7 heart pips and chain link icon, the alert-eye spot, the 2 px grace bar and the 1 px frame. Default icon art is in Shapes and may be redrawn to match Fusion Pixel Font. The chain link's art is no longer a default: sonlm picked it (Shapes).
+[ASSUMPTION] This file sets these layout values: the 7 × 7 heart pips and chain link icon, the 2 px grace bar and the 1 px frame. Default icon art is in Shapes and may be redrawn to match Fusion Pixel Font. The chain link's art is no longer a default: sonlm picked it (Shapes).
 
 ### In-world UI positions (native px) [ASSUMPTION — default, review]
 
@@ -671,7 +665,6 @@ The ember block below is built since Story 1.25 and shows by itself at a pixel s
 | Carried count | Left | `{typography.hud-value-large}`, centred x 30, top y 166 (block ends near y 182) |
 | Chain icon | Right | 14 × 14, centred x 450, y 8–21 |
 | Chain number | Right | Top y 26, sizes unchanged |
-| Alert eye | Right | ×2, centred x 450, top y 66 |
 | Meter, notch, grace bar | Right | As the default layout |
 
 [ASSUMPTION] "Numbers doubled" means the 8 px numbers. The chain number is already 24–32 px; doubled, `20` would be about 96 px wide and would not fit in 58 px.
@@ -735,7 +728,7 @@ XXXXX       XXXXX
 .XXX.       .XXX.
 ```
 
-The off-screen edge cue steps half → open as the lurker stirs, and back the same way. The closed eye is not drawn (Story 1.27): a lurker that does not stir warns of nothing, and a line at the edge would be a cue for it. The alert eye in the gutter uses the open frame.
+The off-screen edge cue steps half → open as the lurker stirs, and back the same way. The closed eye is not drawn (Story 1.27): a lurker that does not stir warns of nothing, and a line at the edge would be a cue for it. Until 2026-12-17 the open frame was also the alert eye in the right gutter; that eye was removed (sonlm, 2026-12-17, Story 1.27's laptop look: "I don't think normal players notice it").
 
 The flare cost hatch, on one 12 × 6 meter segment: `X` cells are drawn in the zone gutter colour, the others stay amber (kept by sonlm at Story 1.27's art sheet, 2026-12-16).
 
@@ -786,9 +779,8 @@ Visual specs only. EXPERIENCE.md Component Patterns gives behaviour and copy for
 | Flare notch | 3 × 6 mark in the label colour, 2 px right of segment 2. |
 | Flare cost hatch | Diagonal hatch on the lit segments a toss would take (the top half of the lit stack, rounding per GDD Flare Toss). Shown while a lurker stirs (on screen or off), telegraphs or hunts, and the chain is ≥ 2 (log 2026-11-11; the telegraph added in Story 1.27, since the toss is weighed there). It follows the alert frame through a telegraph, so it can outlast a cut telegraph by the frame's 400 ms. The hatch is 1 px lines from top-left to bottom-right every `{spacing.hatch-pitch}`, in the zone gutter colour over the amber fill (Shapes): the colour and the pitch are sonlm's pick at Story 1.27's art sheet, 2026-12-16. Falling segments of a broken chain are never hatched. |
 | Cling cue | A `{spacing.cling-cue-width}` × `{spacing.cling-cue-height}` vertical bar beside the player, on the side away from the wall, in the HP colour with the text outline (the zone surface colour on 4 sides, no corners). It drains top-down in step with the grace bar: its fill is 8 px times the fraction of the grace left, rounded up. Shown only while clinging with a chain of 1 link or more and grace left; it is not a light, and it is drawn unshaded so it reads in the dark. [ASSUMPTION — default, review] |
-| Alert frame | A 1 px predator-red border on both gutters that pulses at 2 Hz or slower: its alpha moves between 1.0 and 0.4 as a sine at 2 Hz. It appears at full strength, and the pulse counts from that tick and never restarts while the frame shows, so overlapping telegraphs are one frame. It shows for the telegraph and at least 400 ms (24 ticks). Paired with the alert eye, it uses shape, motion and colour. Under reduce flashing it stays solid with no pulse (log 2026-11-11). The 0.4 and the 400 ms are [ASSUMPTION — default, review]. |
-| Alert eye | The open eye (Shapes), `{spacing.eye-width}` × `{spacing.eye-height}`, predator red, in the right gutter, shown with the frame. It is solid: it never pulses. The art was kept by sonlm at Story 1.27's art sheet (2026-12-16). |
-| Off-screen edge cue | A small half-open predator-red eye at the play-area edge, level with a lurker that stirs off screen, that opens wider as it stirs. Nothing is drawn for a lurker on screen or one that does not stir. It uses the alert eye's art (log 2026-11-11) and sits on the play-area side of the gutter rule. Its picture (none, half-open, open) changes at most once per 350 ms; its height follows the lurker. A red glow goes with it, always: a 2 px strip between the gutter and the eye (Shapes; variant A, sonlm's pick at Story 1.27's art sheet, 2026-12-16). The strip's core moves between the zone's glow floor (Colors) and full predator red at 2 Hz, and is steady at full red under reduce flashing; its tails are predator red at 50%. Position in Layout & Spacing. |
+| Alert frame | A 1 px predator-red border on both gutters that pulses at 2 Hz or slower: its alpha moves between 1.0 and 0.4 as a sine at 2 Hz. It appears at full strength, and the pulse counts from that tick and never restarts while the frame shows, so overlapping telegraphs are one frame. It shows for the telegraph and at least 400 ms (24 ticks). It uses shape (a border where there was none), motion (the pulse) and colour, and it never stands alone: a telegraph only runs while the lurker is in the play area, where its own eyes open. The alert eye that showed with it in the right gutter was removed (sonlm, 2026-12-17, Story 1.27's laptop look: "I don't think normal players notice it"; "Remove it"). Under reduce flashing it stays solid with no pulse (log 2026-11-11). The 0.4 and the 400 ms are [ASSUMPTION — default, review]. |
+| Off-screen edge cue | A small half-open predator-red eye at the play-area edge, level with a lurker that stirs off screen, that opens wider as it stirs. Nothing is drawn for a lurker on screen or one that does not stir. It uses the eye art in Shapes (log 2026-11-11) and sits on the play-area side of the gutter rule. Its picture (none, half-open, open) changes at most once per 350 ms; its height follows the lurker. A red glow goes with it, always: a 2 px strip between the gutter and the eye (Shapes; variant A, sonlm's pick at Story 1.27's art sheet, 2026-12-16). The strip's core moves between the zone's glow floor (Colors) and full predator red at 2 Hz, and is steady at full red under reduce flashing; its tails are predator red at 50%. Position in Layout & Spacing. |
 | Glyph prompt | A keycap: a `{spacing.glyph-size}` square with a 1 px outline and an 8 px label in the HP colour, filled with the zone surface colour as a backing, so it needs no text outline. Long keys (Esc, Enter, Space) widen to fit the label plus 4 px, up to `{spacing.glyph-max-width}`. Arrows are 5 × 5 arrow icons. Gamepad face buttons use the same box with the corner pixels removed and a generic letter (A, B, X, Y); sticks and d-pad use 5 × 5 direction icons. No brand colours. [ASSUMPTION — default, review] |
 | Bank popup | Amber text `x{links} +{embers}` (e.g. "x12 +24"; string key `POPUP_BANK`) above the player where a chain ends safely with embers held: a landing, a Snuff, a cling timeout, a room exit. Never over a hit (the popup over each hit was removed: sonlm, 2026-12-10; the chain number pops instead), and never for a hit that breaks the chain, a death or a Flare Toss. A bank on the very tick the player dies (a lethal touch on the landing tick) shows nothing of itself: no popup, no sparks, no flying embers; the embers did bank, and the death's cost takes them as carried ones (sonlm, 2026-12-10). At a room exit the popup and the sparks are not seen (they are the old room's) and the flying embers are the exit's cue (sonlm, 2026-12-10). The popup has no rate limit of its own: small text that only fades is no flash, and only ending the chain after every single hit brings it near three a second (sonlm, 2026-12-10). With the text outline. 8 px at every count; 10 px would scale the 8 px face by a fraction (Story 1.17 D7, sonlm 2026-11-21). Its cap bottom starts `{spacing.popup-lift}` above the player sprite's top, centred on the player, on whole pixels [ASSUMPTION — default, review]. It lives 600 ms: whole for the first 300 ms, fading over the last 300, rising 14 px meanwhile (not under reduced motion). With it, when the burst's 1/3 s gap allows (EXPERIENCE Game Feel & Juice): 12 sparks for 300 ms and a 32 px amber bloom that starts at 50% alpha and fades over the same 300 ms; under reduce flashing 6 sparks at half alpha and no bloom. A kill on the landing tick takes the sparks and the bank has none. |
 | Speech box | Bottom of the 360 px play area, name tag, one line at a time, no portraits, body-line type. [OPEN] Frame, height and name-tag style. |
@@ -824,7 +816,7 @@ Visual specs only. EXPERIENCE.md Component Patterns gives behaviour and copy for
 - Do draw empty states as outlines.
 - Do snap everything to whole pixels and scale by whole numbers only.
 - Don't add gradients, rounded corners or shadows to the UI. The only glow is the off-screen edge cue, which the GDD requires.
-- Don't recolour HUD values for alerts. The alert is the gutter frame and eye.
+- Don't recolour HUD values for alerts. The alert is the gutter frame.
 - Don't flash the HUD. The alert frame pulses at 2 Hz or slower and nothing exceeds 3 flashes per second; reduce flashing makes it steady (EXPERIENCE.md Game Feel & Juice). The HP pips never blink (sonlm, 2026-12-10).
 - Don't use colour as the only signal. Alert, empty, held, cost (hatch) and save-failed (cross) states also change shape or motion.
 - Don't put text in the gutters, except numbers.

@@ -102,7 +102,7 @@ FR35: Timing assists and game speed (E7) are separate from difficulty; runs that
 
 **HUD and feedback (E1)**
 
-FR36: HUD v2 lives in two ~60 px side gutters (play area ~360 px): HP, held and carried embers, chain number and meter, lurker alert (pulsing red frame + eye icon). [E1]
+FR36: HUD v2 lives in two ~60 px side gutters (play area ~360 px): HP, held and carried embers, chain number and meter, lurker alert (pulsing red frame; the eye icon beside it was removed at Story 1.27's laptop look, 2026-12-17). [E1]
 FR37: Field Journal death line: on death, one line naming what killed the player and how to avoid it. The cause may carry island idiom; the avoidance is always plain. Written in the narrative voice after sonlm approves the death-card voice anchors. [E1]
 FR38: Feel rules: freeze frames on every pogo hit and every slash that hits, sparks on a kill, inside NFR8's cap, and a husk thrown from every kill (since 2026-12-03: an experiment of 2026-12-02, kept after two feel checks; before: freeze frames and sparks on every pogo hit); creature deaths dissolve into sparks in their own tint that turn amber as they fade, never blood; slow motion only at boss climaxes (The Fall start and the Weaver's defeat: 0.5 s at ×0.3); screen shake can be turned off. [E1 / E4 / E6]
 FR39: The M1 shaft is rebuilt at 22 tiles (352 px) wall to wall, side walls included, with camera limits that keep it inside the play area; E1's playable is that shaft with a placeholder station at the top, two anchors and the full kit. [E1]
@@ -302,7 +302,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
 #### Tokens
 
 - UX-DR1: Reserved colour `chain-amber` = `#ffd27a`. It stays the same in every zone and is used only for the chain number, filled meter segments, the held ember icon and count, the bank popup and the ember cursor. Menu selection counts as the player's lantern, so amber is allowed in menus. Never use it for anything that is not the player's light. [UX: DESIGN → Colors > Reserved] [Owner: E1]
-- UX-DR2: Reserved colour `predator-red` = `#d9473f`. It stays the same in every zone and is used only for the alert frame, the alert eye and the off-screen edge cue, and only on shapes. Never use it for damage, errors, low HP, decoration or text. The M1 alert colour `#ff594d` must be migrated to `#d9473f`. [UX: DESIGN → Colors > Reserved] [Owner: E1]
+- UX-DR2: Reserved colour `predator-red` = `#d9473f`. It stays the same in every zone and is used only for the alert frame and the off-screen edge cue, and only on shapes. Never use it for damage, errors, low HP, decoration or text. The M1 alert colour `#ff594d` must be migrated to `#d9473f`. [UX: DESIGN → Colors > Reserved] [Owner: E1]
 - UX-DR3: Layer 1 zone palettes, index 0 (darkest) to 3 (lightest), plus gutter:
   - Dusk (S1, A): `#2b1d14` `#6b4a2f` `#b08a5a` `#d8c3a0`, gutter `#18100b`.
   - Umber (S2–S3): `#1e1714` `#4a3a33` `#7d6a5c` `#a99a8c`, gutter `#110d0b`.
@@ -457,7 +457,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - the station menu.
   [UX: DESIGN → Do's and Don'ts] [Owner: E1]
 - UX-DR28: HUD hierarchy is chain number first, then HP, then embers. Deposited embers never show on the dive HUD; they show only at Lift Stations, in shops and in the Pause tab bank summary. [UX: EXPERIENCE → HUD & Diegetic UI] [Owner: E1]
-- UX-DR29: HUD values are never recoloured for alerts. Pips, numbers and meter keep their colours; the alert is shown by the gutter frame and eye only. [UX: DESIGN → Do's and Don'ts; EXPERIENCE → Component Patterns] [Owner: E1]
+- UX-DR29: HUD values are never recoloured for alerts. Pips, numbers and meter keep their colours; the alert is shown by the gutter frame only. [UX: DESIGN → Do's and Don'ts; EXPERIENCE → Component Patterns] [Owner: E1]
 
 ##### Gutter HUD components
 - UX-DR30: Gutter:
@@ -517,7 +517,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - Overlapping telegraphs merge: the frame stays until the last one ends, and the pulse does not restart (D8).
   - Under reduce flashing it is solid with no pulse.
   [UX: DESIGN → Components > Alert frame; EXPERIENCE → State Patterns > Alert] [Owner: E1]
-- UX-DR40: Alert eye: the open-eye art (7×5, predator red) in the right gutter, centred x 450 (x 447–453), top y 68. It shows and hides with the alert frame, and never pulses. [UX: DESIGN → Components > Alert eye; EXPERIENCE → Component Patterns] [Owner: E1]
+- UX-DR40: Alert eye: **removed** (sonlm, 2026-12-17, Story 1.27's laptop look: "I don't think normal players notice it"; "Remove it"). It was the open-eye art (7×5, predator red) in the right gutter, centred x 450, top y 68, shown with the alert frame. The alert in the gutters is the frame alone (UX-DR39). [UX: DESIGN → Components > Alert eye; EXPERIENCE → Component Patterns] [Owner: E1]
 - UX-DR41: Autosave icon (D11):
   - A 7×7 lantern in the HP colour, left gutter, centred x 30, top y 252.
   - Shown while saving for at least 1000 ms, steady (no blink).
@@ -811,7 +811,6 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - Carried count: 16 px, top y 166 (the block ends near y 182).
   - Chain icon: 14×14, centred x 450, y 8–21.
   - Chain number: top y 26, sizes unchanged (A16).
-  - Alert eye: ×2, centred x 450, top y 66.
   - Meter, notch and grace bar: as the default layout.
   [UX: DESIGN → Large HUD layout; EXPERIENCE → Component Patterns] [Owner: E7]
 - UX-DR103: Large HUD capacity: `+999` (about 40 px) and `+1240` (about 50 px) at 16 px must fit 58 px. Six characters (`+12400`, about 60 px) don't fit; that case is open (O12). [UX: DESIGN → Large HUD layout] [Owner: E7]
@@ -834,7 +833,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   1. At chain 15 the number is at peak size.
   2. A half-open edge eye appears with its glow and a panned growl, opening wider as the lurker stirs.
   3. Cling: the light drops, the links stay lit, and the grace bar and cling cue drain.
-  4. The telegraph shows the frame and eye for 0.9 s.
+  4. The telegraph shows the frame for 0.9 s.
   5. Tapping Light inside the window does a Flare Toss (allowed because the meter is past the notch), removing the hatched top half.
   6. Pogo to a ledge: the chain banks with a chord.
   - Failure path: a pip cracks and becomes an outline, the player blinks, and the segments fall away and dim.
@@ -937,7 +936,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   [UX: EXPERIENCE → Game Feel & Juice, Accessibility Floor] [Owner: E1]
 - UX-DR128: Screen shake on/off in Options > Accessibility. [UX: EXPERIENCE → Accessibility Floor] [Owner: E1]
 - UX-DR129: Colour is never the only signal:
-  - Alert = frame + pulse + eye.
+  - Alert = the lurker's own eyes opening on screen, with the gutter frame and its pulse (no eye in the gutter since 2026-12-17, UX-DR40).
   - Empty = outline.
   - Held = `+` and flicker; carried = solid icon.
   - Toss cost = diagonal hatch.
@@ -1007,7 +1006,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
 
 | Epic | UX surfaces |
 |---|---|
-| E1 Kit v2 | Gutter HUD v2: gutter icons, HP pips with outlined empties, held/carried ember counter (flicker vs solid), chain number, chain meter, cling grace bar, flare notch, flare cost hatch, cling cue, alert frame + eye, off-screen edge cue with glow floor. Contrast floors and per-zone UI tokens. Fusion Pixel Font 8px integrated (OFL files shipped) and the Deck-size check run with it. Gutter outer rule. Options with Game + Accessibility tabs (reduce flashing, screen shake, reduced motion, Light tap window [ASSUMPTION], Cling toggle and Snuff toggle). Pause tab (Resume / Options / Quit, bank summary, controls reference). Gamepad defaults, glyph swap, disconnect pause. Glyph prompts. Death card (timing, 3 tiers, layout). Placeholder station rest and station menu. Save/load with save-failure handling, autosave icon, difficulty step. Menu bindings (keys, repeat, wrap) and confirm step. String table. 960×540 embed with fullscreen suggestion. [ASSUMPTION] Title (with Load), slot picker and click-to-play gate also land here, since save/load does. |
+| E1 Kit v2 | Gutter HUD v2: gutter icons, HP pips with outlined empties, held/carried ember counter (flicker vs solid), chain number, chain meter, cling grace bar, flare notch, flare cost hatch, cling cue, alert frame, off-screen edge cue with glow floor. Contrast floors and per-zone UI tokens. Fusion Pixel Font 8px integrated (OFL files shipped) and the Deck-size check run with it. Gutter outer rule. Options with Game + Accessibility tabs (reduce flashing, screen shake, reduced motion, Light tap window [ASSUMPTION], Cling toggle and Snuff toggle). Pause tab (Resume / Options / Quit, bank summary, controls reference). Gamepad defaults, glyph swap, disconnect pause. Glyph prompts. Death card (timing, 3 tiers, layout). Placeholder station rest and station menu. Save/load with save-failure handling, autosave icon, difficulty step. Menu bindings (keys, repeat, wrap) and confirm step. String table. 960×540 embed with fullscreen suggestion. [ASSUMPTION] Title (with Load), slot picker and click-to-play gate also land here, since save/load does. |
 | E2 Weaver prototype | Debug entry into the Weaver arena (dev only). Gutters in the arena. Diegetic Weaver health (no bar). |
 | E3 Audio | Options > Audio volume sliders. Stirring sound for the off-screen edge cue. |
 | E4 Layer 1 world | Map tab; full station menu with fast travel; journal objects read via ↓; zone-tinted UI across Dusk, Umber and Cold violet, with the 500 ms zone cross-fade. Map tab: mock before build via gds-ux Update. |
@@ -2045,7 +2044,7 @@ So that I hear and see it before it can reach me.
 
 **Given** any lurker in `TELEGRAPH`
 **When** the alert shows
-**Then** both gutters get a 1 px predator-red frame pulsing ≤ 2 Hz for at least 400 ms, plus the open-eye icon (right gutter, centred x 450, y 68); overlapping telegraphs keep one frame without restarting the pulse; under reduce flashing the frame is solid; HUD values are never recoloured; colour is never the only signal (FR19, UX-DR29, UX-DR39, UX-DR40, UX-DR129)
+**Then** both gutters get a 1 px predator-red frame pulsing ≤ 2 Hz for at least 400 ms (no eye icon beside it: sonlm removed it at the laptop look, 2026-12-17); overlapping telegraphs keep one frame without restarting the pulse; under reduce flashing the frame is solid; HUD values are never recoloured; colour is never the only signal (FR19, UX-DR29, UX-DR39, UX-DR40, UX-DR129)
 **And** no `Color(1, 0.35, 0.3)` or `#ff594d` remains in the code (M1: the `shaft.gd` alert and the `player.gd` loss popup); predator red is `#d9473f` from `core/palettes.gd` (UX-DR2)
 **And** as built: the frame's alpha moves between 1.0 and 0.4 and is 1.0 on the tick it appears; the eye is solid; a new room, a respawn and a rest clear the alert at once; the lurker's wall glow is the same predator red (it was the last M1 red, `Color(1, 0.25, 0.2)`), and `test_palettes` walks the code for all three M1 reds
 **And** a lurker whose telegraph was cut short waits 0.35 s before it can start another from rest (sonlm, 2026-12-10; GDD Lurker; `Spec.RETELEGRAPH_HOLD`): on the notice edge it started a telegraph 15 times a second, and starts at most 3 with the wait
@@ -2484,7 +2483,7 @@ As a player,
 I want the Weaver's bite to be clearly telegraphed,
 So that every bite I take is one I could have avoided.
 
-**Decide before dev (sonlm):** UX O10: does the bite telegraph also show the gutter alert frame and eye?
+**Decide before dev (sonlm):** UX O10: does the bite telegraph also show the gutter alert frame?
 
 **Tune after play (sonlm):** the bite reach. Default: 24 px from the Weaver's head to the player's hurtbox.
 
@@ -2501,7 +2500,7 @@ So that every bite I take is one I could have avoided.
 **Given** a guarantee test
 **When** it scans every bite in a scripted fight
 **Then** every bite was preceded by a telegraph ≥ `Spec.TELEGRAPH_MIN` during which the Weaver stayed inside `World.play_rect()`; a telegraph never starts while the Weaver is off screen (NFR10)
-**And** UX O10 is decided and recorded in `EXPERIENCE.md`: whether the bite telegraph also shows the gutter alert frame and eye
+**And** UX O10 is decided and recorded in `EXPERIENCE.md`: whether the bite telegraph also shows the gutter alert frame
 
 ### Story 2.5: Spiderlings
 

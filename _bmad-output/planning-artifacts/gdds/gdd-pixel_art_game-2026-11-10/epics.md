@@ -19,7 +19,7 @@ Source: `gdd.md` (2026-11-10; UX update 2026-11-11; epic-planning update 2026-11
 - **Lift Station rest** (a placeholder station): full heal, deposit, enemies respawn.
 - **Saving:** autosave on rest; **3 save slots** with a slot picker, Continue and Load on the title.
 - **Resize the M1 shaft:** `game/scripts/shaft.gd` LAYOUT is 30 tiles (480 px) wide. Rebuild it at 22 tiles (352 px) wall to wall, side walls included, to fit the gutter view, and set the camera limits so the shaft sits inside the play area.
-- **HUD v2 in side gutters:** HP, held and carried embers, chain number and meter. The play area is about 360 px wide. Lurker alert = pulsing red gutter frame plus an eye icon.
+- **HUD v2 in side gutters:** HP, held and carried embers, chain number and meter. The play area is about 360 px wide. Lurker alert = pulsing red gutter frame (the eye icon beside it was removed at Story 1.27's laptop look, 2026-12-17).
 - **Font:** Fusion Pixel Font 8px (OFL), with the **Deck-size legibility check** (×2, 960×540) done alongside. The full Deck pass stays in E7.
 - **Options (small, from the Pause menu):** Game tab (difficulty) and Accessibility tab (reduce flashing, screen shake, reduced motion with the OS default on web, Light tap window 0.12 / 0.2 / 0.3 s, hold→press toggles for Cling and Snuff, Brightness at 4 levels replacing the M1 F1 hotkey; with the Snuff toggle On, Light is Flare Toss only and Snuff moves to Shift / pad LB as a press-toggle).
 - **Web:** 960×540 (×2) itch embed.
