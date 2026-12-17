@@ -1016,7 +1016,7 @@ func _test_settings_signal() -> void:
 	check(not _has(TMP.path_join("settings.json.tmp")) and not _has(TMP.path_join("settings.json.bak")), "...leaves no .tmp, and settings get no .bak (D11)")
 	Game.store.dir = TMP.path_join("missing")
 	_warnings.take()
-	Game.settings.set_value(&"brightness", 3)
+	Game.settings.set_value(&"brightness", 1)  # a change: the default is 3
 	await get_tree().process_frame
 	check(_settings_fails.size() == 1 and _settings_fails[0] != OK, "a failed settings write emits settings_save_failed(err) once (got %s)" % [_settings_fails])
 	check(_warnings.take() == 1 and _events.is_empty(), "...with one warning, and no slot signal")

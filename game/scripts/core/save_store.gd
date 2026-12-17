@@ -21,7 +21,12 @@ extends RefCounted
 ## refuses a CORRUPT one too, so a damaged slot is replaced only by New Game (`delete_slot()`).
 enum Found { USABLE, MISSING, CORRUPT, UNREADABLE, NEWER }
 
-const SETTINGS_VERSION := 1
+## 2 since 2026-12-17: the default brightness changed (1 to 3), and a first run writes the defaults
+## to the file, so every install held the old one. No build until then let a player change a
+## setting (Options is Story 1.36; DevTools' --set writes nothing), so a version-1 file holds only
+## old defaults and is replaced like a corrupt one (sonlm: "Reset old settings once"). Once
+## players can set things, the next bump needs a real migration, never this reset (ledger, 1.36).
+const SETTINGS_VERSION := 2
 const DEFAULT_DIR := "user://"
 const SLOTS := 3  ## save slots, numbered 1..SLOTS (UX slot picker, Story 1.38)
 
@@ -53,9 +58,9 @@ func read_settings() -> Dictionary:
 	var data: Variant = json.get_data()
 	if not data is Dictionary:
 		return _unusable(Found.CORRUPT, path, "is not a JSON object")
-	# A JSON number comes back as a float. There is no settings migration yet: the first change to
-	# a key's meaning bumps the version and adds one. Until then an older version can't exist, so
-	# anything that isn't this version or a newer one is corrupt.
+	# A JSON number comes back as a float. There is no settings migration yet: an older version is
+	# replaced with the defaults, like a corrupt file (see SETTINGS_VERSION for why that loses
+	# nothing so far). The first bump after players can change a setting adds a migration.
 	var version: Variant = data.get("version")
 	if not (version is int or version is float):
 		return _unusable(Found.CORRUPT, path, "has no version number")

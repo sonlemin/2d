@@ -116,11 +116,11 @@ func _through_json(d: Dictionary) -> Dictionary:
 
 func _test_settings_defaults() -> void:
 	var s := Settings.new()
-	check(s.brightness == 1, "Settings: brightness defaults to 1, the M1 level (got %s)" % s.brightness)
+	check(s.brightness == 3, "Settings: brightness defaults to 3, the brightest level (GDD Accessibility; sonlm, 2026-12-17: \"3 is good\"; it was 1, the M1 level; got %s)" % s.brightness)
 	check(s.light_tap_window == 0.12 and typeof(s.light_tap_window) == TYPE_FLOAT, "...and the Light tap window defaults to 0.12 s, M1's Snuff hold (Story 1.8 D5; got %s)" % s.light_tap_window)
 	# Story 1.16 D2: the accessibility keys default to the full effects (UX Accessibility Floor, A11).
 	check(not s.reduce_flashing and s.shake and not s.reduced_motion, "...and reduce flashing off, shake on, reduced motion off (Story 1.16 D2; got %s, %s, %s)" % [s.reduce_flashing, s.shake, s.reduced_motion])
-	var want := {"brightness": 1, "light_tap_window": 0.12, "reduce_flashing": false, "shake": true, "reduced_motion": false}
+	var want := {"brightness": 3, "light_tap_window": 0.12, "reduce_flashing": false, "shake": true, "reduced_motion": false}
 	check(s.to_dict() == want, "...and to_dict() is %s (got %s)" % [want, s.to_dict()])
 	# {&"k": 1} == {"k": 1} is true, so the comparison above can't tell the key type.
 	check(s.to_dict().keys().all(func(k: Variant) -> bool: return k is String), "...with String keys, as SlotState and DiveState give (D4)")
@@ -141,9 +141,9 @@ func _test_settings_set_value() -> void:
 	var s := Settings.new()
 	var got := []
 	s.changed.connect(func(key: StringName) -> void: got.append(key))
-	s.set_value(&"brightness", 3)
-	check(s.brightness == 3 and got == [&"brightness"], "set_value(brightness, 3) sets it and emits changed(brightness) once (got %s, %s)" % [s.brightness, got])
-	s.set_value(&"brightness", 3)
+	s.set_value(&"brightness", 1)
+	check(s.brightness == 1 and got == [&"brightness"], "set_value(brightness, 1) sets it and emits changed(brightness) once (got %s, %s)" % [s.brightness, got])
+	s.set_value(&"brightness", 1)
 	check(got.size() == 1, "...and the same value again emits nothing (D2; %d emits)" % got.size())
 
 
@@ -156,7 +156,7 @@ func _test_settings_reset() -> void:
 	s.set_value(&"shake", false)
 	s.reset()
 	var keys: Array = Settings.SCHEMA.keys()
-	check(s.brightness == 1 and s.light_tap_window == 0.12 and s.shake and got == [&"light_tap_window", &"shake"] + keys, "reset() restores brightness 1, the 0.12 s window and shake on in place and emits changed for every key (D2; got %s, %s, %s, %s)" % [s.brightness, s.light_tap_window, s.shake, got])
+	check(s.brightness == 3 and s.light_tap_window == 0.12 and s.shake and got == [&"light_tap_window", &"shake"] + keys, "reset() restores brightness 3, the 0.12 s window and shake on in place and emits changed for every key (D2; got %s, %s, %s, %s)" % [s.brightness, s.light_tap_window, s.shake, got])
 	got.clear()
 	s.reset()
 	check(got == keys, "...and a reset that changes nothing still emits (D2; got %s)" % [got])
@@ -172,18 +172,18 @@ func _test_settings_round_trips() -> void:
 	check(clean and u.brightness == 2 and typeof(u.brightness) == TYPE_INT, "...through JSON too, as an int (D3: JSON numbers come back as floats; got %s, type %d)" % [u.brightness, typeof(u.brightness)])
 	var v := Settings.new()
 	var full := Settings.new().to_dict()
-	full["brightness"] = 3
+	full["brightness"] = 1
 	var extra := full.duplicate()
 	extra["unknown_key"] = true
-	check(v.from_dict(extra) and v.brightness == 3, "an unknown key is ignored and the data is still clean (D3)")
+	check(v.from_dict(extra) and v.brightness == 1, "an unknown key is ignored and the data is still clean (D3)")
 	var got := []
 	v.changed.connect(func(key: StringName) -> void: got.append(key))
 	v.from_dict(full)
 	check(got == Settings.SCHEMA.keys(), "from_dict() emits changed for every key, changed or not (D2; got %s)" % [got])
 	var old := Settings.new()
-	check(not old.from_dict({"brightness": 3, "light_tap_window": 0.2}), "a file from before Story 1.16 (no accessibility keys) is unclean, so Game rewrites it with the defaults (no version bump)")
-	check(old.brightness == 3 and is_equal_approx(old.light_tap_window, 0.2) and not old.reduce_flashing and old.shake and not old.reduced_motion,
-			"...and it keeps what the player had set: brightness 3 and the 0.2 s tap window survive, the three new keys take their defaults (got %s)" % [old.to_dict()])
+	check(not old.from_dict({"brightness": 1, "light_tap_window": 0.2}), "a file from before Story 1.16 (no accessibility keys) is unclean, so Game rewrites it with the defaults (no version bump)")
+	check(old.brightness == 1 and is_equal_approx(old.light_tap_window, 0.2) and not old.reduce_flashing and old.shake and not old.reduced_motion,
+			"...and it keeps what the player had set: brightness 1 and the 0.2 s tap window survive, the three new keys take their defaults (got %s)" % [old.to_dict()])
 	# Story 1.16: each bool key round-trips through JSON as a bool, both ways.
 	for key: StringName in [&"reduce_flashing", &"shake", &"reduced_motion"]:
 		for b: bool in [false, true]:
@@ -192,7 +192,7 @@ func _test_settings_round_trips() -> void:
 			var c := Settings.new()
 			var ok := c.from_dict(_through_json(a.to_dict()))
 			check(ok and c.get(key) == b and typeof(c.get(key)) == TYPE_BOOL, "%s %s survives JSON as a bool (got %s)" % [key, b, var_to_str(c.get(key))])
-	check(not Settings.new().from_dict({"brightness": 3}), "a file from before Story 1.8 (no light_tap_window) is unclean, so Game rewrites it with the default")
+	check(not Settings.new().from_dict({"brightness": 1}), "a file from before Story 1.8 (no light_tap_window) is unclean, so Game rewrites it with the default")
 	# Story 1.8 D5: a float setting survives JSON exactly, for every choice.
 	for w: float in Settings.SCHEMA[&"light_tap_window"].choices:
 		var a := Settings.new()
@@ -205,14 +205,14 @@ func _test_settings_round_trips() -> void:
 func _test_settings_fallbacks() -> void:
 	for bad: Dictionary in [{}, {"brightness": "bright"}, {"brightness": 7}, {"brightness": 2.5}, {"brightness": true}]:
 		var s := Settings.new()
-		s.set_value(&"brightness", 3)
+		s.set_value(&"brightness", 1)
 		var clean := s.from_dict(bad)
-		check(not clean and s.brightness == 1, "from_dict(%s) is unclean and falls back to brightness 1 (D3; got %s)" % [bad, s.brightness])
+		check(not clean and s.brightness == 3, "from_dict(%s) is unclean and falls back to brightness 3 (D3; got %s)" % [bad, s.brightness])
 	# Story 1.8 D5: only the three windows; a whole JSON number is still a float, so 0 isn't 0.12.
 	for bad: Variant in [0.15, "0.2", true, 12, 0, null]:
 		var s := Settings.new()
 		s.set_value(&"light_tap_window", 0.3)
-		var clean := s.from_dict({"brightness": 1, "light_tap_window": bad})
+		var clean := s.from_dict({"brightness": 3, "light_tap_window": bad})
 		check(not clean and s.light_tap_window == 0.12, "light_tap_window %s is unclean and falls back to 0.12 (got %s)" % [var_to_str(bad), s.light_tap_window])
 	# Story 1.16: a bool key takes only true or false; 1, "true" and null fall back to the default.
 	for key: StringName in [&"reduce_flashing", &"shake", &"reduced_motion"]:
@@ -232,8 +232,8 @@ func _test_settings_fallbacks() -> void:
 ## schema is only ever a test's or DevTools'. The fake bool key stays (Story 1.16 added real ones):
 ## it tests the passed-schema path, which the real keys can't.
 func _test_settings_is_valid() -> void:
-	check(Settings.is_valid(&"brightness", 1) and Settings.is_valid(&"light_tap_window", 0.12), "is_valid: the defaults are valid")
-	check(not Settings.is_valid(&"brightness", 1.0) and not Settings.is_valid(&"brightness", true) and not Settings.is_valid(&"light_tap_window", 0),
+	check(Settings.is_valid(&"brightness", 3) and Settings.is_valid(&"light_tap_window", 0.12), "is_valid: the defaults are valid")
+	check(not Settings.is_valid(&"brightness", 3.0) and not Settings.is_valid(&"brightness", true) and not Settings.is_valid(&"light_tap_window", 0),
 			"is_valid: a type mismatch is false (1.0 and true for an int, 0 for a float)")
 	check(not Settings.is_valid(&"brightness", 4) and not Settings.is_valid(&"light_tap_window", 0.25), "is_valid: a value outside the choices is false")
 	check(not Settings.is_valid(&"nope", 1), "is_valid: an unknown key is false")
@@ -685,7 +685,7 @@ func _test_game_same_instances() -> void:
 
 
 func _test_game_reset_for_tests() -> void:
-	Game.settings.set_value(&"brightness", 3)
+	Game.settings.set_value(&"brightness", 1)
 	Game.slot.set_flag(&"anchor_m1_1")
 	Game.slot.record_chain(9)
 	Game.slot.set_difficulty(&"hard")
@@ -698,7 +698,7 @@ func _test_game_reset_for_tests() -> void:
 	Game.store.dir = TMP
 	check(Engine.time_scale == 0.5 and Game.tuning.f(&"cling_slide") == 1.0, "(setup: the probe request and gear are active)")
 	Game.reset_for_tests()
-	check(Game.settings.brightness == 1, "reset_for_tests(): brightness back to 1")
+	check(Game.settings.brightness == 3, "reset_for_tests(): brightness back to 3")
 	check(not Game.slot.has_flag(&"anchor_m1_1") and Game.slot.best_chain == 0 and Game.slot.deaths == 0 and Game.slot.difficulty == &"normal", "...the slot back to its defaults")
 	check(Game.dive.carried == 0 and Game.dive.respawn_room == &"" and not Game.dive.is_killed(&"m1_shaft", Vector2i(3, 4)), "...the dive back to its defaults")
 	check(Game.tuning.f(&"cling_slide") == Tuning.BASE[&"cling_slide"], "...tuning back to base (apply_gear([]))")
@@ -741,7 +741,7 @@ func _read_tmp() -> String:
 	return FileAccess.get_file_as_string(_tmp_file()) if FileAccess.file_exists(_tmp_file()) else ""
 
 
-## True when the temp file is a valid version-1 settings file holding this brightness. Types are
+## True when the temp file is a valid version-2 settings file holding this brightness. Types are
 ## checked before comparing: on 4.7.2 `"bright" == 1` is a SCRIPT ERROR, not false.
 func _tmp_holds(brightness: int) -> bool:
 	var j := JSON.new()
@@ -749,7 +749,7 @@ func _tmp_holds(brightness: int) -> bool:
 		return false
 	var d: Dictionary = j.get_data()
 	var s: Variant = d.get("settings")
-	return d.get("version") is float and d.version == 1 \
+	return d.get("version") is float and d.version == 2 \
 			and s is Dictionary and s.get("brightness") is float and s.brightness == brightness
 
 
@@ -780,12 +780,12 @@ func _test_settings_file() -> void:
 	# The marker shows the write goes through .tmp: a write straight to settings.json would leave
 	# the marker where it is.
 	_write_file(_tmp_file() + ".tmp", "marker")
-	Game.settings.set_value(&"brightness", 3)
+	Game.settings.set_value(&"brightness", 1)
 	Game.load_settings()
-	check(Game.settings.brightness == 1, "missing file: load_settings() gives the default brightness 1")
+	check(Game.settings.brightness == 3, "missing file: load_settings() gives the default brightness 3")
 	check(not FileAccess.file_exists(_tmp_file()), "...and writes nothing in the same frame")
 	await get_tree().process_frame
-	check(_tmp_holds(1), "...then a frame later writes version 1 with brightness 1 (got %s)" % _read_tmp().c_escape())
+	check(_tmp_holds(3), "...then a frame later writes version 2 with brightness 3 (got %s)" % _read_tmp().c_escape())
 	check(not FileAccess.file_exists(_tmp_file() + ".tmp"), "...through .tmp, renamed over the file (the marker .tmp is used up)")
 	check(warnings.take() == 0, "...with no warning: a first launch is not an error")
 
@@ -794,38 +794,41 @@ func _test_settings_file() -> void:
 		"corrupt file": "{not json",
 		"a top-level array": "[1, 2]",
 		"no version": '{"settings": {"brightness": 2}}',
-		"a version that isn't a number": '{"version": "1", "settings": {"brightness": 2}}',
+		"a version that isn't a number": '{"version": "2", "settings": {"brightness": 2}}',
 		"a version below this build's": '{"version": 0, "settings": {"brightness": 2}}',
-		"settings that are no object": '{"version": 1, "settings": [2]}',
+		# What every install held before 2026-12-17: version 1 with the defaults of its day. No build
+		# let a player change a setting, so it is replaced, never read (sonlm: "Reset old settings once").
+		"an older build's version-1 file": '{"version": 1, "settings": {"brightness": 1, "light_tap_window": 0.12, "reduce_flashing": false, "shake": true, "reduced_motion": false}}',
+		"settings that are no object": '{"version": 2, "settings": [2]}',
 	}
 	for what: String in corrupt:
-		await _prime(corrupt[what], 3)
+		await _prime(corrupt[what], 1)
 		warnings.take()
 		Game.load_settings()
-		check(Game.settings.brightness == 1 and _read_tmp() == corrupt[what], "%s: the default, not yet rewritten" % what)
+		check(Game.settings.brightness == 3 and _read_tmp() == corrupt[what], "%s: the default, not yet rewritten" % what)
 		check(warnings.take() == 1, "...one warning, and no ERROR (the runner checks)")
 		await get_tree().process_frame
-		check(_tmp_holds(1), "...then rewritten as a valid file (got %s)" % _read_tmp().c_escape())
+		check(_tmp_holds(3), "...then rewritten as a valid file (got %s)" % _read_tmp().c_escape())
 
 	# Unusable but maybe whole: a newer build's file, or one that can't be opened. It is never
 	# written over, and writes stay off for the session (1.4 review; the slot rule of Story 1.21).
-	var newer := '{"version": 2, "settings": {"brightness": 2}}'
-	await _prime(newer, 3)
+	var newer := '{"version": 3, "settings": {"brightness": 2}}'
+	await _prime(newer, 1)
 	warnings.take()
 	Game.load_settings()
-	check(Game.settings.brightness == 1 and warnings.take() == 1, "newer version: the default and one warning")
+	check(Game.settings.brightness == 3 and warnings.take() == 1, "newer version: the default and one warning")
 	await get_tree().process_frame
 	Game.settings.set_value(&"brightness", 0)
 	await get_tree().process_frame
 	check(_read_tmp() == newer and not FileAccess.file_exists(_tmp_file() + ".tmp"), "...the file is left as it was, by the load and by a later change (got %s)" % _read_tmp().c_escape())
 	check(Game.settings.brightness == 0, "...and the change still holds in memory")
 
-	var whole := '{"version": 1, "settings": {"brightness": 2}}'
-	await _prime(whole, 3)
+	var whole := '{"version": 2, "settings": {"brightness": 2}}'
+	await _prime(whole, 1)
 	if _lock_tmp():
 		warnings.take()
 		Game.load_settings()
-		check(Game.settings.brightness == 1 and warnings.take() == 1, "unopenable file: the default (not the file's 2), one warning and no ERROR")
+		check(Game.settings.brightness == 3 and warnings.take() == 1, "unopenable file: the default (not the file's 2), one warning and no ERROR")
 		await get_tree().process_frame
 		Game.settings.set_value(&"brightness", 0)
 		await get_tree().process_frame
@@ -835,19 +838,19 @@ func _test_settings_file() -> void:
 		_unlock_tmp()
 		print("ok   (unopenable file: not checked here; this platform or user can open a file with no permissions)")
 
-	await _prime('{"version": 1, "settings": {}}', 3)
+	await _prime('{"version": 2, "settings": {}}', 1)
 	Game.load_settings()
 	await get_tree().process_frame
-	check(Game.settings.brightness == 1 and _tmp_holds(1), "missing key: the default, rewritten with the key (got %s)" % _read_tmp().c_escape())
+	check(Game.settings.brightness == 3 and _tmp_holds(3), "missing key: the default, rewritten with the key (got %s)" % _read_tmp().c_escape())
 
-	await _prime('{"version": 1, "settings": {"brightness": "bright"}}', 3)
+	await _prime('{"version": 2, "settings": {"brightness": "bright"}}', 1)
 	Game.load_settings()
 	await get_tree().process_frame
-	check(Game.settings.brightness == 1 and _tmp_holds(1), "bad key: the default, rewritten (got %s)" % _read_tmp().c_escape())
+	check(Game.settings.brightness == 3 and _tmp_holds(3), "bad key: the default, rewritten (got %s)" % _read_tmp().c_escape())
 
-	await _prime('{"version": 1, "settings": {"brightness": 3, "light_tap_window": 0.2, "reduce_flashing": true, "shake": false, "reduced_motion": true}, "keep": true}', 0)
+	await _prime('{"version": 2, "settings": {"brightness": 1, "light_tap_window": 0.2, "reduce_flashing": true, "shake": false, "reduced_motion": true}, "keep": true}', 0)
 	Game.load_settings()
-	check(Game.settings.brightness == 3 and typeof(Game.settings.brightness) == TYPE_INT, "valid file: brightness 3, as an int")
+	check(Game.settings.brightness == 1 and typeof(Game.settings.brightness) == TYPE_INT, "valid file: brightness 1, as an int")
 	check(Game.settings.light_tap_window == 0.2, "...and the Light tap window 0.2 s (Story 1.8; got %s)" % Game.settings.light_tap_window)
 	check(Game.settings.reduce_flashing and not Game.settings.shake and Game.settings.reduced_motion, "...and the three accessibility keys as written (Story 1.16)")
 	await get_tree().process_frame
@@ -868,18 +871,18 @@ func _test_settings_file() -> void:
 
 	# Writes are still armed. A folder that doesn't exist: the store never creates one (D5).
 	Game.store.dir = TMP.path_join("missing")
-	check(Game.store.write_settings({"brightness": 1}) != OK, "failed write: write_settings() returns an error")
+	check(Game.store.write_settings({"brightness": 3}) != OK, "failed write: write_settings() returns an error")
 	warnings.take()
-	Game.settings.set_value(&"brightness", 1)
+	Game.settings.set_value(&"brightness", 3)
 	await get_tree().process_frame
 	check(warnings.take() == 1, "...and Game warns once for its own failed write: no crash, no ERROR")
-	check(Game.settings.brightness == 1 and not DirAccess.dir_exists_absolute(TMP.path_join("missing")), "...no folder created, the value kept in memory")
+	check(Game.settings.brightness == 3 and not DirAccess.dir_exists_absolute(TMP.path_join("missing")), "...no folder created, the value kept in memory")
 
 	# Tests that never load settings write nothing. Re-pointed at TMP first, so a bug here
 	# writes into the temp folder, never the real one.
 	Game.reset_for_tests()
 	Game.store.dir = TMP
-	Game.settings.set_value(&"brightness", 3)
+	Game.settings.set_value(&"brightness", 1)
 	await get_tree().process_frame
 	check(not FileAccess.file_exists(_tmp_file()), "unarmed (after reset_for_tests): a change writes nothing")
 
@@ -891,22 +894,22 @@ func _test_settings_file() -> void:
 	Game.reset_for_tests()
 	Game.store.dir = TMP
 	DirAccess.remove_absolute(_tmp_file())
-	Game.override_setting(&"brightness", 3)
+	Game.override_setting(&"brightness", 1)
 	Game.load_settings()
-	check(Game.settings.brightness == 3, "(a) an override, then a load with no file: the override is kept (brightness %d)" % Game.settings.brightness)
+	check(Game.settings.brightness == 1, "(a) an override, then a load with no file: the override is kept (brightness %d)" % Game.settings.brightness)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	check(not FileAccess.file_exists(_tmp_file()) and o_writes.total() == 0, "(a) ...and the missing file is not written (%d writes)" % o_writes.total())
 
 	Game.reset_for_tests()
 	Game.store.dir = TMP
-	check(Game._overrides.is_empty() and Game.settings.brightness == 1, "reset_for_tests() drops the overrides")
+	check(Game._overrides.is_empty() and Game.settings.brightness == 3, "reset_for_tests() drops the overrides")
 	Game.store.write_settings(Settings.new().to_dict())
 	Game.load_settings()
-	check(Game._settings_armed and _tmp_holds(1), "(b, premise) a clean file loaded: writes are armed")
+	check(Game._settings_armed and _tmp_holds(3), "(b, premise) a clean file loaded: writes are armed")
 	var clean := _read_tmp()
 	var w0 := o_writes.total()
-	Game.override_setting(&"brightness", 3)
+	Game.override_setting(&"brightness", 1)
 	Game.settings.set_value(&"light_tap_window", 0.2)
 	await get_tree().process_frame
 	await get_tree().process_frame
@@ -917,9 +920,9 @@ func _test_settings_file() -> void:
 	var zero := Settings.new().to_dict()  # every key, so the load is clean and queues no rewrite
 	zero["brightness"] = 0
 	Game.store.write_settings(zero)
-	Game.override_setting(&"brightness", 3)
+	Game.override_setting(&"brightness", 1)
 	Game.load_settings()
-	check(Game.settings.brightness == 3, "(c) a file holding 0, an override of 3, then the load: brightness is 3 (got %d)" % Game.settings.brightness)
+	check(Game.settings.brightness == 1, "(c) a file holding 0, an override of 1, then the load: brightness is 1 (got %d)" % Game.settings.brightness)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	check(_tmp_holds(0), "(c) ...and the file still holds 0 (got %s)" % _read_tmp().c_escape())
@@ -939,10 +942,10 @@ func _test_settings_file() -> void:
 	# Each test runs in its own Godot process, and the folder is redirected first, so this boot
 	# reads only the temp file. Keep it the last case: reset_for_tests() leaves the process
 	# booted, so a boot() after this one loads nothing.
-	_write_tmp('{"version": 1, "settings": {"brightness": 2}}')
+	_write_tmp('{"version": 2, "settings": {"brightness": 2}}')
 	Game.boot()
 	check(Game.settings.brightness == 2, "boot() loads settings.json (brightness 2)")
-	_write_tmp('{"version": 1, "settings": {"brightness": 3}}')
+	_write_tmp('{"version": 2, "settings": {"brightness": 1}}')
 	Game.boot()
 	check(Game.settings.brightness == 2, "...and runs once: a second boot() loads nothing (still 2)")
 

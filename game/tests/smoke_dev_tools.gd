@@ -254,7 +254,7 @@ func test_no_tokens() -> void:
 	check(Log.CATEGORIES.all(func(c: StringName) -> bool: return Log.enabled(c) == (c == Log.SAVE)),
 			"...Log untouched: save, on before the build, is still the only category on (no Log.set_enabled() call)")
 	check(Game.clock.active().is_empty(), "...no Clock request")
-	check(Game.settings.brightness == 1 and Game._overrides.is_empty() and not Game._settings_armed, "...settings untouched: no override, writes not armed")
+	check(Game.settings.brightness == 3 and Game._overrides.is_empty() and not Game._settings_armed, "...settings untouched: no override, writes not armed")
 	check(not Game._slot_detached and not Game._slot_armed, "...and the slot untouched: not detached, and saves not armed by a test World (Story 1.21)")
 	check(dev.overlays.mode == 0, "...and no overlay until the key is pressed")
 	var ui := _world.get_node("UI").get_children().map(func(c: Node) -> String: return String(c.name))
@@ -699,27 +699,27 @@ func test_set() -> void:
 	DirAccess.remove_absolute(TMP.path_join("settings.json"))
 	var err := Game.store.write_settings(Settings.new().to_dict())
 	Game.load_settings()
-	check(err == OK and Game._settings_armed and _file_brightness() == 1, "(premise) a clean settings.json holds brightness 1, and writes are armed")
-	_build(["--set=brightness:3"])
+	check(err == OK and Game._settings_armed and _file_brightness() == 3, "(premise) a clean settings.json holds brightness 3, the default, and writes are armed")
+	_build(["--set=brightness:1"])  # not the default (3 since 2026-12-17), so the override shows
 	var darkness := _world.get_node("Darkness") as CanvasModulate
-	var v := World.AMBIENT_LEVELS[3]
-	check(Game.settings.brightness == 3 and not Game._settings_armed, "--set=brightness:3: brightness 3, and writes disarmed")
+	var v := World.AMBIENT_LEVELS[1]
+	check(Game.settings.brightness == 1 and not Game._settings_armed, "--set=brightness:1: brightness 1, and writes disarmed")
 	check(darkness.color.is_equal_approx(Color(v * World.AMBIENT_TINT.r, v * World.AMBIENT_TINT.g, minf(v * World.AMBIENT_TINT.b, 1.0))),
-			"...the dark is at level 3 (got %s)" % darkness.color)
+			"...the dark is at level 1 (got %s)" % darkness.color)
 	# A write is deferred: look before the load below, which disarms writes and would hide it.
 	await get_tree().process_frame
 	await get_tree().process_frame
-	check(_file_brightness() == 1, "...and settings.json still holds 1 two frames later: the override wrote nothing")
+	check(_file_brightness() == 3, "...and settings.json still holds 3 two frames later: the override wrote nothing")
 	Game.load_settings()  # what boot() does next in a real run
-	check(Game.settings.brightness == 3, "...and it survives the load boot() runs")
+	check(Game.settings.brightness == 1, "...and it survives the load boot() runs")
 	await get_tree().process_frame
 	await get_tree().process_frame
-	check(_file_brightness() == 1, "...and the load wrote nothing either")
+	check(_file_brightness() == 3, "...and the load wrote nothing either")
 	check(_warnings.take().is_empty(), "...with no warning")
 	await _teardown()
 	_build(["--set=brightness:9", "--set=nope:1"])
 	var w := _warnings.take()
-	check(Game.settings.brightness == 1 and Game._overrides.is_empty() and w.size() == 2, "bad --set values: two warnings, nothing overridden (got %s)" % [w])
+	check(Game.settings.brightness == 3 and Game._overrides.is_empty() and w.size() == 2, "bad --set values: two warnings, nothing overridden (got %s)" % [w])
 	await _teardown()
 	DirAccess.remove_absolute(TMP.path_join("settings.json"))
 

@@ -14,17 +14,18 @@ signal changed(key: StringName)
 ## Every key, its default and the values it may take; a later story adds its key here plus a typed
 ## var of the same name.
 const SCHEMA := {
-	&"brightness": {default = 1, choices = [0, 1, 2, 3]},
+	&"brightness": {default = 3, choices = [0, 1, 2, 3]},
 	&"light_tap_window": {default = 0.12, choices = [0.12, 0.2, 0.3]},
 	&"reduce_flashing": {default = false, choices = [false, true]},
 	&"shake": {default = true, choices = [false, true]},
 	&"reduced_motion": {default = false, choices = [false, true]},
 }
 
-## Index of the world's ambient level (4 levels, UX A1 / R1); 1 is the M1 default (the M1 shaft's
-## ambient_index). It changes only the world's ambient level, never light radii or what predators
-## sense (architecture → UI → Brightness).
-var brightness := 1
+## Index of the world's ambient level (4 levels, UX A1 / R1). The default is 3, the brightest
+## (GDD Accessibility; sonlm, 2026-12-17: the game was "too dark always" at 1, the M1 shaft's
+## ambient_index, and of levels 2 and 3 "3 is good"). It changes only the world's ambient level,
+## never light radii or what predators sense (architecture → UI → Brightness).
+var brightness := 3
 ## s: a Light release inside this window is a tap (Flare Toss), a hold past it is Snuff, so a tap
 ## never breaks the chain (FR9, UX-DR119; M1's 0.12 s Snuff hold is the default). Read by
 ## PlayerInput at each tick; Options > Accessibility shows it from Story 1.36.
@@ -51,7 +52,7 @@ func set_value(key: StringName, v: Variant) -> void:
 
 
 ## JSON-ready (D4), with String keys as SlotState and DiveState give; SaveStore wraps it as
-## {"version": 1, "settings": {…}}.
+## {"version": 2, "settings": {…}}.
 func to_dict() -> Dictionary:
 	var d := {}
 	for key: StringName in SCHEMA:
