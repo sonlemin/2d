@@ -465,6 +465,7 @@ Claude Fable 5.2 (`claude-fable-5-2`), gds-dev-story, started 2026-12-10.
   - **Green:** `test_fx`, `smoke_hud_alert`, `smoke_hud`, `test_lint` each PASS alone; then `cd game && ./run_tests.sh` -> `== ALL GREEN (44 tests)`, 4,104 `ok` (4,108 before: the eye's checks are fewer). The shots were taken again into `builds/shots-1.27/` (31 PNGs, the tool's own checks PASS): `hud_alert_<zone>` and `alert_sheet_<zone>` show the frame with no eye under the chain number.
   - **As-built docs:** `project-context.md`, `game-architecture.md`, `docs/architecture.md`, `component-inventory.md`, `source-tree-analysis.md`, `development-guide.md`.
   - **Ledger, two new items, each with its owner:** "The game is too dark the whole time" (-> Story 1.30, or a commit of its own when sonlm names a level) and "With the alert eye gone, the gutter alert is a red border and nothing else" (-> E7, Story 7.14's accessibility pass).
+  - **Commits and build:** `65b44ee` (fix: the game folder) and `e2f83a4` (docs), local, not pushed. `tools/export.sh` on the clean tree at `e2f83a4` -> `== BUILD OK builds/20261217-e2f83a4, web download 11.1 MB (gzip; raw 40.9 MB), licences in 4 folders, PCK files windows 142 / linux 142 / web 142 / web_debug 151, 110 s`; the web smoke: 7 passed. This is the build for what is still open under Task 13 (the hatch, the edge eye, where it stands, the 0.4 s minimum, and the brightness links).
 
 ### Completion Notes List
 
