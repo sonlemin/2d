@@ -740,11 +740,12 @@ func _test_glow_mix() -> void:
 	Game.reset_for_tests()
 
 
-## Story 1.27 AC3: the five rows this story adds, each of the kind the AC names.
+## Story 1.27 AC3: the rows this story adds, each of the kind the AC names. Four since the alert
+## eye was removed at the laptop look (sonlm, 2026-12-17): a row for a thing that is not drawn
+## would be a claim nothing holds.
 func _test_alert_rows() -> void:
 	var want := {
 		&"alert_frame": [Fx.Kind.PULSE, "alert_alpha", "reduce flashing"],
-		&"alert_eye": [Fx.Kind.ONCE, "", ""],
 		&"edge_glow": [Fx.Kind.PULSE, "glow_mix", "reduce flashing"],
 		&"edge_cue": [Fx.Kind.ONCE, "", ""],
 		&"cost_hatch": [Fx.Kind.ONCE, "", ""],
@@ -754,6 +755,7 @@ func _test_alert_rows() -> void:
 		var w: Array = want[name]
 		var ok: bool = not e.is_empty() and e.kind == w[0] and e.fn == w[1] and (e.reduced.begins_with(w[2]) if w[2] != "" else e.reduced == "") and e.get("why", "") != ""
 		check(ok, "EFFECTS %s: kind %s, fn '%s', reduced variant %s, and a why (got %s)" % [name, Fx.Kind.keys()[w[0]], w[1], "'%s...'" % w[2] if w[2] != "" else "none", e])
+	check(not Fx.EFFECTS.has(&"alert_eye"), "EFFECTS has no alert_eye row: the eye in the gutter is gone")
 	var hz_ok: bool = Fx.EFFECTS.has(&"alert_frame") and Fx.EFFECTS.has(&"edge_glow") and Fx.EFFECTS[&"alert_frame"].hz == Spec.PULSE_HZ_MAX and Fx.EFFECTS[&"edge_glow"].hz == Spec.PULSE_HZ_MAX
 	check(hz_ok, "...and the two pulses declare %s Hz (GDD Lurker; EXPERIENCE A12)" % Spec.PULSE_HZ_MAX)
 

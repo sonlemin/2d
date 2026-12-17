@@ -38,7 +38,6 @@ const EYE_OPEN := ["..XXX..", ".X...X.", "X..X..X", ".X...X.", "..XXX.."]
 const EYE_HALF := [".XXXXX.", "X..X..X", ".XXXXX."]
 const HATCH := ["X..X..X..X..", ".X..X..X..X.", "..X..X..X..X", "X..X..X..X..", ".X..X..X..X.", "..X..X..X..X"]
 const ALERT_DIM := 0.4  ## the alert frame's alpha at the bottom of its pulse (Story 1.27 AC3, a default)
-const ALERT_EYE_TOP := 68  ## DESIGN spacing alert-eye-top
 ## The glow's three candidates (Story 1.27 D11): variant -> [core rows, tail rows at each end]. A
 ## 2 px strip between the gutter and the eye; the core is opaque, the tails predator red at
 ## GLOW_TAIL_ALPHA.
@@ -249,7 +248,8 @@ static func cue_page(zone: StringName, real_walls: bool) -> Control:
 
 
 ## Story 1.27's art sheet, the gutter (Task 2, AC13): the right gutter with the alert frame at
-## full strength and at its dimmest, the alert eye and the cost hatch at 12 and 20 links, then the
+## full strength and at its dimmest and the cost hatch at 12 and 20 links (no alert eye since
+## sonlm's laptop look, 2026-12-17: the sheet draws what the game draws), then the
 ## hatch alone at 2, 5 and 8 links (20 is on the fourth strip).
 static func alert_page(zone: StringName) -> Control:
 	var root := _page(Palettes.role_in(zone, Palettes.Role.SURFACE))
@@ -261,7 +261,7 @@ static func alert_page(zone: StringName) -> Control:
 
 ## One right gutter at `x` as an alert shows it: `count` links with the top flare_cost(count)
 ## lit segments hatched in the gutter colour; with `frame_alpha` >= 0 the 1 px predator-red frame
-## at that alpha and the solid alert eye.
+## at that alpha.
 static func _alert_gutter(root: Control, x: int, zone: StringName, count: int, frame_alpha: float, caption: String) -> void:
 	var dx := x - 420
 	_right_gutter(root, x, zone, count, Palettes.AMBER, LINK, caption)
@@ -271,7 +271,6 @@ static func _alert_gutter(root: Control, x: int, zone: StringName, count: int, f
 	if frame_alpha < 0.0:
 		return
 	_outline(root, Rect2(x, 0, 60, 270), Color(Palettes.RED, frame_alpha), &"")
-	_bitmap(root, Vector2(447 + dx, ALERT_EYE_TOP), EYE_OPEN, Palettes.RED, &"")
 
 
 static func _page(fill: Color) -> Control:

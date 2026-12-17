@@ -1,9 +1,13 @@
 class_name HudAlert
 extends Control
-## The alert of both gutters (Story 1.27 AC6; FR19, UX-DR39, UX-DR40, UX-DR126, UX-DR129): while a
-## predator telegraphs, a 1 px predator-red frame around each gutter and the open eye in the right
-## one, under the chain number. The frame pulses; the eye is solid, so the alert never rests on
-## brightness alone. Nothing else changes: HUD values are never recoloured (UX-DR29).
+## The alert of both gutters (Story 1.27 AC6; FR19, UX-DR39, UX-DR126, UX-DR129): while a predator
+## telegraphs, a 1 px predator-red frame around each gutter, pulsing. Nothing else changes: HUD
+## values are never recoloured (UX-DR29).
+## The frame is the whole alert. An open eye showed with it in the right gutter, under the chain
+## number, until sonlm's laptop look (2026-12-17: "I don't think normal players notice it";
+## "Remove it"). The alert still never rests on colour alone: a telegraph only runs while the
+## lurker is in the play area, where its own eyes open, and the frame is a border where there was
+## none (DESIGN Components, Alert frame).
 ## - It appears at full strength on the tick a telegraph starts and its pulse counts from that
 ##   tick. A telegraph that starts while it shows changes nothing: overlapping telegraphs are one
 ##   frame and the pulse never restarts (D5; EXPERIENCE State Patterns, Alert).
@@ -49,7 +53,7 @@ func show_alert(on: bool, now: int) -> void:
 		queue_redraw()
 
 
-## True while the frame and the eye are drawn: the telegraph, and what is left of the minimum
+## True while the frame is drawn: the telegraph, and what is left of the minimum
 ## after it. The flare cost hatch follows it (Story 1.27 D3).
 func shown() -> bool:
 	return _shown
@@ -63,7 +67,7 @@ func reset() -> void:
 
 
 ## Every rect drawn now, {rect, color} in screen pixels: the two gutters' outlines (each corner
-## once: a pixel drawn twice would be brighter while the frame is dim), then the eye.
+## once: a pixel drawn twice would be brighter while the frame is dim).
 func shapes() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
 	if not _shown:
@@ -71,7 +75,6 @@ func shapes() -> Array[Dictionary]:
 	var frame := Color(Palettes.RED, _alpha)
 	for gutter in HudArt.GUTTER_RECTS:
 		HudArt.add(out, HudArt.outline(gutter), frame)  # outline() is 1 px: DESIGN spacing alert-frame (HudArt.ALERT_FRAME)
-	HudArt.add(out, HudArt.runs(HudArt.EYE_OPEN, Vector2i(HudArt.RIGHT_ICON_X, HudArt.ALERT_EYE_TOP)), Palettes.RED)
 	return out
 
 

@@ -77,9 +77,9 @@ const GRACE_GAP := 2  ## DESIGN spacing grace-bar-gap 2px: the bar's right edge 
 ## The one place the role is named.
 const CHAIN_ZERO_ROLE := Palettes.Role.LABEL
 
-## The warnings (Story 1.27; UX-DR38, UX-DR39, UX-DR40, UX-DR43).
+## The warnings (Story 1.27; UX-DR38, UX-DR39, UX-DR43). No token for an alert eye: it was
+## removed at the laptop look (sonlm, 2026-12-17).
 const ALERT_FRAME := 1  ## DESIGN spacing alert-frame 1px: the alert frame's width, around each gutter
-const ALERT_EYE_TOP := 68  ## DESIGN spacing alert-eye-top 68px: the alert eye's top, under the chain number and over the meter
 const EYE_W := 7  ## DESIGN spacing eye-width 7px
 const EYE_H := 5  ## DESIGN spacing eye-height 5px: the open eye; the half eye is 3 rows on the same centre row
 const EDGE_CUE_INSET := 2  ## DESIGN spacing edge-cue-inset 2px: the play-area edge to the edge eye (x 62 left, x 411 right)
@@ -124,8 +124,8 @@ const EMBER: Array[String] = [".XXX.", "XXXXX", "XXXXX", "XXXXX", ".XXX."]  ## t
 ## them. The rate never changed: 3 changes a second is the cap (Fx.FLICKER_TICKS).
 const EMBER_FLICKER: Array[String] = ["..X..", "XXXXX", "XXXXX", "XXXXX", ".XXX."]
 
-## The predator's eye (DESIGN Shapes), open and half-open: the alert eye in the gutter is the open
-## one, the edge cue steps half -> open as a lurker stirs. Each is its own mirror image, so one
+## The predator's eye (DESIGN Shapes), open and half-open: the edge cue steps half -> open as a
+## lurker stirs. Each is its own mirror image, so one
 ## grid serves both edges, and both have the pupil on their middle row. DESIGN's 7 x 1
 ## closed eye is not here: a lurker with `stir` 0 warns of nothing and draws nothing (Story 1.27 D10).
 const EYE_OPEN: Array[String] = ["..XXX..", ".X...X.", "X..X..X", ".X...X.", "..XXX.."]

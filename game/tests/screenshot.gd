@@ -25,11 +25,11 @@ extends Node
 ## B and C, at the left and the right edge of the play area, each on the same piece of backdrop: in
 ## violet a piece of a real render of the shaft (the 4 px band beside the gutter and the wall, dark
 ## and lit by a chain of 20), in dusk and umber flat colours (no wall art before E4). Bottom: the
-## right gutter with the alert frame at alpha 1.0 and at its dimmest, the alert eye and the cost
-## hatch at 12 and 20 links, and the hatch alone at 2, 5 and 8.
+## right gutter with the alert frame at alpha 1.0 and at its dimmest and the cost hatch at 12 and
+## 20 links, and the hatch alone at 2, 5 and 8.
 ## Then the real alert HUD (Story 1.27 AC13): hud_alert_<zone>_x2.png and _x3.png for every zone,
 ## two whole views of world.tscn one above the other, at 12 links. Top: a lurker telegraphing on
-## screen (the frame at full strength, the alert eye, the hatch). Bottom: a lurker stirring under
+## screen (the frame at full strength, the hatch; no eye in the gutter since 2026-12-17). Bottom: a lurker stirring under
 ## the view (the open edge eye in the bottom corner with its glow at its weakest, the hatch). The
 ## lurker is spawned by the tool and its tick is stopped, so the state holds; the HUD's own tick
 ## is stopped on the tick the picture wants. The 1.25 and 1.26 shots above must show none of the

@@ -110,8 +110,6 @@ const EFFECTS := {
 			why = "at most 5 embers of 5 x 5 px fly from a bank into the carried row over 30 ticks (hud_embers.gd): steady amber on the move, no change of brightness"},
 	&"alert_frame": {kind = Kind.PULSE, hz = ALERT_PULSE_HZ, fn = "alert_alpha", reduced = "reduce flashing: solid, no pulse",
 			why = "the 1 px predator-red frame around both gutters while a lurker telegraphs (hud_alert.gd, Story 1.27): its alpha moves between ALERT_DIM and 1.0 at 2 Hz, from full on the tick it appears, and never restarts while it shows; it shows at least 24 ticks, so it appears at most 3 times a second (UX-DR39, UX-DR126)"},
-	&"alert_eye": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
-			why = "the 7 x 5 eye in the right gutter (hud_alert.gd): solid, never pulsing, so the alert never rests on brightness alone (UX-DR129); it shows and hides with the frame, and the frame's 24-tick minimum holds it to 3 appearances a second at most"},
 	&"edge_glow": {kind = Kind.PULSE, hz = EDGE_GLOW_HZ, fn = "glow_mix", reduced = "reduce flashing: steady at full strength",
 			why = "the 2 px strip beside the off-screen edge eye (hud_edge_cue.gd, Story 1.27): its core moves between the zone's glow floor and full predator red at 2 Hz and is never weaker than the floor (UX-DR9), so the pulse is a small change of one colour, about 1.2 : 1"},
 	&"edge_cue": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",

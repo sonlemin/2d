@@ -136,7 +136,7 @@ func _physics_process(_delta: float) -> void:
 ## The three warnings of Story 1.27, from one pass over group `predator` (D1). This runs after the
 ## room's lurkers and the camera rig in the same physics frame (the UI layer is World's last
 ## child), so it reads this tick's states and this tick's play rect.
-## - The alert frame and eye: some predator is telegraphing.
+## - The alert frame: some predator is telegraphing.
 ## - The edge cue: one entry per predator that has stir_level(); HudEdgeCue.cue_for() says whether
 ##   it is off screen, on which side and at which row.
 ## - The flare cost hatch (D3): a lurker is a threat while one stirs (on screen or off),

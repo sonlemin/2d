@@ -1,6 +1,6 @@
 extends Node
 ## The three warnings of Story 1.27 on the real World (FR18, FR19, AR50; UX-DR29, UX-DR38, UX-DR39,
-## UX-DR40, UX-DR43, UX-DR9): the alert frame and eye in the gutters (a telegraph), the eye and
+## UX-DR40, UX-DR43, UX-DR9): the alert frame around the gutters (a telegraph; no eye in them since sonlm's look, 2026-12-17), the eye and
 ## glow at the play-area edge (a lurker stirring off screen), and the hatch on the chain meter (what
 ## a Flare Toss would cost while a lurker is a threat). Read from each part's shapes() (pixels can't
 ## be read headless).
@@ -39,9 +39,9 @@ const SEG := Vector2i(12, 6)  ## DESIGN spacing meter-segment-width / -height
 const HATCH_PITCH := 3  ## DESIGN spacing hatch-pitch
 const VIEW := Vector2i(480, 270)  ## DESIGN spacing native-width x native-height
 const GUTTER_W := 60  ## DESIGN spacing gutter-width
-## DESIGN spacing: alert-frame 1, alert-eye-top 68, eye-width 7, eye-height 5, edge-cue-inset 2,
-## edge-cue-margin 8, hatch-pitch 3.
-const TOKENS := {ALERT_FRAME = 1, ALERT_EYE_TOP = 68, EYE_W = 7, EYE_H = 5, EDGE_CUE_INSET = 2, EDGE_CUE_MARGIN = 8, HATCH_PITCH = 3}
+## DESIGN spacing: alert-frame 1, eye-width 7, eye-height 5, edge-cue-inset 2, edge-cue-margin 8,
+## hatch-pitch 3.
+const TOKENS := {ALERT_FRAME = 1, EYE_W = 7, EYE_H = 5, EDGE_CUE_INSET = 2, EDGE_CUE_MARGIN = 8, HATCH_PITCH = 3}
 const RED := "d9473f"  ## DESIGN colors predator-red
 const AMBER := "ffd27a"  ## DESIGN colors chain-amber
 ## DESIGN Colors per zone: the edge-cue glow floor ("#bb4038", "#b23d36", "#a63834"), zone index 0
@@ -55,7 +55,9 @@ const GLOW_CONTRAST := 3.0  ## DESIGN Colors: "the glow must reach 3:1 against z
 const MIN_TICKS := 24  ## EXPERIENCE State Patterns, Alert: "Lasts the telegraph, at least 400 ms"
 const ALERT_DIM := 0.4  ## DESIGN Components, Alert frame: "its alpha moves between 1.0 and 0.4"
 const PULSE_TICKS := 30.0  ## GDD Lurker: the frame pulses at 2 Hz: one period is 30 ticks
-const ALERT_EYE := Vector2i(447, 68)  ## DESIGN Gutter HUD coordinates, Alert eye: x 447-453, y 68-72
+## Where the alert eye stood, x 447-453, y 68-72, until sonlm's laptop look (2026-12-17: "I don't
+## think normal players notice it"; "Remove it"). DESIGN has no alert eye now: nothing is drawn here.
+const ALERT_EYE := Vector2i(447, 68)
 const EDGE_EYE_X := {-1: 62, 1: 411}  ## DESIGN In-world UI positions: the edge eye, x 62-68 left, x 411-417 right
 const GLOW_X := {-1: 60, 1: 418}  ## ...its glow on the two columns between the gutter and the eye
 const GLOW_W := 2  ## DESIGN spacing edge-glow-width
@@ -420,7 +422,8 @@ func _snap(part: Control) -> Array:
 
 
 ## The alert part as drawn: {shown, alpha (the frame's; -1 when its rects differ in colour or
-## are not predator red), frame (pixels, colourless), eye (pixels with colours)}.
+## are not predator red), frame (pixels, colourless), eye (pixels with colours of anything drawn
+## where the removed eye stood: empty)}.
 func _alert_read() -> Dictionary:
 	var frame := []
 	var eye := []
@@ -458,10 +461,10 @@ func _want_alpha(t: int) -> float:
 	return ALERT_DIM + (1.0 - ALERT_DIM) * (0.5 + 0.5 * cos(TAU * t / PULSE_TICKS))
 
 
-## True when the alert part draws exactly the frame at `alpha` and the solid eye.
+## True when the alert part draws exactly the frame at `alpha` and nothing else.
 func _alert_is(alpha: float) -> bool:
 	var got := _alert_read()
-	return got.shown and absf(got.alpha - alpha) < 0.0005 and got.frame == _want_frame() and got.eye == _grid(EYE_OPEN, ALERT_EYE, RED)
+	return got.shown and absf(got.alpha - alpha) < 0.0005 and got.frame == _want_frame() and got.eye.is_empty() and got.rects.size() == 8
 
 
 ## The glow core's colour on physics frame `now` in `zone` (the story's AC7): from the zone's
@@ -595,7 +598,8 @@ func test_art() -> void:
 	for key: String in TOKENS:
 		if consts.get(key) != TOKENS[key]:
 			off[key] = consts.get(key)
-	check(off.is_empty(), "HudArt's tokens are DESIGN's: alert-frame 1, alert-eye-top 68, eye 7 x 5, edge-cue-inset 2, edge-cue-margin 8, hatch-pitch 3 (wrong: %s)" % [off])
+	check(off.is_empty(), "HudArt's tokens are DESIGN's: alert-frame 1, eye 7 x 5, edge-cue-inset 2, edge-cue-margin 8, hatch-pitch 3 (wrong: %s)" % [off])
+	check(not consts.has("ALERT_EYE_TOP"), "...and none for an alert eye: DESIGN has no alert-eye-top since the eye was removed (sonlm, 2026-12-17)")
 	check(HudArt.PLAY_X == GUTTER_W and HudArt.PLAY_END == VIEW.x - GUTTER_W, "the play area is x 60 to x 419: PLAY_X 60, PLAY_END 420 (got %s, %s)" % [HudArt.PLAY_X, HudArt.PLAY_END])
 	check(HudArt.GUTTER_RECTS == ([Rect2(0, 0, 60, 270), Rect2(420, 0, 60, 270)] as Array[Rect2]),
 			"GUTTER_RECTS are the two gutters, x 0-59 and x 420-479, the whole height (got %s)" % [HudArt.GUTTER_RECTS])
@@ -650,7 +654,7 @@ func test_cue_rule() -> void:
 	check(HudEdgeCue.STEP_TICKS == int(ceil(Spec.STIR_STEP * TICKS)), "STEP_TICKS is Spec.STIR_STEP in ticks, 21 (got %d)" % HudEdgeCue.STEP_TICKS)
 
 
-# --- AC6: the alert frame and eye -------------------------------------------------------------------
+# --- AC6: the alert frame (its eye was removed at the laptop look) -------------------------------------------------------------------
 
 func test_alert() -> void:
 	await _boot()
@@ -666,27 +670,27 @@ func test_alert() -> void:
 	check(rects.size() == 8 and want_rects.all(func(r: Rect2) -> bool: return rects.has(r)),
 			"a forced TELEGRAPH shows the frame on the same tick: eight rects, rows y 0 and y 269 across x 0-59 and x 420-479, columns x 0, 59, 420 and 479 from y 1 to y 268 (got %s)" % [rects])
 	check(got.frame == _want_frame() and absf(got.alpha - 1.0) < 0.0005, "...the 1 px outline of both gutters in predator red, at alpha 1.0 on its first tick (alpha %.3f)" % got.alpha)
-	check(got.eye == _grid(EYE_OPEN, ALERT_EYE, RED), "...and the open eye on x 447-453, y 68-72, solid predator red, on the same tick (%d px)" % got.eye.size())
+	check(got.eye.is_empty() and _alert().shapes().size() == 8, "...and nothing else: no eye under the chain number, on x 447-453, y 68-72 (sonlm, 2026-12-17: \"Remove it\"; %d px there, %d shapes in all)" % [got.eye.size(), _alert().shapes().size()])
 	check(_alert().shown(), "...shown() is true")
-	# 600 ticks of it: the alpha by its formula, the eye solid, the rate.
+	# 600 ticks of it: the alpha by its formula, no eye, the rate.
 	var alphas: Array[float] = [got.alpha]
 	var by_rule := true
-	var eye_solid := true
+	var no_eye := true
 	for t in range(1, 600):
 		await frames(1)
 		got = _alert_read()
 		alphas.append(got.alpha)
 		by_rule = by_rule and _alert_is(_want_alpha(t))
-		eye_solid = eye_solid and got.eye == _grid(EYE_OPEN, ALERT_EYE, RED)
+		no_eye = no_eye and got.eye.is_empty()
 	check(alphas.min() >= ALERT_DIM - 0.0005 and alphas.max() <= 1.0005 and alphas.min() < ALERT_DIM + 0.01,
 			"over 600 ticks the frame's alpha stays inside [%.1f, 1.0] and reaches both ends (%.3f..%.3f)" % [ALERT_DIM, alphas.min(), alphas.max()])
-	check(by_rule, "...a sine from 1.0 on the tick it appeared, one period every 30 ticks, the same frame and eye on every tick")
+	check(by_rule, "...a sine from 1.0 on the tick it appeared, one period every 30 ticks, the same frame and nothing else on every tick")
 	var band := Rate.hz_band(Rate.turns(alphas), TICKS, 2)
 	check(band.x > 0.0 and band.x <= Spec.PULSE_HZ_MAX, "...its turns at most Spec.PULSE_HZ_MAX %s a second (%.3f)" % [Spec.PULSE_HZ_MAX, band.x])
-	check(eye_solid, "...and the eye never pulses: solid red on every tick (UX-DR129)")
+	check(no_eye, "...and no eye is drawn in the gutter on any of them")
 	_l.force(Lurker.State.IDLE)
 	await frames(1)
-	check(not _alert_read().shown and not _alert().shown(), "the telegraph over, past the minimum: the frame and the eye are gone on that tick")
+	check(not _alert_read().shown and not _alert().shown(), "the telegraph over, past the minimum: the frame is gone on that tick")
 	# A telegraph of one tick is drawn for exactly the minimum.
 	await frames(1)
 	_l.force(Lurker.State.TELEGRAPH)
@@ -1143,7 +1147,7 @@ func test_hatch_flash_cap() -> void:
 
 ## smoke_lurker's test_stir_to_hunt scroll on the real World: the warning a player is shown, not
 ## only the lurker's states. Off screen and stirring: the edge eye. Every TELEGRAPH tick: the
-## lurker inside the play rect, with the frame and the alert eye. No hunt without them first.
+## lurker inside the play rect, with the alert frame. No hunt without them first.
 func test_stir_to_hunt_drawn() -> void:
 	await _boot()
 	_chain(20)
@@ -1174,7 +1178,7 @@ func test_stir_to_hunt_drawn() -> void:
 	var floor_ticks := int(ceil(Spec.TELEGRAPH_MIN * TICKS))
 	check(tele.all(func(r: Array) -> bool: return r[0] == Lurker.State.TELEGRAPH) and tele.size() >= floor_ticks,
 			"the hunt came after %d ticks of TELEGRAPH, at least Spec.TELEGRAPH_MIN (%d)" % [tele.size(), floor_ticks])
-	check(tele.all(func(r: Array) -> bool: return r[1] and r[3]), "...on every one the lurker inside play_rect(), with the frame and the alert eye drawn")
+	check(tele.all(func(r: Array) -> bool: return r[1] and r[3]), "...on every one the lurker inside play_rect(), with the alert frame drawn")
 	check(not rows.slice(0, first_t).any(func(r: Array) -> bool: return r[0] == Lurker.State.HUNT), "...and no tick has a hunting lurker that was not drawn telegraphing first")
 	await _free_world()
 
@@ -1302,7 +1306,7 @@ func test_contract() -> void:
 	tele.tele = true
 	_room().add_child(tele)
 	await frames(2)
-	check(_alert_is(_alert_read().alpha) and _alert_read().shown and _cue().shapes().is_empty(), "one with only telegraphing() raises the frame and the eye, and no cue")
+	check(_alert_is(_alert_read().alpha) and _alert_read().shown and _cue().shapes().is_empty(), "one with only telegraphing() raises the frame, and no cue")
 	var conns := _world.room_entered.get_connections().filter(func(c: Dictionary) -> bool: return (c.callable as Callable).get_object() == _gutters())
 	check(conns.size() == 1 and (conns[0].callable as Callable).is_standard() and (conns[0].callable as Callable).get_method() == &"_on_room_entered",
 			"Gutters is connected to World.room_entered exactly once, by a method (%s)" % [conns.map(func(c: Dictionary) -> StringName: return (c.callable as Callable).get_method())])
