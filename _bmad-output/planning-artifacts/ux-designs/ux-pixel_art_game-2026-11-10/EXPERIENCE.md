@@ -312,7 +312,7 @@ Note (2026-11-22, Story 1.19, sonlm): the white hit flash (67 ms) shows at most 
 | Colour | Never the only signal (GDD Art Style). Alert = the lurker's own eyes opening on screen, with the gutter frame and its pulse (the alert eye in the gutter was removed: sonlm, 2026-12-17). Empty = outline. Held = `+` and flicker; carried = solid icon. Toss cost = diagonal hatch. Save failed = crossed icon. | E1 |
 | Off-screen cue | Half-open eye that opens as the lurker stirs, plus the glow floor; never glow alone | E1 |
 | Death card | Held input ignored, skip lockout and auto-advance (Interaction Primitives); lines kept for the death log | E1 |
-| Brightness | 4 levels in Options > Accessibility, replacing the M1 F1 hotkey; moves to Options > Video in E7. It changes only the world's ambient level: never light radii, what predators sense, the reserved colours or the HUD | E1 (decided 2026-11-12, A1) |
+| Brightness | 4 levels in Options > Accessibility, replacing the M1 F1 hotkey; moves to Options > Video in E7. The default is the brightest, level 3 (sonlm, 2026-12-17: "3 is good"; level 1 until then), so the option only makes the dark darker until Story 1.36 decides whether to add a level above it. It changes only the world's ambient level: never light radii, what predators sense, the reserved colours or the HUD | E1 (decided 2026-11-12, A1) |
 | Rebinding | Every action, both devices | E7 |
 | Hold↔toggle | Cling toggle and Snuff toggle in Options > Accessibility (O13) | E1 |
 | Large HUD | Numbers and icons ×2, ember block stacked in the lower left gutter (DESIGN Layout & Spacing); the ember block already shows by itself at a pixel scale of ×2 or smaller since Story 1.25 | E7 |

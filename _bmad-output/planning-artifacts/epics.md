@@ -3074,7 +3074,7 @@ So that every escape is shown safe before it's tested.
 
 **Given** `rooms/l1/s2_scaffold.txt` (screens 4–9, Umber)
 **When** the player descends
-**Then** the first lurker's eyes open right above a ledge (the cash-out lesson); a narrow stretch 6–10 tiles wide with no ledges teaches wall cling; a lurker pocket teaches Flare Toss; S2 opens S1's way down into it (FR54, FR57)
+**Then** the first lurker's eyes open right above a ledge (the cash-out lesson); a narrow stretch 6–10 tiles wide with no ledges teaches wall cling; a lurker pocket teaches Flare Toss, and with it the chain meter's cost hatch (sonlm at Story 1.27's laptop look, 2026-12-17, saw the hatch and did not know what it meant: "Saw them, unclear"; it is kept as drawn and taught here); S2 opens S1's way down into it (FR54, FR57)
 
 **Given** the branch to [A] Rope Works
 **When** S2 ships
