@@ -134,7 +134,7 @@ FR55: Side areas (optional, each ends in a reward): [A] Rope Works off S2 (old r
 FR56: Chain gate (a lantern door): reads the chain when touched; if it is high enough the door opens for good; if not, it stays shut, glows the required number and bounces the player off without breaking the chain. Gate 1 ≥ 4, gate 2 ≥ 8. Gate rooms have a hoverer run-up that makes the required chain reachable on the first try with plain movement and no dash. [E4]
 FR57: Level rules: ledges every ≤ 1.5 s of fall in spine shafts; narrow stretches 6–10 tiles wide with no ledges and walls always in reach; station rooms have no enemies within 2 screens and a lit lantern visible from the shaft above; every lurker telegraph happens on screen; every predator-heavy stretch has an escape (ledge, wall, room to Snuff) in reach; every hazard pit has a ledge or wall within a 1.5 s fall at 210 px/s; exits sit behind a landing, never inside a chain run; each new move appears first with a safe exit in view and is tested 2–4 screens later. [E4]
 FR58: Enemies: crawler walker (patrols a ledge, turns at edges; 2 HP, 1 contact damage); crawler hoverer (drifts 10 px side to side over 2.4 s, phase from position; 2 HP, 1 damage); a crawler that survives a hit flinches for 0.3 s (squashed and then dented, a walker standing still, contact harmless) and cannot be hit again for one attack cooldown, and every pogo hit adds a link (2 HP and the flinch since 2026-12-03: an experiment of 2026-12-02, kept after two feel checks; was 1 HP); lurkers set in the walls. Enemies respawn on a station rest or on leaving the layer. A third regular enemy is added only if the E4 walk-through shows the need. [E4]
-FR59: Palette zones down the spine: S1 + A dusk (`#2b1d14 #6b4a2f #b08a5a #d8c3a0`); S2–S3 umber (`#1e1714 #4a3a33 #7d6a5c #a99a8c`); S4–S5 + B + C cold violet (`#0d0b14 #2a2440 #4f5d75 #a9b4c2`). Ledge rims glow faintly; old lamps in the layers are dead or a cold tint (amber burns only in the hub and on lantern anchors). [E4]
+FR59: Palette zones down the spine (sonlm's picks, 2026-12-21; the zone ids keep their first names and mean top, middle and deep): S1 + A `dusk`, sea-cave teal (`#081c22 #0e363d #2a9087 #a5e8cf`); S2–S3 `umber`, teal turning to blue (`#081826 #0e314c #2a88a6 #a6e2e2`); S4–S5 + B + C `violet`, clear blue (`#07142b #0f2c5c #2b7fc4 #a8dcf5`). Ledge rims glow faintly; old lamps in the layers are dead or a cold tint (amber burns only in the hub and on lantern anchors). [E4]
 FR60: Map screen: fills in screens as they are visited; Lift Stations and lit anchors are always shown; the Cartographer's Layer 1 map also reveals unvisited screens, gate locations and secret markers; it shows per-layer counts of each reward type found (no overall percentage in M2). [E4 / E5]
 FR61: Journal objects: 3 entries by the island's lost (A ×2, B) plus *The Last Entry* in S4 (Oda's unsigned camp and half-written journal; her cold lantern is the lantern anchor `anchor_s4_oda`; it counts as a journal entry). ↓ reads; reading a document pauses play. The Memorial Wall name list is written in E4 alongside the documents so names match. [E4]
 FR62: Ember Hoards: 4 in Layer 1 (A ≈ 60, B ≈ 80, C ≈ 100, one in a Swing secret). [E4 / E6]
@@ -303,16 +303,16 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
 
 - UX-DR1: Reserved colour `chain-amber` = `#ffd27a`. It stays the same in every zone and is used only for the chain number, filled meter segments, the held ember icon and count, the bank popup and the ember cursor. Menu selection counts as the player's lantern, so amber is allowed in menus. Never use it for anything that is not the player's light. [UX: DESIGN → Colors > Reserved] [Owner: E1]
 - UX-DR2: Reserved colour `predator-red` = `#d9473f`. It stays the same in every zone and is used only for the alert frame and the off-screen edge cue, and only on shapes. Never use it for damage, errors, low HP, decoration or text. The M1 alert colour `#ff594d` must be migrated to `#d9473f`. [UX: DESIGN → Colors > Reserved] [Owner: E1]
-- UX-DR3: Layer 1 zone palettes, index 0 (darkest) to 3 (lightest), plus gutter:
-  - Dusk (S1, A): `#2b1d14` `#6b4a2f` `#b08a5a` `#d8c3a0`, gutter `#18100b`.
-  - Umber (S2–S3): `#1e1714` `#4a3a33` `#7d6a5c` `#a99a8c`, gutter `#110d0b`.
-  - Cold violet (S4–S5, B, C): `#0d0b14` `#2a2440` `#4f5d75` `#a9b4c2`, gutter `#07060b`.
+- UX-DR3: Layer 1 zone palettes, index 0 (darkest) to 3 (lightest), plus gutter (sonlm's picks, 2026-12-21: teal at the top, a blend, clear blue in the deep; the names are the zone ids, kept from the first palettes, and mean positions; renaming them is Story 4.5's):
+  - Dusk (S1, A): `#081c22` `#0e363d` `#2a9087` `#a5e8cf`, gutter `#040f13`.
+  - Umber (S2–S3): `#081826` `#0e314c` `#2a88a6` `#a6e2e2`, gutter `#040d15`.
+  - Cold violet (S4–S5, B, C): `#07142b` `#0f2c5c` `#2b7fc4` `#a8dcf5`, gutter `#040b18`.
   [UX: DESIGN → Colors > Layer 1 zones] [Owner: E1 (tokens); E4 (applied across zones)]
 - UX-DR4: Gutter fill = zone index 0 darkened to 55% (A2, mock value). [UX: DESIGN → front-matter colors; Assumptions A2] [Owner: E1]
 - UX-DR5: Zone-role UI tokens, one map per zone (`components.zone-roles.<zone>`) with six roles: hp / label / empty / rule / surface / gutter.
-  - Dusk: `#d8c3a0` / `#b08a5a` / `#836548` / `#6b4a2f` / `#2b1d14` / `#18100b`.
-  - Umber: `#a99a8c` / `#8f7e70` / `#726258` / `#4a3a33` / `#1e1714` / `#110d0b`.
-  - Violet: `#a9b4c2` / `#6e7b8f` / `#5c5c73` / `#2a2440` / `#0d0b14` / `#07060b`.
+  - Dusk: `#a5e8cf` / `#2a9087` / `#3e6f6c` / `#0e363d` / `#081c22` / `#040f13`.
+  - Umber: `#a6e2e2` / `#2c8aa7` / `#3f6a7c` / `#0e314c` / `#081826` / `#040d15`.
+  - Violet: `#a8dcf5` / `#3083c6` / `#41668e` / `#0f2c5c` / `#07142b` / `#040b18`.
   - At runtime the code swaps in the active zone's map. These are UI only, never world art. Only amber and red stay constant.
   [UX: DESIGN → Colors > Zone-matched UI roles; components.zone-roles] [Owner: E1]
 - UX-DR6: What each role is used for:
@@ -327,25 +327,25 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - Every role is checked against both the zone's gutter fill and its play area (zone index 0, which is also the menu surface).
   - A role that misses gets a UI-only override: blend toward index 3 by the smallest step that passes both, keeping the hue.
   - Required overrides (on gutter / on play area):
-    - Umber label `#8f7e70`: +41%, 4.96 / 4.53.
-    - Violet label `#6e7b8f`: +34%, 4.71 / 4.55.
-    - Dusk empty `#836548`: +22%, 3.51 / 3.04.
-    - Umber empty `#726258`: +42%, 3.32 / 3.03.
-    - Violet empty `#5c5c73`: +39%, 3.11 / 3.01.
+    - Umber label `#2c8aa7`: +2%, 4.94 / 4.53.
+    - Violet label `#3083c6`: +4%, 4.87 / 4.53.
+    - Dusk empty `#3e6f6c`: +32%, 3.41 / 3.08.
+    - Umber empty `#3f6a7c`: +32%, 3.32 / 3.05.
+    - Violet empty `#41668e`: +33%, 3.30 / 3.07.
   - Unchanged roles that pass:
-    - Dusk HP: 10.94 / 9.49.
-    - Dusk label: 5.93 / 5.14.
-    - Umber HP: 7.08 / 6.47.
-    - Violet HP: 9.61 / 9.30.
+    - Dusk HP: 13.89 / 12.54.
+    - Dusk label: 5.02 / 4.53.
+    - Umber HP: 13.60 / 12.49.
+    - Violet HP: 13.34 / 12.43.
   - Should be checked by an automated contrast test.
   [UX: DESIGN → Colors > Contrast floors; EXPERIENCE → Accessibility Floor] [Owner: E1]
 - UX-DR8: Contrast of the constant colours (gutter / play):
-  - `chain-amber` passes for text and shapes: 13.20 / 11.45 Dusk, 13.58 / 12.42 Umber, 14.19 / 13.72 Violet.
-  - `predator-red` is for shapes only: 4.40 / 3.82, 4.53 / 4.14, 4.73 / 4.58.
+  - `chain-amber` passes for text and shapes: 13.62 / 12.30 Dusk, 13.74 / 12.62 Umber, 13.84 / 12.90 Violet.
+  - `predator-red` is for shapes only: 4.55 / 4.10, 4.59 / 4.21, 4.62 / 4.30.
   - The chain number at 0 is in the Label colour (sonlm's pick, 2026-12-10), so it meets the 4.5:1 text floor.
-  - Rules and dividers (index 1, 1.3–2.4:1) are decorative and exempt (A15).
+  - Rules and dividers (index 1, 1.3–1.5:1) are decorative and exempt (A15).
   [UX: DESIGN → Colors > Contrast floors] [Owner: E1]
-- UX-DR9: Edge-cue glow floor: at its peak the glow must reach 3:1 against zone index 0. That is about 83% predator red in Dusk (`#bb4038`, 3.03:1), 79% in Umber (`#b23d36`, 3.04:1) and 75% in Cold violet (`#a63834`, 3.01:1). The eye itself is solid predator red. [UX: DESIGN → Colors > Contrast floors] [Owner: E1]
+- UX-DR9: Edge-cue glow floor: at its peak the glow must reach 3:1 against zone index 0. That is about 81% predator red in Dusk (`#b13f39`, 3.03:1), 80% in Umber (`#af3e3a`, 3.06:1) and 78% in Cold violet (`#ab3c3b`, 3.01:1). The eye itself is solid predator red. [UX: DESIGN → Colors > Contrast floors] [Owner: E1]
 - UX-DR10: Hub and Layer 2 palettes are still open. When they exist, add their UI role tokens; they must pass the same floors (O9). [UX: DESIGN → Colors > Layer 1 zones; EXPERIENCE → Open Q O9] [Owner: E5/E6]
 - UX-DR11: UI font is Fusion Pixel Font 8px, proportional (latin build), SIL OFL 1.1.
   - Godot font size 8, antialiasing off, hinting off.

@@ -580,11 +580,13 @@ Any death destroys an Ember Cache you have not recovered, on every tier, so ther
 
 | Zone | Mood | Palette (dark → light) |
 |---|---|---|
-| S1 The Lip, A | last dusk; scaffolds and rope | `#2b1d14` `#6b4a2f` `#b08a5a` `#d8c3a0` |
-| S2–S3 | muted umber | `#1e1714` `#4a3a33` `#7d6a5c` `#a99a8c` |
-| S4–S5, B, C | cold violet (the M1 palette) | `#0d0b14` `#2a2440` `#4f5d75` `#a9b4c2` |
+| S1 The Lip, A (`dusk`) | the last light on sea-green stone; scaffolds and rope | `#081c22` `#0e363d` `#2a9087` `#a5e8cf` |
+| S2–S3 (`umber`) | teal turning to blue | `#081826` `#0e314c` `#2a88a6` `#a6e2e2` |
+| S4–S5, B, C (`violet`) | deep, clear blue | `#07142b` `#0f2c5c` `#2b7fc4` `#a8dcf5` |
 | Layer 2 landing (Bright Moon) | silver moonlight | [ASSUMPTION: to design with Layer 2; a cool silver-blue] |
 | Hub, Abyss Island | warm daylight, home | [ASSUMPTION: to design; bright, warm, low contrast] |
+
+Rich, saturated colour, never grey or washed out (sonlm, 2026-12-21: the first palettes, a brown dusk, a muted umber and M1's cold violet, were "pretty bad"; teal and clear blue are their picks from mock screens; decision log). The zone ids (`dusk`, `umber`, `violet`) are kept from the first palettes and now mean positions: the top, the middle and the deep part of the spine; renaming them is Story 4.5's. Until Story 4.5 puts each zone's palette on its world art, the world is drawn in the deep zone's blue everywhere.
 
 **Readability rules (from M1):**
 - Ledge rims glow faintly.

@@ -469,3 +469,18 @@ Source: Story 1.27's laptop look (the entry above). Not part of that story: a co
 - **Settings files saved by older builds are replaced once** (sonlm, asked how the new default should reach existing saves: "Reset old settings once (Recommended)"). A first run writes `settings.json` with the defaults, so every install already held "brightness 1" and a new default alone would not show. No build so far lets a player change a setting (Options is Story 1.36; `--set` is for one session and writes nothing), so an older file holds only the old defaults: the settings file's version goes from 1 to 2, and a version-1 file is replaced with the new defaults at the first boot, with one warning in the log. Slot saves are not touched.
 - **What it leaves open (ledger):** level 3 is the top of the range, so Options can only make the dark darker; and the next change of the settings version, once players can set things, needs a real migration, not a reset. Both are Story 1.36's. The edge eye's glow floor was reasoned against a darker backdrop; the kit playtest (Story 1.30) judges the eye at the new level.
 
+## 2026-12-21 — Layer 1 palettes: teal down to clear blue (experiment, branch `exp/palette-sea`)
+
+Source: sonlm, starting on the game's art. Not part of a story: a branch of its own, kept or dropped at sonlm's laptop look.
+
+- **The three Layer 1 palettes are replaced.** sonlm, on the planned palettes (brown dusk, muted umber, M1's cold violet): "Can't I use other color. These color scheme is pretty bad". Asked what is bad, from five options: "B and D" (B: too grey and washed out; D: the wrong colour family, the blue-violet). Shown the game's sprites in six palettes on one page: "A and C." (A: sea-cave teal; C: clear blue). Asked how the two lie over the three depths: "Plan 2" (teal at the top, a blend of the two in the middle, blue in the deep; no warm zone).
+  - Top (`dusk`, S1, A): `#081c22` `#0e363d` `#2a9087` `#a5e8cf`.
+  - Middle (`umber`, S2–S3): `#081826` `#0e314c` `#2a88a6` `#a6e2e2`, each channel the mean of the other two zones'.
+  - Deep (`violet`, S4–S5, B, C): `#07142b` `#0f2c5c` `#2b7fc4` `#a8dcf5`.
+- **What does not change:** the two reserved colours (`#ffd27a`, `#d9473f`) and their rules, four colours per zone, the six UI roles and how they are derived (gutter = index 0 at 55%; Label and Empty lightened by the smallest step that passes), and the contrast floors (4.5:1 text, 3:1 shapes). Every role passes them in the new zones; the numbers in DESIGN's tables are recomputed with the test's own maths.
+- **Index 1 is darker than a pure teal or blue would be** so that predator red stays about 3:1 on the backdrop, which is index 1 (the agent's choice while drawing the mocks; sonlm picked from the pictures that have it).
+- **The zone ids keep their names** (`dusk`, `umber`, `violet`) and now mean top, middle and deep. They are in room files and tests, in no save. Renaming them is Story 4.5's, with the zone palettes on world art (ledger).
+- **The world is drawn in the deep zone's blue everywhere** until Story 4.5: one sprite palette (`tools/sprites/palette_edge.txt`), one backdrop, one ledge rim, one tint of the dark, as before with violet. The only playable room, `m1_shaft`, is in the deep zone. The teal is seen only in the HUD of a top-zone room until then.
+- **The dark's tint** (`World.AMBIENT_TINT`) goes from a violet cast to a blue one with the same weight on brightness, so brightness level 3 (sonlm, 2026-12-17) is not darker.
+- **Open:** how it looks in play and at Deck size is sonlm's look; Story 1.18's Deck-size check was made on the old colours.
+

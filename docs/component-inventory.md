@@ -377,10 +377,10 @@ Total: 12 PNGs, about 6.4 KB. No audio, shader files or 3D assets (the one shade
 
 | Key | Hex | Role |
 |---|---|---|
-| `0` | `#0d0b14` | deepest dark |
-| `1` | `#2a2440` | outline / background violet |
-| `2` | `#4f5d75` | body mid-tone |
-| `3` | `#a9b4c2` | highlight (also the ledge-rim colour) |
+| `0` | `#07142b` | deepest dark |
+| `1` | `#0f2c5c` | outline / background (the deep zone's dark blue) |
+| `2` | `#2b7fc4` | body mid-tone |
+| `3` | `#a8dcf5` | highlight (also the ledge-rim colour) |
 | `L` | `#ffd27a` | chain-light amber — the same in every layer |
 | `E` | `#d9473f` | lurker red |
 | `e` | `#ffb08a` | lurker eye hot core |
