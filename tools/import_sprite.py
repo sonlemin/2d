@@ -5,7 +5,7 @@ The grids in tools/sprites/ stay the source of truth; this script only writes on
 Each pixel must be an exact palette colour (palette_edge.txt). Alpha 0 becomes '.',
 alpha 255 becomes the colour's key, and anything else is an error. Transparency
 comes from alpha, never from the colour, so a transparent pixel whose RGB equals
-slot 0 (#0d0b14) still becomes '.'. Nothing is written until every pixel passes.
+slot 0 (#07142b) still becomes '.'. Nothing is written until every pixel passes.
 
 A horizontal strip is cut into equal frames, left to right, with --frames N or
 --cell WxH. The frames go into one grid file, separated by one blank line, which

@@ -44,12 +44,12 @@ const GUTTER_W := 60  ## DESIGN spacing gutter-width
 const TOKENS := {ALERT_FRAME = 1, EYE_W = 7, EYE_H = 5, EDGE_CUE_INSET = 2, EDGE_CUE_MARGIN = 8, HATCH_PITCH = 3}
 const RED := "d9473f"  ## DESIGN colors predator-red
 const AMBER := "ffd27a"  ## DESIGN colors chain-amber
-## DESIGN Colors per zone: the edge-cue glow floor ("#bb4038", "#b23d36", "#a63834"), zone index 0
+## DESIGN Colors per zone: the edge-cue glow floor ("#b13f39", "#af3e3a", "#ab3c3b"), zone index 0
 ## (the surface), gutter-<zone>, ui-empty-<zone> and ui-label-<zone>.
 const ZONES := {
-	&"dusk": {floor = "bb4038", surface = "2b1d14", gutter = "18100b", empty = "836548", label = "b08a5a"},
-	&"umber": {floor = "b23d36", surface = "1e1714", gutter = "110d0b", empty = "726258", label = "8f7e70"},
-	&"violet": {floor = "a63834", surface = "0d0b14", gutter = "07060b", empty = "5c5c73", label = "6e7b8f"},
+	&"dusk": {floor = "b13f39", surface = "081c22", gutter = "040f13", empty = "3e6f6c", label = "2a9087"},
+	&"umber": {floor = "af3e3a", surface = "081826", gutter = "040d15", empty = "3f6a7c", label = "2c8aa7"},
+	&"violet": {floor = "ab3c3b", surface = "07142b", gutter = "040b18", empty = "41668e", label = "3083c6"},
 }
 const GLOW_CONTRAST := 3.0  ## DESIGN Colors: "the glow must reach 3:1 against zone index 0" (UX-DR9)
 const MIN_TICKS := 24  ## EXPERIENCE State Patterns, Alert: "Lasts the telegraph, at least 400 ms"

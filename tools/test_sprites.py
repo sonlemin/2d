@@ -21,7 +21,7 @@ import build_sprites  # noqa: E402
 import import_sprite  # noqa: E402
 
 PALETTE = build_sprites.load_palette(build_sprites.PALETTE_FILE)
-SLOT0 = PALETTE["0"][:3]  # #0d0b14
+SLOT0 = PALETTE["0"][:3]  # #07142b
 TOOLS = Path(__file__).resolve().parent
 
 
@@ -115,7 +115,7 @@ class RoundTrip(TmpDir):
     def test_png_from_literal_hex_colours(self) -> None:
         # Built without the builder or the palette parser, so a shared bug can't pass both sides.
         img = Image.new("RGBA", (4, 1))
-        for x, c in enumerate([(0x0d, 0x0b, 0x14, 255), (0x2a, 0x24, 0x40, 255), (0xff, 0xd2, 0x7a, 255), (9, 9, 9, 0)]):
+        for x, c in enumerate([(0x07, 0x14, 0x2b, 255), (0x0f, 0x2c, 0x5c, 255), (0xff, 0xd2, 0x7a, 255), (9, 9, 9, 0)]):
             img.putpixel((x, 0), c)
         p = self.dir / "hex.png"
         img.save(p)
@@ -191,7 +191,7 @@ class Errors(TmpDir):
                 self.assert_fails([str(p), "alpha"], f"frame 0 (0,1): alpha {a}", "alpha")
 
     def test_unknown_colour_names_the_palette_used(self) -> None:
-        pal = self.write("palette_other.txt", "0 #0d0b14\n")
+        pal = self.write("palette_other.txt", "0 #07142b\n")
         img = Image.new("RGBA", (1, 1), (1, 2, 3, 255))
         p = self.dir / "o.png"
         img.save(p)
@@ -335,7 +335,7 @@ class Gpl(TmpDir):
         body = [ln for ln in lines[4:] if ln.strip()]
         self.assertEqual(len(body), len(PALETTE))  # the transparent slot + every key but '.'
         self.assertTrue(body[0].startswith("255   0 255\t"), "index 0 is the spare transparent slot")
-        self.assertEqual(body[1], " 13  11  20\t0")  # slot 0, #0d0b14, never at index 0
+        self.assertEqual(body[1], "  7  20  43\t0")  # slot 0, #07142b, never at index 0
 
     def test_committed_gpl_matches_the_palette(self) -> None:
         committed = build_sprites.SPRITES / "palette_edge.gpl"

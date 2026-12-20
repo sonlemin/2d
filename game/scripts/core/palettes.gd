@@ -19,60 +19,63 @@ const AMBER := Color("#ffd27a")  ## chain-amber (UX-DR1): only the player's ligh
 const RED := Color("#d9473f")  ## predator-red (UX-DR2): only light-hunting danger, on shapes, never text
 const DEFAULT_ZONE := &"dusk"  ## UX D13: menus outside play use Dusk; reset() comes back here
 
+## The ids are kept from the first palettes and mean positions: dusk the top of the spine, umber
+## the middle, violet the deep (sonlm's colours of 2026-12-21: teal, a blend, clear blue; GDD Art
+## Style). Renaming them is Story 4.5's.
 ## Zone id -> {world: index 0-3 (UX-DR3), roles: in Role order (UX-DR5, UX-DR6), glow: the edge cue's
 ## glow floor (UX-DR9)}. In DESIGN order, which zones() keeps. An override names its base index and
 ## the smallest whole-percent blend toward index 3 that passes both floors (UX-DR7).
 const ZONES := {
 	&"dusk": {
 		world = [
-			Color("#2b1d14"),  # zone-dusk-0
-			Color("#6b4a2f"),  # zone-dusk-1
-			Color("#b08a5a"),  # zone-dusk-2
-			Color("#d8c3a0"),  # zone-dusk-3
+			Color("#081c22"),  # zone-dusk-0
+			Color("#0e363d"),  # zone-dusk-1
+			Color("#2a9087"),  # zone-dusk-2
+			Color("#a5e8cf"),  # zone-dusk-3
 		],
 		roles = [
-			Color("#d8c3a0"),  # HP: ui-hp-dusk, index 3
-			Color("#b08a5a"),  # LABEL: ui-label-dusk, index 2, passes as is (UX-DR7)
-			Color("#836548"),  # EMPTY: ui-empty-dusk, index 1 +22% toward index 3 (UX-DR7)
-			Color("#6b4a2f"),  # RULE: ui-rule-dusk, index 1, decorative (DESIGN A15)
-			Color("#2b1d14"),  # SURFACE: zone-dusk-0
-			Color("#18100b"),  # GUTTER: gutter-dusk, index 0 x 0.55 (DESIGN A2, UX-DR4)
+			Color("#a5e8cf"),  # HP: ui-hp-dusk, index 3
+			Color("#2a9087"),  # LABEL: ui-label-dusk, index 2, passes as is (UX-DR7)
+			Color("#3e6f6c"),  # EMPTY: ui-empty-dusk, index 1 +32% toward index 3 (UX-DR7)
+			Color("#0e363d"),  # RULE: ui-rule-dusk, index 1, decorative (DESIGN A15)
+			Color("#081c22"),  # SURFACE: zone-dusk-0
+			Color("#040f13"),  # GUTTER: gutter-dusk, index 0 x 0.55 (DESIGN A2, UX-DR4)
 		],
-		glow = Color("#bb4038"),  # edge-cue glow floor: index 0 +83% toward predator-red, 3.03:1 (UX-DR9)
+		glow = Color("#b13f39"),  # edge-cue glow floor: index 0 +81% toward predator-red, 3.03:1 (UX-DR9)
 	},
 	&"umber": {
 		world = [
-			Color("#1e1714"),  # zone-umber-0
-			Color("#4a3a33"),  # zone-umber-1
-			Color("#7d6a5c"),  # zone-umber-2
-			Color("#a99a8c"),  # zone-umber-3
+			Color("#081826"),  # zone-umber-0
+			Color("#0e314c"),  # zone-umber-1
+			Color("#2a88a6"),  # zone-umber-2
+			Color("#a6e2e2"),  # zone-umber-3
 		],
 		roles = [
-			Color("#a99a8c"),  # HP: ui-hp-umber, index 3
-			Color("#8f7e70"),  # LABEL: ui-label-umber, index 2 +41% toward index 3 (UX-DR7)
-			Color("#726258"),  # EMPTY: ui-empty-umber, index 1 +42% toward index 3 (UX-DR7)
-			Color("#4a3a33"),  # RULE: ui-rule-umber, index 1, decorative (DESIGN A15)
-			Color("#1e1714"),  # SURFACE: zone-umber-0
-			Color("#110d0b"),  # GUTTER: gutter-umber, index 0 x 0.55, rounded half up (DESIGN A2, UX-DR4)
+			Color("#a6e2e2"),  # HP: ui-hp-umber, index 3
+			Color("#2c8aa7"),  # LABEL: ui-label-umber, index 2 +2% toward index 3 (UX-DR7)
+			Color("#3f6a7c"),  # EMPTY: ui-empty-umber, index 1 +32% toward index 3 (UX-DR7)
+			Color("#0e314c"),  # RULE: ui-rule-umber, index 1, decorative (DESIGN A15)
+			Color("#081826"),  # SURFACE: zone-umber-0
+			Color("#040d15"),  # GUTTER: gutter-umber, index 0 x 0.55 (DESIGN A2, UX-DR4)
 		],
-		glow = Color("#b23d36"),  # edge-cue glow floor: index 0 +79% toward predator-red, 3.04:1 (UX-DR9)
+		glow = Color("#af3e3a"),  # edge-cue glow floor: index 0 +80% toward predator-red, 3.06:1 (UX-DR9)
 	},
 	&"violet": {
 		world = [
-			Color("#0d0b14"),  # zone-violet-0
-			Color("#2a2440"),  # zone-violet-1
-			Color("#4f5d75"),  # zone-violet-2
-			Color("#a9b4c2"),  # zone-violet-3
+			Color("#07142b"),  # zone-violet-0
+			Color("#0f2c5c"),  # zone-violet-1
+			Color("#2b7fc4"),  # zone-violet-2
+			Color("#a8dcf5"),  # zone-violet-3
 		],
 		roles = [
-			Color("#a9b4c2"),  # HP: ui-hp-violet, index 3
-			Color("#6e7b8f"),  # LABEL: ui-label-violet, index 2 +34% toward index 3 (UX-DR7)
-			Color("#5c5c73"),  # EMPTY: ui-empty-violet, index 1 +39% toward index 3 (UX-DR7)
-			Color("#2a2440"),  # RULE: ui-rule-violet, index 1, decorative (DESIGN A15)
-			Color("#0d0b14"),  # SURFACE: zone-violet-0
-			Color("#07060b"),  # GUTTER: gutter-violet, index 0 x 0.55 (DESIGN A2, UX-DR4)
+			Color("#a8dcf5"),  # HP: ui-hp-violet, index 3
+			Color("#3083c6"),  # LABEL: ui-label-violet, index 2 +4% toward index 3 (UX-DR7)
+			Color("#41668e"),  # EMPTY: ui-empty-violet, index 1 +33% toward index 3 (UX-DR7)
+			Color("#0f2c5c"),  # RULE: ui-rule-violet, index 1, decorative (DESIGN A15)
+			Color("#07142b"),  # SURFACE: zone-violet-0
+			Color("#040b18"),  # GUTTER: gutter-violet, index 0 x 0.55 (DESIGN A2, UX-DR4)
 		],
-		glow = Color("#a63834"),  # edge-cue glow floor: index 0 +75% toward predator-red, 3.01:1 (UX-DR9)
+		glow = Color("#ab3c3b"),  # edge-cue glow floor: index 0 +78% toward predator-red, 3.01:1 (UX-DR9)
 	},
 }
 

@@ -3,7 +3,7 @@ extends Node
 ## UX-DR131). Independent of the code (D4): its own WCAG 2.x contrast function, held to known
 ## answers, and its own copy of DESIGN.md's tables. It compares Palettes against those and never
 ## derives an expected value from Palettes. Colour maths is on 8-bit ints with half-up rounding
-## (DESIGN's tokens reproduce exactly that way; banker's rounding would give Umber's gutter #100d0b).
+## (DESIGN's tokens reproduce exactly that way; banker's rounding gave the first Umber's gutter as #100d0b).
 ## Ratios compare as integer hundredths, DESIGN's two decimals.
 ## Headless checks colours, rects and signals; legibility at Deck size is sonlm's look (Task 9).
 ## Run: godot --headless --path game res://tests/runner.tscn -- res://tests/test_palettes.gd
@@ -34,28 +34,28 @@ const M1_REDS: Array[String] = [
 ## "lightened N% toward index 3" (0: no override).
 const DESIGN := {
 	&"dusk": {
-		world = ["2b1d14", "6b4a2f", "b08a5a", "d8c3a0"],  # zone-dusk-0..3
-		hp = "d8c3a0", label = "b08a5a", empty = "836548", rule = "6b4a2f", surface = "2b1d14", gutter = "18100b",
-		label_step = 0, empty_step = 22,  # ui-label-dusk "passes as is"; ui-empty-dusk "lightened 22%"
-		ratios = {hp = [1094, 949], label = [593, 514], empty = [351, 304], amber = [1320, 1145], red = [440, 382]},
-		was = {empty = [237, 205]},  # "index 1 was 2.37 / 2.05"
-		glow = "bb4038", glow_step = 83, glow_ratio = 303,  # "about 83% predator red in Dusk (#bb4038, 3.03:1)"
+		world = ["081c22", "0e363d", "2a9087", "a5e8cf"],  # zone-dusk-0..3
+		hp = "a5e8cf", label = "2a9087", empty = "3e6f6c", rule = "0e363d", surface = "081c22", gutter = "040f13",
+		label_step = 0, empty_step = 32,  # ui-label-dusk "passes as is"; ui-empty-dusk "lightened 32%"
+		ratios = {hp = [1389, 1254], label = [502, 453], empty = [341, 308], amber = [1362, 1230], red = [455, 410]},
+		was = {empty = [149, 135]},  # "index 1 was 1.49 / 1.35"
+		glow = "b13f39", glow_step = 81, glow_ratio = 303,  # "about 81% predator red in Dusk (#b13f39, 3.03:1)"
 	},
 	&"umber": {
-		world = ["1e1714", "4a3a33", "7d6a5c", "a99a8c"],  # zone-umber-0..3
-		hp = "a99a8c", label = "8f7e70", empty = "726258", rule = "4a3a33", surface = "1e1714", gutter = "110d0b",
-		label_step = 41, empty_step = 42,  # ui-label-umber "lightened 41%"; ui-empty-umber "lightened 42%"
-		ratios = {hp = [708, 647], label = [496, 453], empty = [332, 303], amber = [1358, 1242], red = [453, 414]},
-		was = {label = [376, 344], empty = [179, 164]},
-		glow = "b23d36", glow_step = 79, glow_ratio = 304,  # "79% in Umber (#b23d36, 3.04:1)"
+		world = ["081826", "0e314c", "2a88a6", "a6e2e2"],  # zone-umber-0..3
+		hp = "a6e2e2", label = "2c8aa7", empty = "3f6a7c", rule = "0e314c", surface = "081826", gutter = "040d15",
+		label_step = 2, empty_step = 32,  # ui-label-umber "lightened 2%"; ui-empty-umber "lightened 32%"
+		ratios = {hp = [1360, 1249], label = [494, 453], empty = [332, 305], amber = [1374, 1262], red = [459, 421]},
+		was = {label = [482, 442], empty = [146, 134]},
+		glow = "af3e3a", glow_step = 80, glow_ratio = 306,  # "80% in Umber (#af3e3a, 3.06:1)"
 	},
 	&"violet": {
-		world = ["0d0b14", "2a2440", "4f5d75", "a9b4c2"],  # zone-violet-0..3
-		hp = "a9b4c2", label = "6e7b8f", empty = "5c5c73", rule = "2a2440", surface = "0d0b14", gutter = "07060b",
-		label_step = 34, empty_step = 39,  # ui-label-violet "lightened 34%"; ui-empty-violet "lightened 39%"
-		ratios = {hp = [961, 930], label = [471, 455], empty = [311, 301], amber = [1419, 1372], red = [473, 458]},
-		was = {label = [303, 293], empty = [137, 133]},
-		glow = "a63834", glow_step = 75, glow_ratio = 301,  # "75% in Cold violet (#a63834, 3.01:1)"
+		world = ["07142b", "0f2c5c", "2b7fc4", "a8dcf5"],  # zone-violet-0..3
+		hp = "a8dcf5", label = "3083c6", empty = "41668e", rule = "0f2c5c", surface = "07142b", gutter = "040b18",
+		label_step = 4, empty_step = 33,  # ui-label-violet "lightened 4%"; ui-empty-violet "lightened 33%"
+		ratios = {hp = [1334, 1243], label = [487, 453], empty = [330, 307], amber = [1384, 1290], red = [462, 430]},
+		was = {label = [463, 431], empty = [144, 134]},
+		glow = "ab3c3b", glow_step = 78, glow_ratio = 301,  # "78% in Cold violet (#ab3c3b, 3.01:1)"
 	},
 }
 ## Role -> its DESIGN key; the base index of a role that may carry an override (DESIGN Zone-matched
@@ -184,7 +184,7 @@ func _test_known_answers() -> void:
 	check(hundredths(contrast(of("767676"), white)) == 454, "contrast: #767676 on white is 4.54, the lightest grey that passes 4.5 (got %.4f)" % contrast(of("767676"), white))
 	check(hundredths(contrast(of("777777"), white)) == 448, "contrast: #777777 on white is 4.48, one step lighter fails (got %.4f)" % contrast(of("777777"), white))
 	check(contrast(white, of("000000")) == contrast(of("000000"), white), "contrast is symmetric")
-	check(html(gutter8([30, 23, 20])) == "110d0b", "gutter8 rounds 30 x 0.55 = 16.5 half up, giving DESIGN's #110d0b (got #%s)" % html(gutter8([30, 23, 20])))
+	check(html(gutter8([30, 23, 20])) == "11" + "0d0b", "gutter8 rounds 30 x 0.55 = 16.5 half up: the first Umber's gutter, 11 0d 0b (got #%s)" % html(gutter8([30, 23, 20])))
 
 
 ## AC1/AC4: every Palettes colour is DESIGN's hex.
@@ -236,10 +236,11 @@ func _test_derived() -> void:
 func _test_floor_errors() -> void:
 	var bgs := backgrounds(&"umber")
 	var firing := floor_errors([{name = "umber label at index 2", fg = of(DESIGN[&"umber"].world[2]), min = TEXT_MIN}], bgs)
-	var want_fire: Array[String] = ["umber label at index 2 on gutter: 3.76 < 4.5", "umber label at index 2 on play: 3.44 < 4.5"]
-	check(firing == want_fire, "floor_errors fires on Umber LABEL left at index 2, on both backgrounds (got %s)" % [firing])
+	# Since the palettes of 2026-12-21 Umber's index 2 passes on the gutter (4.82) and misses only on the play area.
+	var want_fire: Array[String] = ["umber label at index 2 on play: 4.42 < 4.5"]
+	check(firing == want_fire, "floor_errors fires on Umber LABEL left at index 2, on the play area alone (got %s)" % [firing])
 	var near := floor_errors([{name = "umber label", fg = of(DESIGN[&"umber"].label), min = TEXT_MIN}], bgs)
-	check(near.is_empty(), "...and is quiet on the real override #8f7e70, 4.96 / 4.53 (got %s)" % [near])
+	check(near.is_empty(), "...and is quiet on the real override #2c8aa7, 4.94 / 4.53 (got %s)" % [near])
 	for zone: StringName in DESIGN:
 		var errors := floor_errors(floor_rows(zone), backgrounds(zone))
 		check(errors.is_empty(), "%s: HP, LABEL >= 4.5, EMPTY >= 3.0, amber >= 4.5, red >= 3.0 on the gutter and the play area (misses: %s)" % [zone, errors])
@@ -337,7 +338,7 @@ func _test_game_palette() -> void:
 	p.reset()
 	_changed = 2
 	check(glows == [DESIGN[&"dusk"].glow, DESIGN[&"umber"].glow, DESIGN[&"violet"].glow],
-			"glow() follows set_zone(): DESIGN's floor in dusk, umber and violet (#bb4038, #b23d36, #a63834; got %s)" % [glows])
+			"glow() follows set_zone(): DESIGN's floor in dusk, umber and violet (#b13f39, #af3e3a, #ab3c3b; got %s)" % [glows])
 	p.set_zone(&"violet")
 	Game.reset_for_tests()
 	check(p.zone() == &"dusk" and Game.palette == p, "Game.reset_for_tests() resets the same instance to dusk (got %s)" % p.zone())
