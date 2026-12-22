@@ -65,7 +65,7 @@ Play ── Start/pause → Pause [Pause | Map | Journal]
 | Options | Title, Pause tab | 5 tabs: Game / Video / Audio / Controls / Accessibility; Credits entry |
 | Station menu | ↓ at a Lift Station, after rest | Descend / Fast travel / Leave |
 | Speech box + shop list | ↓ at an NPC | Name tag, one line at a time; shop list with deposited total and prices |
-| Death card | HP reaches 0 | Death line (cause + how to avoid) and the tier's ember result |
+| Death card | HP reaches 0 | Death line (cause + how to avoid) and the tier's ember result. A death with no cause (a backstop, not a hit) shows "The pit. It leaves no mark." and no tip (sonlm, 2026-12-22) |
 | Credits | Options | Credits and the AI disclosure line |
 
 Landing epics are in Epic Rollout.
@@ -168,8 +168,8 @@ Terse field notes: short, factual, slightly ominous. The world speaks like an ex
 |---|---|---|
 | Journal creature line | "Lurker. Waits where the light is dim." | "Lurkers are dangerous enemies!" |
 | Death line | "Lurker. A bright lamp wakes the wall. When its eyes open, land or go dark." | "You died. Try again?" |
-| Death card tier line | Normal "Embers left below. Once." Hard "Nothing left below." Easy: no line (log 2026-11-11) | "You lost 40 embers!" |
-| Cache lost | [ASSUMPTION] "The cache went dark." | "Ember Cache lost (-40)" |
+| Death card tier line | Normal, when embers were left: "Embers left below. Once." Hard "Nothing left below." Easy: no line (log 2026-11-11) | "You lost 40 embers!" |
+| Cache lost | "The old cache went dark." (sonlm, 2026-12-22: "old", because on Normal the line stands right under "Embers left below. Once.") | "Ember Cache lost (-40)" |
 | Gamepad lost | "Controller disconnected" (log) | Error codes |
 | Difficulty step | States only what death costs on each tier, and that it can be changed later | Words like "casual" or "hardcore" [ASSUMPTION] |
 | Menu labels | One or two words: Resume, Options, Load, Quit, Descend | Sentences |
@@ -232,7 +232,7 @@ Behaviour and copy only. DESIGN.md Components gives the visual spec under the sa
 | Chain break | Chain lost to a hit, or a death | Meter segments fall away and dim over 300 ms. No flashing. The number returns to 0. No popup. |
 | Chain 0 | No links | The number shows 0 in the label colour; all segments are outlines; the notch stays visible. |
 | Chain at cap | 20 links | Meter full; hits still pay (GDD). [OPEN] Any extra cue at cap. |
-| Death | HP 0 | Short fade, then the death card: the play area dims, the death line is centred, ember losses show in the left gutter, and the tier line follows (DESIGN Components; [mock](mockups/key-death-card.html)). Buttons held at the moment of death are ignored. A fresh press skips only after 0.6 s. The card auto-advances after about 3 s. Respawn at the last lit anchor or station (GDD Respawn); for the Weaver, see J5. Every line is also kept for the Journal death log. |
+| Death | HP 0 | Short fade, then the death card: the play area dims, the death line is centred, ember losses show in the left gutter, and the tier line follows (DESIGN Components; [mock](mockups/key-death-card.html)). Buttons held at the moment of death are ignored. A fresh press skips only after 0.6 s. The card auto-advances after 5 s (sonlm, 2026-12-22, Story 1.29; was about 3 s). Respawn at the last lit anchor or station (GDD Respawn); for the Weaver, see J5. Every line is also kept for the Journal death log. |
 | Cache lost | Any death before recovery, on every tier (GDD Economy; sonlm, 2026-11-26, Story 1.22 Q1). A cache is only ever dropped on Normal, so this happens on Easy or Hard only after the tier was changed while a cache was out | The death card says the cache is gone, in a line after the tier line. |
 | Rest | ↓ at Lift Station | One press: heal, embers fly into the bank with a count-up, autosave icon, then the station menu ([mock](mockups/key-station-menu.html)). |
 | Autosave | Station rest, hub, quit at a lit anchor (GDD) | Autosave icon. |
@@ -251,7 +251,7 @@ From the GDD Economy difficulty tiers. The death line is the same on every tier.
 | Tier | Held embers | Carried embers | Card shows | Tier line (log 2026-11-11) | Map |
 |---|---|---|---|---|---|
 | Easy | Moved to carried (nothing lost) | Kept | Death line; the gutter shows the new carried total | None (nothing lost) | Last death point only |
-| Normal | Lost | Dropped as an Ember Cache (recoverable once) | Death line + tier line; the gutter shows held lost and carried dropped | "Embers left below. Once." | Cache + last death point |
+| Normal | Lost | Dropped as an Ember Cache (recoverable once) | Death line + tier line; the gutter shows held lost and carried dropped | "Embers left below. Once.", only when the death left embers below (sonlm, 2026-12-22) | Cache + last death point |
 | Hard | Lost | Lost | Death line + tier line; the gutter shows held and carried lost | "Nothing left below." | Last death point only |
 
 The tier line is the third body line, under the tip. Any further per-tier copy follows the voice rules and is written with the string table. [ASSUMPTION]
@@ -262,7 +262,7 @@ The tier line is the third body line, under the tip. Any further per-tier copy f
 |---|---|
 | Interact | ↓ on the ground while standing still. Never ↑ (Jump). On a stick, ↓ fires when tilt down is ≥ 0.6 and sideways tilt is ≤ 0.35, and must return below 0.3 before it can fire again. Movement deadzone is 0.2; "standing still" means sideways tilt below it. [ASSUMPTION — default, review] |
 | Confirm / back | Z / X on keyboard (plus Enter, Space / Backspace, Esc), A / B on gamepad. See Menu bindings. |
-| Skip death card | Fresh press after 0.6 s; held buttons ignored; auto-advance at about 3 s. |
+| Skip death card | Fresh press after 0.6 s; held buttons ignored; auto-advance at 5 s. |
 | One-press rest | A single ↓ runs the full rest sequence, with no menu until it ends. |
 | Hold vs tap | Light: release inside the tap window = Flare Toss; hold past it = Snuff. Window set in Accessibility. With the Snuff toggle On, Light is Flare Toss only and Snuff is a press-toggle on its own key (Shift / LB). |
 | Resume after disconnect | Reconnect the pad or press any key. |
@@ -394,7 +394,7 @@ Failure path: the bite lands. An HP pip cracks and becomes an outline, the playe
 ### J3 — Death and cache run (Normal)
 
 1. Son holds +30 embers and carries 40. A crawler hit and a lurker bite take the last HP.
-2. Short fade. The death card reads "Lurker. A bright lamp wakes the wall. When its eyes open, land or go dark." Below it is the tier line "Embers left below. Once." The left gutter shows held embers lost and the 40 carried dropped as an Ember Cache ([death card mock](mockups/key-death-card.html)). Son is still holding X, so the card stays. After 0.6 s a fresh press could skip it; Son reads it and it advances at about 3 s.
+2. Short fade. The death card reads "Lurker. A bright lamp wakes the wall. When its eyes open, land or go dark." Below it is the tier line "Embers left below. Once." The left gutter shows held embers lost and the 40 carried dropped as an Ember Cache ([death card mock](mockups/key-death-card.html)). Son is still holding X, so the card stays. After 0.6 s a fresh press could skip it; Son reads it and it advances at 5 s.
 3. Son respawns at the last lit anchor with full HP.
 4. Son goes back down. The Cache glows amber in the world, and that glow has stirred nearby lurkers. Their edge cues show they are waiting.
 5. **Climax:** Son builds a chain for light and timing, then dives for the Cache. One touch restores the 40 to carried, and the lurkers start to hunt.
@@ -539,7 +539,7 @@ No longer open: pause key, off-screen edge eye, flare cost hatch, reduce-flashin
 - A6. [ASSUMPTION] Options tabs not yet landed are hidden, not disabled.
 - A7. [ASSUMPTION] F2/F3 debug keys are removed from player builds.
 - A8. [ASSUMPTION] Visual sound cues land in E7.
-- A9. [ASSUMPTION] Example copy: "The cache went dark."; the difficulty step avoids "casual"/"hardcore"; per-tier death card copy is written with the string table.
+- A9. [ASSUMPTION] Example copy (the cache-gone line is settled: sonlm, 2026-12-22): the difficulty step avoids "casual"/"hardcore"; per-tier death card copy is written with the string table.
 - A10. [ASSUMPTION] The Light tap window lands in E1; 0.12 s is the default.
 - A11. [ASSUMPTION] Reduced motion defaults to off on PC.
 - A12. [ASSUMPTION] The off-screen edge cue's glow pulses at 2 Hz.

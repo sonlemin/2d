@@ -575,10 +575,10 @@ Approved sample lines. Every later line for the same speaker must sound like the
 
 | Cause | LINE (what killed you) | TIP (how to avoid it) |
 |---|---|---|
-| Crawler | Crawler. It walks its shift and sees no one. | Strike first, or leave its ledge. |
-| Hoverer | Hoverer. It swings like a loose hook. | Strike before your feet touch it. |
+| Crawler | Crawler. It walks its shift and sees no one. | Strike twice, or leave its ledge. |
+| Hoverer | Hoverer. It swings like a loose hook. | Stay above it, and strike down. |
 | Lurker | Lurker. A bright lamp wakes the wall. | When its eyes open, land or go dark. |
-| Spikes | Spikes. Old iron keeps its edge. | Steer for a clear ledge, or hold the wall. |
+| Spikes | Spikes. Old iron keeps its edge. | Steer for a clear ledge. |
 
 The gate asks for three; sonlm picked four and confirmed all four as samples
 (2026-12-22). The Lurker pair is sonlm's second pick, the same day: the first,
@@ -590,14 +590,26 @@ What they share (the agent's reading, not sonlm's words):
   tense about what the thing always does or is, or what wakes it.
 - The LINE never says "you" and never blames. All four take their picture from
   island work: a shift, a loose hook, a bright lamp, old iron.
-- The TIP is one plain order (Strike, Steer, land). A short "when" may come
-  first, to say when to do it.
-- A pair is 15 words at most, and 12 is the aim: these four run 13 to 15, which
-  is long for a card that moves on after about 3 s. Each row fits 328 px.
+- The TIP is one plain order (Strike, Stay, Steer, land). A short "when" may
+  come first, to say when to do it. It is true for every way to die to that
+  cause, not only the usual one (Story 1.29).
+- A pair is 15 words at most, and 12 is the aim: these four run 11 to 15. The
+  card moves on by itself after 5 s (sonlm, 2026-12-22; about 3 s when these
+  were written). Each row fits 328 px.
 
-**Still open, for Story 1.29:** all eight strings go back to sonlm before they
-are committed, with the three ways to die that the tips miss (ledger, 2026-12-22);
-the line for a death with no cause is that story's too.
+**Final (sonlm, 2026-12-22, Story 1.29).** Three tips missed a way to die and
+were changed: the Crawler's was "Strike first, or leave its ledge." (it takes
+two hits), the Hoverer's "Strike before your feet touch it." (its side and its
+underside hurt too), the Spikes' "Steer for a clear ledge, or hold the wall." (a
+long hold slides down onto them). If a crawler ever dies to one hit again, its
+tip changes too. The card's other lines, approved the same day:
+
+| When | Line |
+|---|---|
+| Normal, and the death left embers below | Embers left below. Once. |
+| Hard | Nothing left below. |
+| Any tier, and an earlier cache was destroyed | The old cache went dark. |
+| A death with no cause (a backstop, not a hit; no tip) | The pit. It leaves no mark. |
 
 **The E1 causes (fixed 2026-12-22):** ids are `Health.CAUSES` and save data, never renamed.
 
@@ -679,9 +691,9 @@ clues start at Layer 2).
 #### Death card lines
 **Participants:** none (narration).
 **When:** each death (UX: death line = cause + how to avoid; auto-advances
-~3 s; kept for the Journal death log).
+5 s; kept for the Journal death log).
 **Format:** two rows, the cause then the tip, each within 328 px, readable in
-3 s. Island idiom may colour the *cause*; the *how to avoid* is always plain
+5 s. Island idiom may colour the *cause*; the *how to avoid* is always plain
 words (Pillar 2: every death teaches; that beats voice). The approved samples
 are in Voice Anchors (Dialogue Framework).
 **Tone:** matter-of-fact, kind, never mocking.

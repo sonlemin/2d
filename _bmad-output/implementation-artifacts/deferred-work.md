@@ -4,6 +4,7 @@
 
 - **Field Journal death line** — on death, write one journal line naming the cause (Hard Landing / Prey). Milestone 1 scope; deferred from the core-loop slice.
   → **Owner: E1** (2026-11-12). Causes are now the M2 damage sources (cause + how to avoid; Hard Landing and Prey were dropped by M1 tuning); voice per `narrative-design.md`.
+  → **Closed (Story 1.29): the death card shows the cause's line and its tip, and `SlotState.death_log` keeps `{cause, room}` for each death that had a cause, saved in the slot; the Journal page that lists them is E7's (UX-DR86).**
 - **HUD polish** — styled chain counter, light meter, flash-safety "reduce flashing" toggle in a settings menu.
   → **Owner: E1** (HUD v2 in the gutters, reduce-flashing toggle in Options); final polish E7.
 
@@ -255,6 +256,7 @@ promote at most one idea per layer milestone. None are in M2 (GDD Out of Scope: 
 
 - **The death card has no line for a death with no cause** — `Player.die()` records `death_cause` as `&""` when it is called with no cause: World's tunnelling and failed-room backstops, and tests. Every hit that kills passes its `Health.CAUSES` id.
   → **Owner: Story 1.29** — it builds the death card and the `death_log`; give `&""` a fallback line there (and decide whether the log stores it), without adding a cause id that isn't a hit.
+  → **Closed (Story 1.29): `DEATH_UNKNOWN_LINE`, "The pit. It leaves no mark." (sonlm, 2026-12-22), with no tip; the death is counted and not logged.**
 - **The Ember Cache when `ground_below()` falls back to a mid-air entry** — `World.last_safe_position()` is seeded with `Room.ground_below(entry)`, which falls back to the entry itself when the column below ends on spikes or in an open bottom; for an `up` entry that is in mid-air, so a death before the first floor tick would drop the cache there.
   → **Owner: Story 1.22** — its AC forbids a floating cache; refine the drop rule there (for example, the nearest clean floor in the room), with a firing room and a near-miss.
   → **Closed (Story 1.22): the cache drops at `Room.floor_spot(last_safe_position())` and spawns at `floor_spot(cache_pos)`: the spot itself on clean floor, else the nearest clean standing spot (ties to the lower row, then column). `test_room_loader` covers it; `smoke_embers` fires on `tests/rooms/embers/t_cache_drop.txt` (an `up` column open to the bottom) with `t_spikes`' `up` arrival as the near-miss. The player's spike return still uses the plain seed (the E4 item below).**
@@ -487,3 +489,9 @@ promote at most one idea per layer milestone. None are in M2 (GDD Out of Scope: 
   → **Owner: Story 1.30** — the kit playtest judges the edge eye in a spot where it stays ("The edge eye was not noticed in play", above): look at it over the bricks at brightness 3. If it reads weak, a dark backing behind the eye is the smallest fix, DESIGN's edge cue row first, with a contrast check against the brick.
 - **Three approved death tips miss a way to die** — each is true for the usual death and not for every one (probed, 2026-12-22). Hoverer, "Strike before your feet touch it.": an air attack reaches only below the diver, so a hoverer met from the side or from below still hurts. Spikes, "…or hold the wall.": a cling slides down at 18 px/s when its grace is over, onto spikes at the wall's foot. Crawler, "Strike first…": it takes two hits, and one struck once hurt a diver who stood still about a second later.
   → **Owner: Story 1.29** — it brings all eight strings to sonlm before they are committed: say these three cases there, in plain words. For the spikes a room rule is the other way out (no hazard cell at the foot of a wall), Story 4.5/4.6's with the first real spike.
+  → **Closed (Story 1.29): sonlm changed all three (2026-12-22): "Strike twice, or leave its ledge.", "Stay above it, and strike down.", "Steer for a clear ledge." The spikes tip no longer names the wall, so no room rule is needed for it.**
+
+## Deferred from: Story 1.29, the death card (2026-12-22)
+
+- **The death card is skipped by any gameplay action, not by a menu button** — `FreshPress.ACTIONS` lists the eight gameplay actions, because the menu actions do not exist yet. `smoke_death_card` holds the list to the project's own actions, so a new gameplay action fails there until someone decides whether it skips.
+  → **Owner: Story 1.31** — it adds the `menu_*` actions: `menu_confirm` skips the card (epics 1.29 AC4), `FreshPress` goes, and the eight-action test cases become one.

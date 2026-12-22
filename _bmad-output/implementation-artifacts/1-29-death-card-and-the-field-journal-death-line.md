@@ -4,7 +4,7 @@ baseline_commit: eec7e4ee05c4e7e573eb97d1807f63a8db036825
 
 # Story 1.29: Death card and the Field Journal death line
 
-Status: ready-for-dev
+Status: in-progress
 
 **Type:** dev, content · **Epic:** 1, Kit v2: Fair Deaths, Full Move Set · **Checkpoint:** CP2 Kit (1.16–1.30) · **Branch:** `feat/m2-e1`
 
@@ -39,35 +39,35 @@ so that every death teaches.
 
 ## Tasks / Subtasks
 
-- [ ] **Task 1: The death log (AC: 9)**
-  - [ ] 1.1 `SlotState.record_death(cause: StringName = &"", room_id: StringName = &"")` and `death_log` (**Code shape**). Update the class header, which says the log is "not here yet".
-  - [ ] 1.2 `to_dict()` / `from_dict()` / `reset()` / `_assign()`. `to_dict()` returns a **deep copy** with Strings.
-  - [ ] 1.3 `test_state`, `test_saves`, `smoke_dev_boot`, `smoke_dev_tools`: the exact key list and every planted slot JSON (**Tests that change**).
-- [ ] **Task 2: World owns the wait (AC: 6, 8)**
-  - [ ] 2.0 Documents first: 5 s instead of about 3 s in all ten places: `epics.md` l.445, 727 (UX-DR85), 843, 1101 (NR11), 2106 (1.29's AC4); `EXPERIENCE.md` l.235, 265, 397; `narrative-design.md` l.596, 682. DESIGN, the GDD and the architecture don't state it.
-  - [ ] 2.1 `DEATH_LOCK_TICKS`, `DEATH_CARD_TICKS`, `signal player_died(cause, cost)`, `death_ticks()`, `skip_death()`; delete `RESPAWN_DELAY` and the timer (**Code shape**).
-  - [ ] 2.2 `tests/respawn.gd`, the one helper that skips a death, and every waiting test moved to it. Suite green before Task 3.
-- [ ] **Task 3: The strings, uncommitted (AC: 3)**
-  - [ ] 3.1 Add the rows to `game/text/strings.csv`, re-import. Cells with a comma need quotes.
-  - [ ] 3.2 `StringsCheck.check_death_rows(rows, font)`: every `DEATH_` row ≤ 328 px at size 8, with a firing sample (329 px or more) and a near-miss (328 px or just under). `test_strings` runs it on the real table.
-- [ ] **Task 4: The card (AC: 1, 2, 4, 6, 7, 10)**
-  - [ ] 4.1 `scripts/ui/kit/fresh_press.gd` (`FreshPress`), the first file of the UI kit.
-  - [ ] 4.2 `scripts/ui/screens/death_card.gd` (`DeathCard`).
-  - [ ] 4.3 `ScreenRouter`: `_world = owner as World`; open on `player_died`, close on `player_spawned`. Update its header, which says no screens exist.
-  - [ ] 4.4 The `death_card` row in `Fx.EFFECTS`.
-- [ ] **Task 5: The ember count (AC: 5, 10)**
-  - [ ] 5.1 DESIGN first: the empty ember's grid in Shapes; then `HudArt.EMBER_EMPTY`.
-  - [ ] 5.2 `HudEmbers.show_death(cost, now)` and `Gutters`' one session-long connection to `World.player_died`; the end of the count and the outlines in `bind_player()`.
-  - [ ] 5.3 The `ember_count` row in `Fx.EFFECTS`.
-- [ ] **Task 6: sonlm approves the strings (AC: 3): HALT, human gate**
-  - [ ] 6.1 Ask as written in **Asking sonlm**. Record questions and answers verbatim in the Completion Notes.
-  - [ ] 6.2 Apply sonlm's words. If a new line breaks a rule or is not true in the game, say so and ask; never change it silently.
-  - [ ] 6.3 Only now commit.
-- [ ] **Task 7: Tests (all ACs)**
-  - [ ] 7.1 `tests/smoke_death_card.gd` (**New test cases**), and the red-checks listed there.
-  - [ ] 7.2 `tests/screenshot.gd`: `death_card_<case>_x2.png` and `_x3.png` for Normal dropped, Normal dropped + gone, Easy, Hard and no cause in violet, and the fullest card in dusk and umber.
+- [x] **Task 1: The death log (AC: 9)**
+  - [x] 1.1 `SlotState.record_death(cause: StringName = &"", room_id: StringName = &"")` and `death_log` (**Code shape**). Update the class header, which says the log is "not here yet".
+  - [x] 1.2 `to_dict()` / `from_dict()` / `reset()` / `_assign()`. `to_dict()` returns a **deep copy** with Strings.
+  - [x] 1.3 `test_state`, `test_saves`, `smoke_dev_boot`, `smoke_dev_tools`: the exact key list and every planted slot JSON (**Tests that change**).
+- [x] **Task 2: World owns the wait (AC: 6, 8)**
+  - [x] 2.0 Documents first: 5 s instead of about 3 s in all ten places: `epics.md` l.445, 727 (UX-DR85), 843, 1101 (NR11), 2106 (1.29's AC4); `EXPERIENCE.md` l.235, 265, 397; `narrative-design.md` l.596, 682. DESIGN, the GDD and the architecture don't state it.
+  - [x] 2.1 `DEATH_LOCK_TICKS`, `DEATH_CARD_TICKS`, `signal player_died(cause, cost)`, `death_ticks()`, `skip_death()`; delete `RESPAWN_DELAY` and the timer (**Code shape**).
+  - [x] 2.2 `tests/respawn.gd`, the one helper that skips a death, and every waiting test moved to it. Suite green before Task 3.
+- [x] **Task 3: The strings, uncommitted (AC: 3)**
+  - [x] 3.1 Add the rows to `game/text/strings.csv`, re-import. Cells with a comma need quotes.
+  - [x] 3.2 `StringsCheck.check_death_rows(rows, font)`: every `DEATH_` row ≤ 328 px at size 8, with a firing sample (329 px or more) and a near-miss (328 px or just under). `test_strings` runs it on the real table.
+- [x] **Task 4: The card (AC: 1, 2, 4, 6, 7, 10)**
+  - [x] 4.1 `scripts/ui/kit/fresh_press.gd` (`FreshPress`), the first file of the UI kit.
+  - [x] 4.2 `scripts/ui/screens/death_card.gd` (`DeathCard`).
+  - [x] 4.3 `ScreenRouter`: `_world = owner as World`; open on `player_died`, close on `player_spawned`. Update its header, which says no screens exist.
+  - [x] 4.4 The `death_card` row in `Fx.EFFECTS`.
+- [x] **Task 5: The ember count (AC: 5, 10)**
+  - [x] 5.1 DESIGN first: the empty ember's grid in Shapes; then `HudArt.EMBER_EMPTY`.
+  - [x] 5.2 `HudEmbers.show_death(cost, now)` and `Gutters`' one session-long connection to `World.player_died`; the end of the count and the outlines in `bind_player()`.
+  - [x] 5.3 The `ember_count` row in `Fx.EFFECTS`.
+- [x] **Task 6: sonlm approves the strings (AC: 3): HALT, human gate**
+  - [x] 6.1 Ask as written in **Asking sonlm**. Record questions and answers verbatim in the Completion Notes.
+  - [x] 6.2 Apply sonlm's words. If a new line breaks a rule or is not true in the game, say so and ask; never change it silently.
+  - [x] 6.3 Only now commit.
+- [x] **Task 7: Tests (all ACs)**
+  - [x] 7.1 `tests/smoke_death_card.gd` (**New test cases**), and the red-checks listed there.
+  - [x] 7.2 `tests/screenshot.gd`: `death_card_<case>_x2.png` and `_x3.png` for Normal dropped, Normal dropped + gone, Easy, Hard and no cause in violet, and the fullest card in dusk and umber.
 - [ ] **Task 8: Documents, ledger, build (AC: 11)**
-  - [ ] 8.1 **Docs to change**, **Ledger**.
+  - [x] 8.1 **Docs to change**, **Ledger**.
   - [ ] 8.2 Full suite green; `tools/export.sh` → BUILD OK.
 - [ ] **Task 9: The laptop look: HALT, human gate**
   - [ ] 9.1 Ask as written in **Asking sonlm**. Then Status `review`, File List, Change Log, `sprint-status.yaml`.
@@ -341,15 +341,82 @@ Add: the card skips on any action until the menu actions exist → **Owner: Stor
 
 ### Agent Model Used
 
-{{agent_model_name_version}}
+Claude Opus 5.6 (claude-opus-5-6)
 
 ### Debug Log References
 
 ### Completion Notes List
 
 - Ultimate context engine analysis completed - comprehensive developer guide created (2026-12-22).
+- **Tasks 1, 2 (World's wait, the death log).** `World` counts the wait in physics ticks and respawns with or without a card; `RESPAWN_DELAY` and its timer are gone. `tests/respawn.gd` moves 12 tests off the old 0.6 s wait.
+- **Tasks 3, 4 (the card).** As designed. `DeathCard` keeps no clock: it reads `World.death_ticks()`.
+- **Task 5 (the ember count).** Not in the design, found by `smoke_hud`'s flicker watch: the held ember's flicker could change the icon 2 ticks before it became an outline. The flicker now stands still while a death is counted and starts over, `FLICKER_TICKS` later at the earliest, after the outline appears and after the next life's ember replaces it. The one change under 20 ticks left is the next life's ember over the last one's outline when a skip comes early: a cut of the whole room, not a flicker. Easy's carried row (30 to 36) rounds to 36 a few ticks before tick 30.
+- **Task 6, sonlm's answers (2026-12-22, through the option picker), as asked and as answered.** The opening sentence from **Asking sonlm** was left out by mistake; each question carried its own context.
+  - **The Crawler's tip.** "Killed by a Crawler, the card says: "Crawler. It walks its shift and sees no one." and then the tip "Strike first, or leave its ledge." A Crawler now takes two hits, so one strike is not always enough. Which tip should the game show?" ("Strike twice (Recommended)": "Strike twice, or leave its ledge."; "Keep it"): "Strike twice (Recommended)".
+  - **The Hoverer's tip.** "Killed by a Hoverer, the card says: "Hoverer. It swings like a loose hook." and then the tip "Strike before your feet touch it." But touching it from the side or from below also hurts, and a strike in the air only reaches below you. Which tip should the game show?" ("Stay above it (Recommended)": "Stay above it, and strike down."; "Keep it"): "Stay above it (Recommended)".
+  - **The Spikes' tip.** "Killed by spikes, the card says: "Spikes. Old iron keeps its edge." and then the tip "Steer for a clear ledge, or hold the wall." But if you hold a wall too long you slide down it, onto the spikes if they are at the bottom. Which tip should the game show?" ("Only the ledge (Recommended)": "Steer for a clear ledge."; "Look first": "Look below, then steer for a clear ledge."; "Keep it"): "Only the ledge (Recommended)".
+  - **The texts settled before.** "These texts were settled earlier. Lurker: "Lurker. A bright lamp wakes the wall." / "When its eyes open, land or go dark." Normal, when embers were dropped: "Embers left below. Once." Hard: "Nothing left below." Are they final?" ("Yes, all final (Recommended)"; "Change the Lurker card"; "Change the Normal or Hard line"): "Yes, all final (Recommended)".
+  - **The cache-gone line.** "You drop your embers, then die again before picking them up. The old ones are gone for good. On Normal this line stands right under "Embers left below. Once." What should it say?" ("The old cache went dark. (Recommended)"; "The cache went dark."): "The old cache went dark. (Recommended)".
+  - **A death with no cause.** "If the game ever kills you without knowing why (a bug, almost never seen), the card shows one line and no tip. What should it say?" ("The pit. It leaves no mark. (Recommended)"; "The pit. It keeps no record."): "The pit. It leaves no mark. (Recommended)".
+  - Read as (the agent's reading): the four LINEs are final as well.
+- **Task 7, the red-checks: 13 rules broken one at a time in throwaway copies, all 13 caught** (red lines in brackets). `smoke_death_card`: the lock at 0 (11); `is_action_pressed` (8); World's count running in a pause (3); a press skipping in a pause (2); the tier line keyed on the tier alone (10); cache-gone on Normal only (2); the outline on Easy (2); the count started from the true values (23); the count under reduced motion (1); the outline kept in the next life (4). `test_state`: `to_dict()` without the deep copy (4). `smoke_hud`: the flicker running through the count (1). `test_strings`: no width limit (2).
+- **Task 7, the shots:** 14 `death_card_<case>_x2/_x3.png` (seven cases); `screenshot.gd` fails one with the wrong number of rows.
 
 ### File List
+
+New:
+- `game/scripts/ui/kit/fresh_press.gd`
+- `game/scripts/ui/kit/fresh_press.gd.uid`
+- `game/scripts/ui/screens/death_card.gd`
+- `game/scripts/ui/screens/death_card.gd.uid`
+- `game/tests/respawn.gd`
+- `game/tests/respawn.gd.uid`
+- `game/tests/smoke_death_card.gd`
+- `game/tests/smoke_death_card.gd.uid`
+
+Changed:
+- `_bmad-output/game-architecture.md`
+- `_bmad-output/implementation-artifacts/1-29-death-card-and-the-field-journal-death-line.md`
+- `_bmad-output/implementation-artifacts/deferred-work.md`
+- `_bmad-output/implementation-artifacts/sprint-status.yaml`
+- `_bmad-output/narrative-design.md`
+- `_bmad-output/planning-artifacts/epics.md`
+- `_bmad-output/planning-artifacts/gdds/gdd-pixel_art_game-2026-11-10/decision-log.md`
+- `_bmad-output/planning-artifacts/ux-designs/ux-pixel_art_game-2026-11-10/DESIGN.md`
+- `_bmad-output/planning-artifacts/ux-designs/ux-pixel_art_game-2026-11-10/EXPERIENCE.md`
+- `_bmad-output/project-context.md`
+- `docs/architecture.md`
+- `docs/component-inventory.md`
+- `docs/development-guide.md`
+- `docs/source-tree-analysis.md`
+- `game/scripts/core/fx.gd`
+- `game/scripts/rules/slot_state.gd`
+- `game/scripts/ui/gutters.gd`
+- `game/scripts/ui/hud/hud_art.gd`
+- `game/scripts/ui/hud/hud_embers.gd`
+- `game/scripts/ui/screen_router.gd`
+- `game/scripts/world/world.gd`
+- `game/tests/screenshot.gd`
+- `game/tests/smoke_anchors.gd`
+- `game/tests/smoke_dev_boot.gd`
+- `game/tests/smoke_dev_tools.gd`
+- `game/tests/smoke_embers.gd`
+- `game/tests/smoke_flare.gd`
+- `game/tests/smoke_health.gd`
+- `game/tests/smoke_hud.gd`
+- `game/tests/smoke_hud_alert.gd`
+- `game/tests/smoke_hud_chain.gd`
+- `game/tests/smoke_palettes.gd`
+- `game/tests/smoke_perf.gd`
+- `game/tests/smoke_room_swap.gd`
+- `game/tests/smoke_world.gd`
+- `game/tests/strings_check.gd`
+- `game/tests/test_fx.gd`
+- `game/tests/test_saves.gd`
+- `game/tests/test_state.gd`
+- `game/tests/test_strings.gd`
+- `game/text/strings.csv`
+- `game/text/strings.en.translation`
 
 ## Change Log
 

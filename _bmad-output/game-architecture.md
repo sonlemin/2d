@@ -804,7 +804,7 @@ pixel_art_game/
 │   │   │   │                          #     hud_chain_number, hud_meter (1.26); hud_alert, hud_edge_cue (1.27)
 │   │   │   ├── screen_router.gd       # one screen at a time, replace never stack
 │   │   │   ├── theme_builder.gd       # Theme built in code, Fusion Pixel 8px
-│   │   │   ├── kit/                   # E1: menu_list, tab_bar, ember_cursor, confirm_step,
+│   │   │   ├── kit/                   # E1: fresh_press (as built, 1.29), menu_list, tab_bar, ember_cursor, confirm_step,
 │   │   │   │                          #     toggle, slider, glyph_prompt
 │   │   │   └── screens/               # web_gate, title, slot_picker, difficulty_step, pause,
 │   │   │                              # options, death_card, station_menu, credits (E1–E7);
@@ -1124,10 +1124,13 @@ death
   → World: SlotState.apply_death(dive, held, room, room.floor_spot(last_safe_position()))
     (any earlier cache destroyed; Easy: held → carried; Normal: held lost, carried → the cache;
     Hard: both lost) → a report {tier, held_lost, held_carried, carried_cached, carried_lost,
-    cache_destroyed}: World.last_death_cost() for the death card (1.29); no popup since 1.26,
-    the gutter's rows show the cost at once and the meter's segments fall
-  → SlotState.death_log.append({cause, room}) → ScreenRouter shows the death card
-  → on advance: enter_room(respawn room, respawn object) → new Player (full HP)
+    cache_destroyed}: World.last_death_cost(); no popup since 1.26
+  → SlotState.record_death(cause, room): deaths + 1, and {cause, room} in death_log when it has a cause
+  → World.player_died(cause, cost)   (as built, Story 1.29)
+      ScreenRouter opens DeathCard over the play area; HudEmbers counts the rows over 30 ticks
+  → World counts the wait in physics ticks (DEATH_CARD_TICKS 300; a paused tree stops it): the card
+    only shows it, and calls World.skip_death(), refused before DEATH_LOCK_TICKS 36
+  → World rebuilds the respawn room → new Player (full HP) → player_spawned: the router closes the card
 
 rest at a Lift Station   (as built, Story 1.24)
   Player._handle_interact() → LiftStation.interact() → World.rest(station_id)

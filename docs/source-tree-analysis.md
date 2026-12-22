@@ -59,14 +59,18 @@ pixel_art_game/
 │   │   │   │   ├── hud_art.gd        # HudArt: DESIGN's tokens, the icon grids, runs() / outline() / play(), stacked_at()
 │   │   │   │   ├── hud_frame.gd      # HudFrame: the four 1 px rules and the chain icon (two joined links)
 │   │   │   │   ├── hud_pips.gd       # HudPips: 4 HP pips (hearts), the crack and its shake; never blinks
-│   │   │   │   ├── hud_embers.gd     # HudEmbers: the held and carried rows in two layouts (set_stacked()), the held ember's flicker, banked embers flying in (bank())
+│   │   │   │   ├── hud_embers.gd     # HudEmbers: the held and carried rows in two layouts (set_stacked()), the held ember's flicker, banked embers flying in (bank()), a death's cost counted (show_death(), Story 1.29)
 │   │   │   │   ├── hud_save_icon.gd  # HudSaveIcon: the lantern, 1000 ms of wall clock after a save
 │   │   │   │   ├── hud_digits.gd     # HudDigits: the chain number's digit grids at 24 / 26 / 28 / 32 px, size_for(), number() (Story 1.26)
 │   │   │   │   ├── hud_chain_number.gd # HudChainNumber: the chain count, its pop and size steps (Story 1.26)
 │   │   │   │   ├── hud_meter.gd      # HudMeter: 20 segments, the flare notch, the fall, the cling grace bar (Story 1.26), the flare cost hatch (1.27)
 │   │   │   │   ├── hud_alert.gd      # HudAlert: the red frame around both gutters while a predator telegraphs (Story 1.27)
 │   │   │   │   └── hud_edge_cue.gd   # HudEdgeCue: the eye and glow at the play-area edge for a lurker stirring off screen (Story 1.27)
-│   │   │   ├── screen_router.gd  # ScreenRouter: one full-screen UI screen at a time
+│   │   │   ├── kit/
+│   │   │   │   └── fresh_press.gd    # FreshPress: any gameplay action going down, for the death card (Story 1.29; menu_confirm from 1.31)
+│   │   │   ├── screens/
+│   │   │   │   └── death_card.gd     # DeathCard: what killed you and how to avoid it, over the dimmed play area (Story 1.29)
+│   │   │   ├── screen_router.gd  # ScreenRouter: one full-screen UI screen at a time; opens and closes the death card
 │   │   │   └── theme_builder.gd  # ThemeBuilder: the one Theme in code (font, size 8, Label variations), play_text for UI over the play area
 │   │   ├── actors/
 │   │   │   ├── player.gd         # Movement, cling, attack/pogo, hitstop, light, ↓ interact (the nearest interactable, Story 1.24), Flare Toss on a Light tap, hurt() (the one damage path), the contact poll and death
@@ -120,7 +124,8 @@ pixel_art_game/
 │   │   ├── test_palettes.gd      # Palettes against DESIGN: tokens, derived gutter, contrast floors, minimal overrides, ratios, mock regions
 │   │   ├── test_theme.gd         # Font import pins, coverage, widths, Theme variations and pitches, CAP_TOP, play_text, popups at 8 px
 │   │   ├── spec.gd               # Helper: the GDD's guarantees as constants, preloaded by tests
-│   │   ├── strings_check.gd      # Helper: the pure string-table checks (table, glyphs, registered, copy, key refs, scene text)
+│   │   ├── strings_check.gd      # Helper: the pure string-table checks (table, glyphs, registered, copy, key refs, scene text, death row widths)
+│   │   ├── respawn.gd            # Helper: skip(world), the next life as soon as World allows it (Story 1.29)
 │   │   ├── room_sweep.gd         # Helper: the pure room sweeps (falls, stretches, hazards, ids, links, arrival, respawn points)
 │   │   ├── rate.gd               # Helper: a rate in Hz from values sampled once per tick (turns, the span between events)
 │   │   ├── smoke_rooms.gd        # Every room file: validation, cross-file checks, sweeps, lurker guarantees
@@ -139,6 +144,7 @@ pixel_art_game/
 │   │   ├── smoke_hud.gd          # The gutter HUD on world.tscn: frame, pips, ember rows, flicker, lantern, the rebind after a death (Story 1.25)
 │   │   ├── smoke_hud_chain.gd    # The chain HUD and the bank on world.tscn: digits, number and pop, meter and fall, grace bar and cue, popup, sparks, flying embers (Story 1.26)
 │   │   ├── smoke_hud_alert.gd    # The lurker warnings on world.tscn: the alert frame, the edge eye and glow, the cost hatch, lifetimes, the predator contract (Story 1.27)
+│   │   ├── smoke_death_card.gd   # The death card on world.tscn: World's wait and lock, the rows, presses, pause, the ember count, the death log (Story 1.29)
 │   │   ├── smoke_health.gd       # HP on world.tscn with tests/rooms/hazards/: contact, spikes, safe ground, bank-heal, death, flash, squash
 │   │   ├── smoke_dev_boot.gd     # A real boot with --room and a planted slot: DevTools applies before Game.boot() (own process)
 │   │   ├── smoke_dev_tools.gd    # DevTools in world.tscn: inert without args, the SMOKE boot marker, each arg, the overlay cycle, no F-key

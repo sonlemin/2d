@@ -442,7 +442,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - Invulnerability blink: 2.5 Hz for 0.6 s (the player; the HP pips never blink, sonlm 2026-12-10).
   - Autosave icon: at least 1000 ms.
   - "Not saved" note: 3 s.
-  - Death card: skip lockout 0.6 s, auto-advance about 3 s.
+  - Death card: skip lockout 0.6 s, auto-advance 5 s.
   [UX: EXPERIENCE → Game Feel & Juice, Component/State Patterns; DESIGN → Typography] [Owner: E1]
 - UX-DR25: Menu screens fill with the current zone's surface. Outside play they use Dusk: title, Options opened from the title, slot picker, credits, click-to-play gate (D13). [UX: DESIGN → Components > Menu screen] [Owner: E1]
 
@@ -709,12 +709,12 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - The cause is in the HP colour and the tip in the label colour.
   [UX: DESIGN → Components > Death card, In-world UI positions; EXPERIENCE → State Patterns > Death] [Owner: E1]
 - UX-DR82: Tier line: a third body line under the tip, in the label colour.
-  - Normal: "Embers left below. Once."
+  - Normal: "Embers left below. Once.", only when the death left embers below (sonlm, 2026-12-22).
   - Hard: "Nothing left below."
   - Easy: no line.
   - The death line itself is the same on every tier.
   [UX: DESIGN → components.death-card; EXPERIENCE → Death card by difficulty, Voice and Tone] [Owner: E1]
-- UX-DR83: Cache gone (Normal only, dying again before recovering the cache): a line after the tier line says the cache is gone. Example copy (A9): "The cache went dark." [UX: EXPERIENCE → State Patterns > Cache lost, Voice and Tone] [Owner: E1]
+- UX-DR83: Cache gone (any tier, dying again before recovering the cache; sonlm, 2026-11-26): the last line says the cache is gone: "The old cache went dark." (sonlm, 2026-12-22) [UX: EXPERIENCE → State Patterns > Cache lost, Voice and Tone] [Owner: E1]
 - UX-DR84: Ember losses show in the left gutter:
   - The held and carried rows count to their new values over 500 ms.
   - A row that lost everything shows its icon as an outline.
@@ -724,7 +724,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
 - UX-DR85: Death card timing:
   - Buttons held at the moment of death are ignored.
   - A fresh press skips the card, but only after 0.6 s.
-  - The card auto-advances after about 3 s.
+  - The card auto-advances after 5 s (sonlm, 2026-12-22, Story 1.29; about 3 s until then).
   - Then respawn at the last lit anchor or station with full HP.
   [UX: EXPERIENCE → State Patterns > Death, Interaction Primitives] [Owner: E1]
 - UX-DR86: Death line content is the cause plus how to avoid it, e.g. "Lurker. A bright lamp wakes the wall. When its eyes open, land or go dark." Every death is stored from E1 as its cause id + room id, so the E7 Journal death log can show its lines. [UX: EXPERIENCE → Voice and Tone, State Patterns > Death, Notes for Other Docs] [Owner: E1 (store), E7 (display)]
@@ -840,7 +840,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   [UX: EXPERIENCE → J2] [Owner: E1 (audio parts E3)]
 - UX-DR107: J3, death and cache run:
   1. The death card shows cause, tip and tier line, with gutter losses.
-  2. Held input is ignored; skip opens at 0.6 s; auto-advance at about 3 s.
+  2. Held input is ignored; skip opens at 0.6 s; auto-advance at 5 s.
   3. Respawn at full HP.
   4. The Ember Cache glows amber in the world, and that glow stirs nearby lurkers (their edge cues show).
   5. One touch restores the carried embers.
@@ -1098,7 +1098,7 @@ NR7: Flag validator (pure, returns an error list): every `requires_flag` in `rul
 NR8: Length validator (pure, returns an error list): every speech string fits ≤ 2 rows of the 360 px speech box, measured in the UI font; each row of a death line (the cause, the tip) fits 328 px; `tools/export.sh` refuses to build on any error. Full pass over all M2 text in E7. [E5 / E7]
 NR9: Dialogue selection: per-NPC ordered `{key, requires_flag}` lists in `rules/dialogue.gd`; linear, no choices; Glim is silent. A new flag unlocks ≤ 3 lines per NPC; old story lines never replay in the speech box; with nothing new the NPC says one idle line, then opens the shop (Tessaly opens the record board). Idle lines rotate by a saved per-NPC talk counter (no randomness); per-NPC `{seen, idle}` record in `SlotState`. [E5]
 NR10: Story screens open only by player choice (↓ while standing still) and never stop a chain; speech advances one line per confirm; documents close at will; reading a document opens a screen through `ScreenRouter` and pauses gameplay. The only forced moments are The Fall and the First Dive registration. [E4 / E5]
-NR11: Death card: one death line per death, in two rows (the cause, then the plain avoidance, each within 328 px; readable in 3 s together), auto-advances after ≈ 3 s and is kept in the Journal death log (`death_log` ships in E1). Tone matter-of-fact, kind, never mocking. [E1]
+NR11: Death card: one death line per death, in two rows (the cause, then the plain avoidance, each within 328 px; readable together before the card moves on), auto-advances after 5 s and is kept in the Journal death log (`death_log` ships in E1). Tone matter-of-fact, kind, never mocking. [E1]
 NR12: Scripted moments are in-engine (no cutscene mode, letterbox, video or skip), keep input live wherever safe, add no time, and go through `Fx` / `Game.clock` honouring `reduced_motion` and `reduce_flashing`. [E2 / E5 / E6]
 
 **M2 content**
@@ -2099,11 +2099,11 @@ So that every death teaches.
 
 **Given** the difficulty tier
 **When** the card shows
-**Then** Normal adds "Embers left below. Once.", Hard adds "Nothing left below.", Easy adds nothing; a Normal death that destroyed an unrecovered cache adds the cache-gone line; the gutter ember rows count down to their new values over 500 ms (UX-DR82, UX-DR83, UX-DR84)
+**Then** Normal adds "Embers left below. Once." when the death left embers below (sonlm, 2026-12-22), Hard adds "Nothing left below.", Easy adds nothing; a death on any tier that destroyed an unrecovered cache adds the cache-gone line (sonlm, 2026-11-26); the gutter ember rows count down to their new values over 500 ms (UX-DR82, UX-DR83, UX-DR84)
 
 **Given** buttons held at the moment of death
 **When** the card is up
-**Then** they are ignored; a fresh press of any action skips the card only after 0.6 s (`menu_confirm` once Story 1.31 lands); it auto-advances after about 3 s; then the player respawns (UX-DR85, UX-DR132)
+**Then** they are ignored; a fresh press of any action skips the card only after 0.6 s (`menu_confirm` once Story 1.31 lands); it auto-advances after 5 s (sonlm, 2026-12-22; was about 3 s); then the player respawns (UX-DR85, UX-DR132)
 **And** each death appends an entry to `slot.death_log` holding the cause id from `damaged(amount, cause)` and the room id (not string keys or rendered text; this format freezes with `slot_v1`), so the E7 Journal can group deaths by cause (AR14, UX-DR86)
 
 ### Story 1.30: CP2 gate: the kit playtest
