@@ -70,7 +70,7 @@ FR16: Predators that sense a flare treat it as the player (lurkers telegraph and
 
 FR17: A lurker wakes when the light radius is ≥ 80 px (4 links), it is within radius × 1.6, and it is on screen (inside the play area between the gutters). [M1]
 FR18: Off-screen stirring: a lurker that would wake but sits just off screen (within 96 px of the play-area edge) shows a half-open eye at the play-area edge, level with the lurker, that opens wider as it stirs, plus a red glow with a minimum strength. It cannot hunt until it is on screen and has telegraphed. (Its panned sound arrives in E3.) As built in Story 1.27: the eye shows only for a lurker off screen (one stirring in the 8 px strip at the play-area edge is on screen: no eye), on the left or the right edge, the side of the half of the view the lurker is in (sonlm, 2026-12-10); nothing shows while it does not stir; the picture changes at most once per 0.35 s; the glow is a 2 px strip beside the eye (sonlm's pick, 2026-12-16). [E1]
-FR19: Telegraph: 0.9 s (never below 0.75 s); eyes open with an animation, pulse at 2 Hz and cast red light on the wall; both HUD gutters show a pulsing red frame (≤ 2 Hz) for the telegraph and at least 0.4 s (the small eye icon that showed with it was removed: sonlm, 2026-12-17); HUD values are not recoloured. A lurker whose warning was cut short waits 0.35 s before it can start another (sonlm, 2026-12-10, Story 1.27). [M1 + E1]
+FR19: Telegraph: 0.9 s (never below 0.75 s); eyes open with an animation, pulse at 2 Hz and cast red light on the wall (a glow over it as well as a light, so it reads red on blue: sonlm, 2026-12-22); both HUD gutters show a pulsing red frame (≤ 2 Hz) for the telegraph and at least 0.4 s (the small eye icon that showed with it was removed: sonlm, 2026-12-17); HUD values are not recoloured. A lurker whose warning was cut short waits 0.35 s before it can start another (sonlm, 2026-12-10, Story 1.27). [M1 + E1]
 FR20: Hunt: 95 px/s straight at its target, through walls. It senses the player while the light radius is ≥ 80 px and within radius × 1.6. When it can't sense its target it stops at once and is harmless, waits 0.6 s, then returns home. A Snuff, landing or cling taken in time always saves the player. [M1]
 FR21: Retargeting: a lurker hunting a flare or the Ember Cache that switches to the player telegraphs again from the start (≥ 0.75 s) before it can hurt the player. Lurkers are not killable in M2. [E1]
 
@@ -727,7 +727,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   - The card auto-advances after about 3 s.
   - Then respawn at the last lit anchor or station with full HP.
   [UX: EXPERIENCE → State Patterns > Death, Interaction Primitives] [Owner: E1]
-- UX-DR86: Death line content is the cause plus how to avoid it, e.g. "Lurker. It waits where the light is dim. Watch the edge for an opening eye." Every death is stored from E1 as its cause id + room id, so the E7 Journal death log can show its lines. [UX: EXPERIENCE → Voice and Tone, State Patterns > Death, Notes for Other Docs] [Owner: E1 (store), E7 (display)]
+- UX-DR86: Death line content is the cause plus how to avoid it, e.g. "Lurker. A bright lamp wakes the wall. When its eyes open, land or go dark." Every death is stored from E1 as its cause id + room id, so the E7 Journal death log can show its lines. [UX: EXPERIENCE → Voice and Tone, State Patterns > Death, Notes for Other Docs] [Owner: E1 (store), E7 (display)]
 - UX-DR87: Map marks after death: Easy marks the last death point only; Normal marks the Cache and the last death point; Hard marks the last death point only. [UX: EXPERIENCE → Death card by difficulty] [Owner: E4]
 
 ##### Lift Station rest and station menu
@@ -1095,10 +1095,10 @@ NR4: M2 writing budget ≈ 2,000–2,500 words: 6 hub conversations, 4 documents
 NR5: Story-flag registry (one list in `rules/`; ids are save data, never renamed; set only through `Game.slot` rule methods): `first_dive`, `memorial_read`, `bought_map`, `bought_wick`, `first_entry_sold`, `last_entry_read`, `lurker_met` (set when a lurker telegraph starts inside `World.play_rect()`), `departure_l1_seen`, `departure_l2_seen`, `weaver_defeated`, plus the partner-tag flag (E6; id not yet named). The registry starts in E4 with the first flags; the `requires_flag` validator (NR7) lands in E5. [E4 / E5 / E6]
 NR6: Persistent object ids: `anchor_s4_oda` (Oda's cold lantern, a lantern anchor), `prop_house_page_last_entry` (the page pinned on her gear wall), plus the Swing-secret objects (E6; ids not yet named). [E4 / E5 / E6]
 NR7: Flag validator (pure, returns an error list): every `requires_flag` in `rules/dialogue.gd` and every flag a rule method sets exists in the registry; run by the test suite and `tools/export.sh`. [E5]
-NR8: Length validator (pure, returns an error list): every speech string fits ≤ 2 rows of the 360 px speech box, measured in the UI font; a death line fits ≈ 1 row; `tools/export.sh` refuses to build on any error. Full pass over all M2 text in E7. [E5 / E7]
+NR8: Length validator (pure, returns an error list): every speech string fits ≤ 2 rows of the 360 px speech box, measured in the UI font; each row of a death line (the cause, the tip) fits 328 px; `tools/export.sh` refuses to build on any error. Full pass over all M2 text in E7. [E5 / E7]
 NR9: Dialogue selection: per-NPC ordered `{key, requires_flag}` lists in `rules/dialogue.gd`; linear, no choices; Glim is silent. A new flag unlocks ≤ 3 lines per NPC; old story lines never replay in the speech box; with nothing new the NPC says one idle line, then opens the shop (Tessaly opens the record board). Idle lines rotate by a saved per-NPC talk counter (no randomness); per-NPC `{seen, idle}` record in `SlotState`. [E5]
 NR10: Story screens open only by player choice (↓ while standing still) and never stop a chain; speech advances one line per confirm; documents close at will; reading a document opens a screen through `ScreenRouter` and pauses gameplay. The only forced moments are The Fall and the First Dive registration. [E4 / E5]
-NR11: Death card: one line per death (cause + plain avoidance, ≈ one row, readable in 3 s), auto-advances after ≈ 3 s and is kept in the Journal death log (`death_log` ships in E1). Tone matter-of-fact, kind, never mocking. [E1]
+NR11: Death card: one death line per death, in two rows (the cause, then the plain avoidance, each within 328 px; readable in 3 s together), auto-advances after ≈ 3 s and is kept in the Journal death log (`death_log` ships in E1). Tone matter-of-fact, kind, never mocking. [E1]
 NR12: Scripted moments are in-engine (no cutscene mode, letterbox, video or skip), keep input live wherever safe, add no time, and go through `Fx` / `Game.clock` honouring `reduced_motion` and `reduce_flashing`. [E2 / E5 / E6]
 
 **M2 content**
@@ -2967,6 +2967,7 @@ So that depth shows on screen and my amber light stands out more the deeper I go
 **Given** the Layer 1 tileset (text grids → `tools/build_sprites.py` → PNG, with a ledge-rim variant)
 **When** a room loads
 **Then** its `zone=` header picks the palette: Dusk (S1, A), Umber (S2–S3), Cold violet (S4–S5, B, C), with the GDD hex values (FR59)
+**And** the zone ids (`dusk`, `umber`, `violet`) are renamed to names that are positions, in one mechanical commit with DESIGN's token names (decision log, 2026-12-21; ledger)
 **And** ledge rims glow faintly, and old lamps in the layer are dead or a cold tint (amber burns only on lantern anchors and in the hub)
 
 **Given** the camera centre crosses a palette-zone boundary

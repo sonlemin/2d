@@ -4,7 +4,7 @@ baseline_commit: 7afcd77290aa56e7492b6d1c9bd631466455c23b
 
 # Story 1.28: Death-card voice anchors
 
-Status: review
+Status: done
 
 **Type:** designer (sonlm decides; the agent drafts, checks and records) · **Epic:** 1, Kit v2: Fair Deaths, Full Move Set · **Checkpoint:** CP2 Kit (1.16–1.30) · **Branch:** `feat/m2-e1`
 
@@ -60,6 +60,26 @@ so that the first story text testers read has the voice I want.
   - [x] 6.2 Run both checks in AC6.
   - [x] 6.3 Update this file (File List, Change Log, Status `review`) and `sprint-status.yaml`. One docs commit; push only when sonlm asks.
 
+### Review Findings
+
+Code review 2026-12-22 of this story (`7afcd77..6fc113b`) and, at sonlm's choice, of the Layer 1 palettes (merge `a3ab904` with its closing docs commit `a8f0c6e`), which have no story file and had no code review. Three independent layers, all three reported. On the tree reviewed: 44 tests, 0 failed, 4,130 `ok` lines; the 29 sprite tool tests pass; every PNG rebuilds byte for byte.
+
+- [x] [Review][Decision] The lurker's red wall glow is no longer red (palettes) — the glow is a light, so it multiplies the wall's colour, and the new blues hold almost no red. Rendered before and after with the lurker telegraphing: the wall within 24 px of its eyes averaged (62, 33, 69) on violet and averages (25, 45, 99) on blue. GDD Lurker (Telegraph), FR19 and M1's playtest finding ask for red light on the wall. Not asked at the 2026-12-22 look, whose question C was about the eyes. A glow the light budget demotes is an additive sprite and does draw red (81, 53, 95), so a swap now also changes its hue. [game/scripts/actors/lurker.gd:300, tools/sprites/palette_edge.txt] → **sonlm: "Bring the red back".** Fixed: the red sprite shows with the lit light at `Lurker.GLOW_HALO` 0.25 (`BudgetLight.halo`); the same wall now averages (77, 62, 113). Open: sonlm's look at the next build.
+- [x] [Review][Decision] The approved lurker pair points the wrong way — the LINE ("It waits where the light is dim") says what this file's own table forbids ("That darkness is where the danger is: a bright light wakes it"), and AC2 asks for a true LINE; sonlm was told the TIP's weak point only. The TIP is weaker than was said: probed at 12 links, the edge eye shows on 0 of 54 telegraph ticks on screen and on 0 of 20 hunting ticks off screen. [_bmad-output/narrative-design.md:580] → **sonlm: "A bright lamp".** The pair is L3 now, in every document that quoted L1 as the example.
+- [x] [Review][Decision] Four samples are recorded where the question asked for exactly three — sonlm ticked all four, the agent read that as four approvals and did not ask again; `narrative-design.md` states it without the "agent's reading" label, and AC3 and D6 still say three. [_bmad-output/narrative-design.md:583] → **sonlm: "Yes, all four".** Recorded here, in `narrative-design.md` and in the decision log; AC3 and D6 keep their text, with the outcome noted under D6.
+- [x] [Review][Patch] No test ties the world's colours to the palette: `BACKDROP`, `LEDGE_RIM` and `AMBIENT_TINT` set back to violet pass every test [game/scripts/world/room_loader.gd:16, game/scripts/world/world.gd:56, game/tests/test_palettes.gd]
+- [x] [Review][Patch] `floor_errors()` is no longer proved on the gutter: a version that skips the gutter passes `test_palettes` [game/tests/test_palettes.gd:236]
+- [x] [Review][Patch] Two comments keep the old glow-to-eye ratio, 1.2 : 1; it is 1.35 to 1.43 now, and DESIGN says 1.4 [game/scripts/core/fx.gd:114, game/scripts/ui/hud/hud_edge_cue.gd:16]
+- [x] [Review][Patch] The palette keys are still "greys/violets" [docs/architecture.md:231]
+- [x] [Review][Patch] NR11 and NR8 still give a death line about one row; it is two, the cause and the tip, each within 328 px [_bmad-output/planning-artifacts/epics.md:1101, :1098]
+- [x] [Review][Patch] Story 4.5 owns the rename of the zone ids, and its criteria don't mention it [_bmad-output/planning-artifacts/epics.md:2969]
+- [x] [Review][Patch] Voice Anchors: "13 to 15 words" reads as a minimum (the rule is 15 at most, 12 the aim); "starts with a verb" refuses the ledger's own spare tip; it doesn't say that the eight strings go back to sonlm in Story 1.29, or that the line for a death with no cause is that story's too [_bmad-output/narrative-design.md:585]
+- [x] [Review][Patch] The records say teal is seen only in a top-zone room's HUD until Story 4.5, but menus outside play use the top zone (D13), so Story 1.33's web gate and title come first; the ledger item needs that and an owner for the look [_bmad-output/implementation-artifacts/deferred-work.md:460]
+- [x] [Review][Defer] The edge eye is under the 3 : 1 shape floor on the wall's bricks: 2.71 : 1 at brightness 3, 3.40 on violet [game/scripts/ui/hud/hud_edge_cue.gd] — deferred: from the palettes, not older; Story 1.30 already judges the eye's size and place
+- [x] [Review][Defer] Three approved tips miss a way to die: a hoverer touched from the side or from below, spikes under a wall you hold (a cling slides down), a walker struck once (it takes two hits) [_bmad-output/narrative-design.md:578] — deferred: the words are sonlm's, and Story 1.29 brings all eight strings back
+
+Red-checked in scratch copies, each caught by its new check: the halo off in `lurker.gd` and off in `budget_light.gd`; `BACKDROP`, `LEDGE_RIM` and `AMBIENT_TINT` set back to violet; `floor_errors()` skipping the gutter. After the fixes: 44 tests, 0 failed, 4,142 `ok` lines. Dismissed as noise: 4 (the 120-word budget's citation; the parallel script, whose runner does fail on engine errors; the middle zone's rounding, whose exact hexes stand beside it; the tint comment, whose 0.94 holds).
+
 ## Dev Notes
 
 ### What this story is (and isn't)
@@ -82,7 +102,7 @@ These anchors reach further than E1: Story 2.10's death lines and E5's creature 
 - **D3. The LINE starts with the name.** FR37 wants the killer named, the GDD's metric is that testers can name what killed them in 80% of deaths, and both UX examples open that way.
 - **D4. The UX sample for the lurker is one option, with its weakness said.** "Watch the edge for an opening eye." is in the UX documents as the example. The edge eye shows only for a lurker that is off screen, it is rare in the shipped shaft, and sonlm did not notice it at Story 1.27's look (2026-12-17). It tells you where a lurker is, not how to get away. The other lurker options say what saves you.
 - **D5. 15 words a pair at most, 12 as the aim.** NR4 gives ≈ 120 words for ≈ 8 causes. The card also shows a tier line and moves on after about 3 s. Width is not the limit: 328 px holds about 75 characters.
-- **D6. The fourth pick is kept, not approved.** sonlm picks one pair per cause and three become anchors. The fourth is recorded as a draft for Story 1.29, where all eight strings still need sonlm's approval.
+- **D6. The fourth pick is kept, not approved.** sonlm picks one pair per cause and three become anchors. The fourth is recorded as a draft for Story 1.29, where all eight strings still need sonlm's approval. *Outcome (2026-12-22): sonlm picked four and, asked again at the code review, confirmed all four as samples. No draft was left over.*
 
 ### The voice, in one list
 
@@ -303,7 +323,9 @@ Two starter lines were changed: W2 was "Walks its shift, stops for no one", whic
 
 **Read as (the agent's reading):** all four pairs (W2, H2, L1, S2) are approved samples. The story and the gate ask for three, and D6 expected a fourth kept as a draft; sonlm picked four, and leaving one out would have been the agent's choice. Story 1.29 still brings all eight strings to sonlm before they are committed.
 
-**What followed from the picks:**
+**Changed by the code review (2026-12-22):** L1's LINE makes the claim the facts table forbids ("That darkness is where the danger is"), so "each was checked against the facts table" above was not true of L1, and sonlm had been told its tip's weak point only. Asked again with both said, sonlm took L3. Asked whether all four are samples: "Yes, all four".
+
+**What followed from the picks (as they stood before the review):**
 - L1 was picked, so `EXPERIENCE.md` (l.170, l.397) and UX-DR86's example in `epics.md` stay as they are, as **Docs to change** says.
 - L1's tip was kept with its weakness said twice (in question 3, and as an offered change in question 6).
 - Two ledger items beyond the one Task 5.2 names, both from the picks: the lurker tip leans on the edge eye (owner Story 1.30), and the final spike art has to read as iron (owner E4).
@@ -321,7 +343,16 @@ Two starter lines were changed: W2 was "Walks its shift, stops for no one", whic
 - `_bmad-output/implementation-artifacts/sprint-status.yaml`
 - `_bmad-output/implementation-artifacts/1-28-death-card-voice-anchors.md` (this file)
 
+Changed by the code review (story and palettes):
+- `game/scripts/core/budget_light.gd` (`halo`), `game/scripts/actors/lurker.gd` (`GLOW_HALO`)
+- `game/scripts/core/fx.gd`, `game/scripts/ui/hud/hud_edge_cue.gd` (comments)
+- `game/tests/test_palettes.gd`, `game/tests/test_light_budget.gd`, `game/tests/smoke_lurker.gd`
+- `docs/architecture.md`, `docs/component-inventory.md`, `_bmad-output/game-architecture.md`
+- `_bmad-output/planning-artifacts/ux-designs/ux-pixel_art_game-2026-11-10/EXPERIENCE.md` (the death line example, J3)
+- and again: `narrative-design.md`, `epics.md`, `gdd.md`, `decision-log.md`, `project-context.md`, `deferred-work.md`, `sprint-status.yaml`
+
 ## Change Log
 
+- 2026-12-22: Code review, with the Layer 1 palettes: 3 decisions (sonlm), 8 patches, 2 deferred, 4 dismissed. The lurker's pair is L3; all four pairs are confirmed samples; the lurker's red wall glow is back. The palette half changes `game/`; the story's own commit does not (AC6 is about that range). Status `done`.
 - 2026-12-22: Story file created (`gds-create-story`), ready-for-dev. No question for sonlm was needed before the dev session: the choices are Task 3's.
 - 2026-12-22: Nine candidate pairs drafted and checked; sonlm picked four as the death card's samples, no word changed. Recorded in `narrative-design.md` → Voice Anchors with the E1 cause list; documents and ledger brought in line. No string and no code. Status `review`.

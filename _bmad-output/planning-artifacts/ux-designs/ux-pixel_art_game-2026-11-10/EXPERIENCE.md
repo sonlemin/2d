@@ -2,7 +2,7 @@
 title: "The Unbroken Chain — EXPERIENCE"
 status: final
 created: 2026-11-10
-updated: 2026-11-26
+updated: 2026-12-22
 sources:
   - ../../gdds/gdd-pixel_art_game-2026-11-10/gdd.md
   - ../../gdds/gdd-pixel_art_game-2026-11-10/epics.md
@@ -167,7 +167,7 @@ Terse field notes: short, factual, slightly ominous. The world speaks like an ex
 | Context | Example | Not |
 |---|---|---|
 | Journal creature line | "Lurker. Waits where the light is dim." | "Lurkers are dangerous enemies!" |
-| Death line | "Lurker. It waits where the light is dim. Watch the edge for an opening eye." | "You died. Try again?" |
+| Death line | "Lurker. A bright lamp wakes the wall. When its eyes open, land or go dark." | "You died. Try again?" |
 | Death card tier line | Normal "Embers left below. Once." Hard "Nothing left below." Easy: no line (log 2026-11-11) | "You lost 40 embers!" |
 | Cache lost | [ASSUMPTION] "The cache went dark." | "Ember Cache lost (-40)" |
 | Gamepad lost | "Controller disconnected" (log) | Error codes |
@@ -394,7 +394,7 @@ Failure path: the bite lands. An HP pip cracks and becomes an outline, the playe
 ### J3 — Death and cache run (Normal)
 
 1. Son holds +30 embers and carries 40. A crawler hit and a lurker bite take the last HP.
-2. Short fade. The death card reads "Lurker. It waits where the light is dim. Watch the edge for an opening eye." Below it is the tier line "Embers left below. Once." The left gutter shows held embers lost and the 40 carried dropped as an Ember Cache ([death card mock](mockups/key-death-card.html)). Son is still holding X, so the card stays. After 0.6 s a fresh press could skip it; Son reads it and it advances at about 3 s.
+2. Short fade. The death card reads "Lurker. A bright lamp wakes the wall. When its eyes open, land or go dark." Below it is the tier line "Embers left below. Once." The left gutter shows held embers lost and the 40 carried dropped as an Ember Cache ([death card mock](mockups/key-death-card.html)). Son is still holding X, so the card stays. After 0.6 s a fresh press could skip it; Son reads it and it advances at about 3 s.
 3. Son respawns at the last lit anchor with full HP.
 4. Son goes back down. The Cache glows amber in the world, and that glow has stirred nearby lurkers. Their edge cues show they are waiting.
 5. **Climax:** Son builds a chain for light and timing, then dives for the Cache. One touch restores the 40 to carried, and the lurkers start to hunt.

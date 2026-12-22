@@ -577,18 +577,27 @@ Approved sample lines. Every later line for the same speaker must sound like the
 |---|---|---|
 | Crawler | Crawler. It walks its shift and sees no one. | Strike first, or leave its ledge. |
 | Hoverer | Hoverer. It swings like a loose hook. | Strike before your feet touch it. |
-| Lurker | Lurker. It waits where the light is dim. | Watch the edge for an opening eye. |
+| Lurker | Lurker. A bright lamp wakes the wall. | When its eyes open, land or go dark. |
 | Spikes | Spikes. Old iron keeps its edge. | Steer for a clear ledge, or hold the wall. |
 
-The gate asks for three; sonlm picked all four, with no word changed.
+The gate asks for three; sonlm picked four and confirmed all four as samples
+(2026-12-22). The Lurker pair is sonlm's second pick, the same day: the first,
+the UX sample ("It waits where the light is dim."), said the dark is the danger,
+and in play a bright light is what wakes a lurker.
 
 What they share (the agent's reading, not sonlm's words):
 - The LINE is the name, a full stop, then one short sentence in the present
-  tense about what the thing always does or is.
-- The LINE never says "you" and never blames. Three of the four take their
-  picture from island work: a shift, a loose hook, old iron.
-- The TIP is one plain order that starts with a verb (Strike, Watch, Steer).
-- A pair is 13 to 15 words, and each row fits 328 px.
+  tense about what the thing always does or is, or what wakes it.
+- The LINE never says "you" and never blames. All four take their picture from
+  island work: a shift, a loose hook, a bright lamp, old iron.
+- The TIP is one plain order (Strike, Steer, land). A short "when" may come
+  first, to say when to do it.
+- A pair is 15 words at most, and 12 is the aim: these four run 13 to 15, which
+  is long for a card that moves on after about 3 s. Each row fits 328 px.
+
+**Still open, for Story 1.29:** all eight strings go back to sonlm before they
+are committed, with the three ways to die that the tips miss (ledger, 2026-12-22);
+the line for a death with no cause is that story's too.
 
 **The E1 causes (fixed 2026-12-22):** ids are `Health.CAUSES` and save data, never renamed.
 
