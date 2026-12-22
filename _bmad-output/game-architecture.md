@@ -1130,7 +1130,9 @@ death
       ScreenRouter opens DeathCard over the play area; HudEmbers counts the rows over 30 ticks
   → World counts the wait in physics ticks (DEATH_CARD_TICKS 300; a paused tree stops it): the card
     only shows it, and calls World.skip_death(), refused before DEATH_LOCK_TICKS 36
-  → World rebuilds the respawn room → new Player (full HP) → player_spawned: the router closes the card
+    a press counts only for Jump / Attack and only after 0.4 s with every button up (FreshPress)
+  → World rebuilds the respawn room → new Player (full HP) → player_spawned: the router puts
+    RespawnReveal in the card's place, a circle of light that opens from the diver over 30 ticks
 
 rest at a Lift Station   (as built, Story 1.24)
   Player._handle_interact() → LiftStation.interact() → World.rest(station_id)

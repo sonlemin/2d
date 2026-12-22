@@ -238,6 +238,7 @@ promote at most one idea per layer milestone. None are in M2 (GDD Out of Scope: 
   → **Closed (Story 1.26, 2026-12-10): sonlm picked the LABEL role ("9b", in the answer to the laptop look's hand-over). `HudArt.CHAIN_ZERO_ROLE` is `Palettes.Role.LABEL`; DESIGN's `color-zero`, Roles table and contrast note follow (the `0` meets 4.5:1 in every zone); `smoke_hud_chain` holds it, red-checked.**
 - **Deck-size check: body lines are readable but "quite hard"** (sonlm: "yes but quite hard") — the four 8 px lines at the death-text width (328 px). At ×2 on a Deck a 6 px cap is about 1.4 mm, which any 8 px face with a 6 px cap shares; the letter shapes are the face's own.
   → **Owner: Story 1.29** — the death card is the first screen of body lines; check it at Deck size there, and if it still reads hard, try 16 px lines (an exact ×2) first, and report the result to sonlm. A font change stays sonlm's call (Story 1.18 D13; review decision 2026-11-22).
+  → **Closed (Story 1.29, 2026-12-22): the lines stay at 8 px, sonlm's pick.** At Deck size sonlm found the card "Hard, but readable", then compared 8 px and 16 px side by side at that size and picked "Small, as it is now". At 16 px the Crawler's line does not fit one row (376 px against 328).
 - **Deck-size check: Latin-1 accents are unreadable at 8 px** (sonlm: "random sqibbles words at the end is unreadable", the `ÆØÅ éèê ñ ß` sample) — M2 ships English only (UX-DR17, AR41), so no shipped text uses them. UX-DR17 already names the Fusion 10/12 px builds for a later localisation.
   → **Owner: the M2 retrospective** — it decides post-M2 work; a localisation plan starts from this note and UX-DR17's larger builds.
 
@@ -291,6 +292,7 @@ promote at most one idea per layer milestone. None are in M2 (GDD Out of Scope: 
   → **Owner: E4** — with the return-rule item above, in the first story that places real spikes: decide there between safe ground kept a few pixels clear of a hazard, a short input hold after a return, or leaving it, with a laptop feel check.
 - **A killing blow inside the white flash's gap shows no hit feedback** — the white hit flash shows at most once per second (Q1), and a dead player draws no blink, so a lethal hit under 60 ticks after the last white shows nothing on the sprite: the last of four back-to-back spike hits, or a lurker's second hit. sonlm kept it at the review (2026-11-22): a dim or a white there reaches 3.5 flashes/s, over the cap of 3. The gap now carries across a death (`Player.last_white_frame`, handed on by World).
   → **Owner: Story 1.29** — the death card is the killing blow's feedback; check on the laptop that a death reads at once with no flash on the sprite, and if the card's timing changes the 0.6 s respawn wait, update `RESPAWN_TICKS` in `test_fx`'s cap simulation.
+  → **Closed (Story 1.29): asked whether they knew at once that they were dead, sonlm: "Yes, at once" (2026-12-22). `RESPAWN_TICKS` stays 36: no life starts sooner after a death (`World.DEATH_LOCK_TICKS`).**
 
 ## Deferred from: code review of 1-20-light-sensing-for-predators.md (2026-11-25)
 
@@ -478,6 +480,7 @@ promote at most one idea per layer milestone. None are in M2 (GDD Out of Scope: 
 
 - **Can the whole death card be read before it moves on?** — the card advances after about 3 s (UX-DR85). The longest approved pair is 15 words (the Crawler, the Lurker and the Spikes pairs; the Hoverer's is 13). On Normal the tier line "Embers left below. Once." adds 4, and the cache-gone line ("The cache went dark.", an assumed text) adds 4 more: up to 23 words in 3 s, for players who may not be native English readers. Nothing has been timed.
   → **Owner: Story 1.29** — it builds the card: check on the laptop, with sonlm, that the fullest card (a Normal death that also destroys a cache) can be read before it moves on, or lengthen the wait (UX-DR85 changes first).
+  → **Closed (Story 1.29): the wait is 5 s, and sonlm read the four-line card before it closed by itself ("Yes, all of it", 2026-12-22).**
 - **The Journal's lurker example still says the dark is the danger** — "Lurker. Waits where the light is dim." (EXPERIENCE, Voice and Tone; UX-DR95's text in `epics.md`). A bright light is what wakes a lurker. The death card's lurker pair said the same until sonlm changed it on 2026-12-22, which also ended its lean on the edge eye (this item's first form).
   → **Owner: Story 5.8** — it writes the five creature entries against the death card's samples: write the lurker's from the rule, not from this example, and change both documents with it.
 - **The spikes' final art has to read as iron** — the approved line is "Spikes. Old iron keeps its edge."; sonlm picked it with the option saying that the art would have to match (2026-12-22). Today's `art/spike.png` is a placeholder.
@@ -493,5 +496,5 @@ promote at most one idea per layer milestone. None are in M2 (GDD Out of Scope: 
 
 ## Deferred from: Story 1.29, the death card (2026-12-22)
 
-- **The death card is skipped by any gameplay action, not by a menu button** — `FreshPress.ACTIONS` lists the eight gameplay actions, because the menu actions do not exist yet. `smoke_death_card` holds the list to the project's own actions, so a new gameplay action fails there until someone decides whether it skips.
-  → **Owner: Story 1.31** — it adds the `menu_*` actions: `menu_confirm` skips the card (epics 1.29 AC4), `FreshPress` goes, and the eight-action test cases become one.
+- **The death card is closed by Jump or Attack, not by a menu button** — `FreshPress.CLOSE` names those two because the menu actions do not exist yet. `FreshPress.PLAY` lists every gameplay action, the ones that must all be up for 0.4 s first; `smoke_death_card` holds it to the project's own actions, so a new gameplay action fails there until it is added.
+  → **Owner: Story 1.31** — it adds the `menu_*` actions: `menu_confirm` replaces `CLOSE` (epics 1.29 AC4). The wait for quiet hands stays: sonlm asked for it because the card "closed by accident" (2026-12-22).

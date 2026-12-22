@@ -1,5 +1,5 @@
 # generated: 2026-11-12T12:16:27+07:00
-# last_updated: 2026-12-22T18:07+07:00
+# last_updated: 2026-12-22T20:51+07:00
 # project: pixel_art_game
 # project_key: NOKEY
 # tracking_system: file-system
@@ -37,7 +37,7 @@
 #   dependencies live there, not here). Re-run gds-sprint-planning after adding stories.
 
 generated: "2026-11-12T12:16:27+07:00"
-last_updated: 2026-12-22T18:07+07:00
+last_updated: 2026-12-22T20:51+07:00
 project: pixel_art_game
 project_key: NOKEY
 tracking_system: file-system
@@ -74,7 +74,7 @@ development_status:
   1-26-gutter-hud-v2-chain-number-meter-and-cling-cues: done
   1-27-alert-frame-off-screen-stirring-and-flare-cost: done
   1-28-death-card-voice-anchors: done
-  1-29-death-card-and-the-field-journal-death-line: in-progress
+  1-29-death-card-and-the-field-journal-death-line: review
   1-30-cp2-gate-the-kit-playtest: backlog
   1-31-ui-kit-and-menu-bindings: backlog
   1-32-placeholder-station-menu: backlog

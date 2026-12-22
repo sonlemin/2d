@@ -558,3 +558,21 @@ Source: Story 1.29, option questions to sonlm (two when the story was written, s
 - **A death with no cause.** "If the game ever kills you without knowing why (a bug, almost never seen), the card shows one line and no tip. What should it say?" ("The pit. It leaves no mark. (Recommended)"; "The pit. It keeps no record."): "The pit. It leaves no mark. (Recommended)".
 - **Read as (the agent's reading):** the four LINEs are final as well. The three tip questions quoted the Crawler's, the Hoverer's and the Spikes' LINE and offered to change only the tip.
 - **If crawlers ever die to one hit again**, "Strike twice" is wrong and changes with them (the option said so).
+
+### The laptop look, first round (2026-12-22, build `20261222-dd0f008`, the web page)
+
+- **Dying.** "When you died, did you know at once that you were dead?": "Yes, at once".
+- **Reading time.** "Could you read them all before the card closed by itself after 5 seconds?" (the four-line card): "Yes, all of it". The 5 s stays.
+- **Small screen.** "How easy were the lines on the death card to read at that size?" (Steam Deck size, set with a bank card): "Hard, but readable". Letters twice as big are shown at the next look; the size is not decided.
+- **Ember numbers.** "Did you notice that?" (the count to 0 and the empty rings): "Yes, and it was clear".
+- **Anything wrong?** "Coming back felt wrong", "Closing it felt wrong". Asked what happened: closing: "It closed by accident" ("You were still pressing the arrows or jump from playing, and the card went away before you wanted it to."); coming back: "Too sudden" and "I did not know where I was".
+- **How should closing it work?** ("Z or X, after letting go (Recommended)"; "Any button, but later"; "Hold a button"; "It only closes by itself"): "Z or X, after letting go (Recommended)", the option's text: "The arrows never close it. Z or X closes it, but only after you have let go of all buttons for a short moment (0.4 seconds). Leftover presses from playing do nothing, and you can still restart fast."
+- **How should the new life start?** ("Light opens from the diver (Recommended)"; "The room fades in"; "The diver's lamp flares up"): "Light opens from the diver (Recommended)", the option's text: "The text goes, the picture stays dark, and a circle of light opens from the diver until you see the whole room, in about half a second. Your eye goes straight to where you are. You can already move while it opens."
+- **As built after it (the agent's numbers):** once the hands have been off for 0.4 s it stays allowed, so a move key held later does not block Z or X; the dark outside the circle is the zone surface at 90% (picked from renders at 70, 90 and 100%: at 90 the eye goes to the diver and a threat's shape still shows); the circle starts at 24 px and takes 0.5 s, slow then fast; under reduced motion the play area fades in whole.
+
+### The laptop look, second round (2026-12-22, build `20261222-dd0f008-dirty`, the web page)
+
+- **Closing.** "Closing the death card: it now closes only with Z or X, after you let go of all buttons for a moment. How did it feel?" ("Good now"; "Still closes by accident"; "Too slow or ignores me"; "I'm not sure"): "Good now", the option's text: "It stayed until I wanted it gone, and it closed when I pressed Z or X."
+- **Coming back.** "Coming back after a death: a circle of light now opens from the diver in half a second. Did you know at once where you were?" ("Yes, it feels right"; "Better, but too fast"; "Better, but too slow"; "Still felt wrong"): "Yes, it feels right", the option's text: "The light showed me the diver, and I could go on playing at once. Keep it."
+- **The letters.** "The letters on the death card: which size do you want?" (small and big compared side by side at Steam Deck size) ("Big, Crawler on two rows"; "Big, shorter Crawler line": "Crawler. It walks its shift."; "Small, as it is now"): "Small, as it is now", the option's text: "Keep the letters in the game now. You said they were "Hard, but readable" at the small screen size. Nothing changes."
+- **So:** the card's closing rule and the circle of light are kept as built, and the card's lines stay at 8 px. Closed.

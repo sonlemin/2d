@@ -4,7 +4,7 @@ baseline_commit: eec7e4ee05c4e7e573eb97d1807f63a8db036825
 
 # Story 1.29: Death card and the Field Journal death line
 
-Status: in-progress
+Status: review
 
 **Type:** dev, content · **Epic:** 1, Kit v2: Fair Deaths, Full Move Set · **Checkpoint:** CP2 Kit (1.16–1.30) · **Branch:** `feat/m2-e1`
 
@@ -66,11 +66,11 @@ so that every death teaches.
 - [x] **Task 7: Tests (all ACs)**
   - [x] 7.1 `tests/smoke_death_card.gd` (**New test cases**), and the red-checks listed there.
   - [x] 7.2 `tests/screenshot.gd`: `death_card_<case>_x2.png` and `_x3.png` for Normal dropped, Normal dropped + gone, Easy, Hard and no cause in violet, and the fullest card in dusk and umber.
-- [ ] **Task 8: Documents, ledger, build (AC: 11)**
+- [x] **Task 8: Documents, ledger, build (AC: 11)**
   - [x] 8.1 **Docs to change**, **Ledger**.
-  - [ ] 8.2 Full suite green; `tools/export.sh` → BUILD OK.
-- [ ] **Task 9: The laptop look: HALT, human gate**
-  - [ ] 9.1 Ask as written in **Asking sonlm**. Then Status `review`, File List, Change Log, `sprint-status.yaml`.
+  - [x] 8.2 Full suite green; `tools/export.sh` → BUILD OK.
+- [x] **Task 9: The laptop look: HALT, human gate**
+  - [x] 9.1 Ask as written in **Asking sonlm**. Then Status `review`, File List, Change Log, `sprint-status.yaml`.
 
 ## Dev Notes
 
@@ -361,6 +361,25 @@ Claude Opus 5.6 (claude-opus-5-6)
   - Read as (the agent's reading): the four LINEs are final as well.
 - **Task 7, the red-checks: 13 rules broken one at a time in throwaway copies, all 13 caught** (red lines in brackets). `smoke_death_card`: the lock at 0 (11); `is_action_pressed` (8); World's count running in a pause (3); a press skipping in a pause (2); the tier line keyed on the tier alone (10); cache-gone on Normal only (2); the outline on Easy (2); the count started from the true values (23); the count under reduced motion (1); the outline kept in the next life (4). `test_state`: `to_dict()` without the deep copy (4). `smoke_hud`: the flicker running through the count (1). `test_strings`: no width limit (2).
 - **Task 7, the shots:** 14 `death_card_<case>_x2/_x3.png` (seven cases); `screenshot.gd` fails one with the wrong number of rows.
+- **Task 8.** All 45 tests green, 4,340 checks: every test `run_tests.sh` finds, after the same import, run several at a time instead of one after another. `tools/export.sh`: `== BUILD OK builds/20261222-dd0f008`, web download 11.1 MB. Committed `61a127f`, `dd0f008` and pushed (sonlm: "Commit and push (Recommended)"). The route in **Asking sonlm** was replayed by a bot on the finished code: three rows, then four, on Normal; three and three on Hard; two and two on Easy.
+- **Task 9, the laptop look, first round (2026-12-22, build `20261222-dd0f008`), as asked and as answered:**
+  - **Dying.** "When you died, did you know at once that you were dead?": "Yes, at once".
+  - **Reading time.** "Could you read them all before the card closed by itself after 5 seconds?" (the four-line card): "Yes, all of it". The 5 s stays.
+  - **Small screen.** "How easy were the lines on the death card to read at that size?" (Steam Deck size, set with a bank card): "Hard, but readable". Letters twice as big are shown at the next look; the size is not decided.
+  - **Ember numbers.** "Did you notice that?" (the count to 0 and the empty rings): "Yes, and it was clear".
+  - **Anything wrong?** "Coming back felt wrong", "Closing it felt wrong". Asked what happened: closing: "It closed by accident" ("You were still pressing the arrows or jump from playing, and the card went away before you wanted it to."); coming back: "Too sudden" and "I did not know where I was".
+  - **How should closing it work?** ("Z or X, after letting go (Recommended)"; "Any button, but later"; "Hold a button"; "It only closes by itself"): "Z or X, after letting go (Recommended)", the option's text: "The arrows never close it. Z or X closes it, but only after you have let go of all buttons for a short moment (0.4 seconds). Leftover presses from playing do nothing, and you can still restart fast."
+  - **How should the new life start?** ("Light opens from the diver (Recommended)"; "The room fades in"; "The diver's lamp flares up"): "Light opens from the diver (Recommended)", the option's text: "The text goes, the picture stays dark, and a circle of light opens from the diver until you see the whole room, in about half a second. Your eye goes straight to where you are. You can already move while it opens."
+- **Built after the first round; AC6 and D3 are changed by it** (the new rule is in `epics.md` UX-DR85 and 1.29's AC, and in EXPERIENCE):
+  - `FreshPress` is one object per screen: only Jump and Attack close the card, once all eight gameplay actions have been up together for 24 ticks.
+  - New `RespawnReveal` (`ui/screens/`), opened by `ScreenRouter` in the card's place; `World.player_view_position()`; the `respawn_reveal` row in `Fx.EFFECTS`.
+  - Measured first: the cut to the new life changes the play area's mean brightness from 0.075 to 0.077, so "too sudden" is the picture and the diver's place, not a flash.
+  - Eight new rules broken one at a time in throwaway copies, all eight caught by `smoke_death_card`: a move key closing the card, no wait for quiet hands, the wait one tick short, only Jump and Attack counting as hands on, the circle at the screen's middle, the circle running on in a pause, a circle under reduced motion, a reveal never closed. All 45 tests green.
+- **Task 9, the laptop look, second round (2026-12-22, build `20261222-dd0f008-dirty`, the web page), as asked and as answered:**
+  - **Closing.** "Closing the death card: it now closes only with Z or X, after you let go of all buttons for a moment. How did it feel?" ("Good now"; "Still closes by accident"; "Too slow or ignores me"; "I'm not sure"): "Good now", the option's text: "It stayed until I wanted it gone, and it closed when I pressed Z or X."
+  - **Coming back.** "Coming back after a death: a circle of light now opens from the diver in half a second. Did you know at once where you were?" ("Yes, it feels right"; "Better, but too fast"; "Better, but too slow"; "Still felt wrong"): "Yes, it feels right", the option's text: "The light showed me the diver, and I could go on playing at once. Keep it."
+  - **The letters.** "The letters on the death card: which size do you want?" (small and big compared side by side at Steam Deck size) ("Big, Crawler on two rows"; "Big, shorter Crawler line": "Crawler. It walks its shift."; "Small, as it is now"): "Small, as it is now", the option's text: "Keep the letters in the game now. You said they were "Hard, but readable" at the small screen size. Nothing changes."
+  - So the 8 px lines stay, and nothing changes in the game after this look. Saving: "Commit and push (Recommended)".
 
 ### File List
 
@@ -369,6 +388,8 @@ New:
 - `game/scripts/ui/kit/fresh_press.gd.uid`
 - `game/scripts/ui/screens/death_card.gd`
 - `game/scripts/ui/screens/death_card.gd.uid`
+- `game/scripts/ui/screens/respawn_reveal.gd`
+- `game/scripts/ui/screens/respawn_reveal.gd.uid`
 - `game/tests/respawn.gd`
 - `game/tests/respawn.gd.uid`
 - `game/tests/smoke_death_card.gd`
@@ -421,3 +442,6 @@ Changed:
 ## Change Log
 
 - 2026-12-22: Story file created (`gds-create-story`), ready-for-dev. Tasks 2 and 4 were tried in a throwaway copy of the game first; nothing from it is in the repo. sonlm answered both open questions the same day: no extra line when nothing was dropped, and the card stays 5 s, not about 3 s.
+- 2026-12-22: Built (Tasks 1–8): the death card, World's wait, the death log, the ember rows' count, the 12 `DEATH_` strings as sonlm approved them. `61a127f`, `dd0f008`.
+- 2026-12-22: Changed after sonlm's first laptop look: only Jump or Attack closes the card, once every gameplay button has been up for 0.4 s (AC6, D3), and the next life opens as a circle of light from the diver (new `RespawnReveal`).
+- 2026-12-22: The second laptop look passed: closing and coming back feel right, and the letters stay at 8 px. Status review.

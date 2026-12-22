@@ -723,9 +723,9 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   [UX: DESIGN → Components > Death card; EXPERIENCE → Death card by difficulty] [Owner: E1]
 - UX-DR85: Death card timing:
   - Buttons held at the moment of death are ignored.
-  - A fresh press skips the card, but only after 0.6 s.
+  - Jump or Attack closes the card, never a move key: a fresh press, from 0.6 s on, once every gameplay button has been up together for 0.4 s since the death (sonlm, 2026-12-22, Story 1.29's look: with any button it closed by accident).
   - The card auto-advances after 5 s (sonlm, 2026-12-22, Story 1.29; about 3 s until then).
-  - Then respawn at the last lit anchor or station with full HP.
+  - Then respawn at the last lit anchor or station with full HP. The new life opens in 0.5 s as a circle of light from the diver, over the still dark play area; the player can move at once. Under reduced motion the play area fades in whole (sonlm, 2026-12-22, the same look).
   [UX: EXPERIENCE → State Patterns > Death, Interaction Primitives] [Owner: E1]
 - UX-DR86: Death line content is the cause plus how to avoid it, e.g. "Lurker. A bright lamp wakes the wall. When its eyes open, land or go dark." Every death is stored from E1 as its cause id + room id, so the E7 Journal death log can show its lines. [UX: EXPERIENCE → Voice and Tone, State Patterns > Death, Notes for Other Docs] [Owner: E1 (store), E7 (display)]
 - UX-DR87: Map marks after death: Easy marks the last death point only; Normal marks the Cache and the last death point; Hard marks the last death point only. [UX: EXPERIENCE → Death card by difficulty] [Owner: E4]
@@ -2103,7 +2103,7 @@ So that every death teaches.
 
 **Given** buttons held at the moment of death
 **When** the card is up
-**Then** they are ignored; a fresh press of any action skips the card only after 0.6 s (`menu_confirm` once Story 1.31 lands); it auto-advances after 5 s (sonlm, 2026-12-22; was about 3 s); then the player respawns (UX-DR85, UX-DR132)
+**Then** they are ignored; a fresh press of Jump or Attack closes the card, only after 0.6 s and only once every gameplay button has been up for 0.4 s (sonlm, 2026-12-22; `menu_confirm` once Story 1.31 lands); it auto-advances after 5 s (sonlm, 2026-12-22; was about 3 s); then the player respawns, in a circle of light that opens from the diver over 0.5 s (UX-DR85, UX-DR132)
 **And** each death appends an entry to `slot.death_log` holding the cause id from `damaged(amount, cause)` and the room id (not string keys or rendered text; this format freezes with `slot_v1`), so the E7 Journal can group deaths by cause (AR14, UX-DR86)
 
 ### Story 1.30: CP2 gate: the kit playtest

@@ -67,9 +67,10 @@ pixel_art_game/
 │   │   │   │   ├── hud_alert.gd      # HudAlert: the red frame around both gutters while a predator telegraphs (Story 1.27)
 │   │   │   │   └── hud_edge_cue.gd   # HudEdgeCue: the eye and glow at the play-area edge for a lurker stirring off screen (Story 1.27)
 │   │   │   ├── kit/
-│   │   │   │   └── fresh_press.gd    # FreshPress: any gameplay action going down, for the death card (Story 1.29; menu_confirm from 1.31)
+│   │   │   │   └── fresh_press.gd    # FreshPress: a Jump or Attack the player means, for the death card (Story 1.29; menu_confirm from 1.31)
 │   │   │   ├── screens/
-│   │   │   │   └── death_card.gd     # DeathCard: what killed you and how to avoid it, over the dimmed play area (Story 1.29)
+│   │   │   │   ├── death_card.gd     # DeathCard: what killed you and how to avoid it, over the dimmed play area (Story 1.29)
+│   │   │   │   └── respawn_reveal.gd # RespawnReveal: the circle of light that opens from the diver in the next life (Story 1.29)
 │   │   │   ├── screen_router.gd  # ScreenRouter: one full-screen UI screen at a time; opens and closes the death card
 │   │   │   └── theme_builder.gd  # ThemeBuilder: the one Theme in code (font, size 8, Label variations), play_text for UI over the play area
 │   │   ├── actors/
@@ -144,7 +145,7 @@ pixel_art_game/
 │   │   ├── smoke_hud.gd          # The gutter HUD on world.tscn: frame, pips, ember rows, flicker, lantern, the rebind after a death (Story 1.25)
 │   │   ├── smoke_hud_chain.gd    # The chain HUD and the bank on world.tscn: digits, number and pop, meter and fall, grace bar and cue, popup, sparks, flying embers (Story 1.26)
 │   │   ├── smoke_hud_alert.gd    # The lurker warnings on world.tscn: the alert frame, the edge eye and glow, the cost hatch, lifetimes, the predator contract (Story 1.27)
-│   │   ├── smoke_death_card.gd   # The death card on world.tscn: World's wait and lock, the rows, presses, pause, the ember count, the death log (Story 1.29)
+│   │   ├── smoke_death_card.gd   # The death card on world.tscn: World's wait and lock, the rows, presses, pause, the respawn's circle of light, the ember count, the death log (Story 1.29)
 │   │   ├── smoke_health.gd       # HP on world.tscn with tests/rooms/hazards/: contact, spikes, safe ground, bank-heal, death, flash, squash
 │   │   ├── smoke_dev_boot.gd     # A real boot with --room and a planted slot: DevTools applies before Game.boot() (own process)
 │   │   ├── smoke_dev_tools.gd    # DevTools in world.tscn: inert without args, the SMOKE boot marker, each arg, the overlay cycle, no F-key
