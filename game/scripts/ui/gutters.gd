@@ -81,6 +81,9 @@ func _ready() -> void:
 		# The bank's seam (Story 1.26 D6): a safe end of the chain and a recovered Ember Cache both
 		# arrive here, already as a point of the view. With no World nothing flies.
 		_world.embers_banked.connect(_on_embers_banked)
+		# The rows count a death's cost (Story 1.29). World's signal, never the Player's `died`: it
+		# comes after the cost, with the report.
+		_world.player_died.connect(_on_player_died)
 		# Every room build (an exit, a respawn, a rest): the warnings of the room that was freed
 		# go at once (Story 1.27 D13).
 		_world.room_entered.connect(_on_room_entered)
@@ -111,6 +114,7 @@ func bind_player(player: Player) -> void:
 	_number.reset(_chain.count)
 	_meter.reset(_chain.count)
 	_embers.clear_flights()
+	_embers.clear_death()
 
 
 ## The crack, the flicker, the number's pop, the meter's fall, the embers' flight, the alert's pulse
@@ -196,6 +200,11 @@ func _on_chain_ended(_links: int, by_hit: bool) -> void:
 ## World.embers_banked: the embers fly into the carried row from where they were banked.
 func _on_embers_banked(amount: int, at_view: Vector2) -> void:
 	_embers.bank(amount, at_view, Engine.get_physics_frames())
+
+
+## World.player_died: the ember rows count from what they showed to what is left.
+func _on_player_died(_cause: StringName, cost: Dictionary) -> void:
+	_embers.show_death(cost, Engine.get_physics_frames())
 
 
 ## Health.damaged comes before Health.changed, with the HP already lowered: the pips learn both

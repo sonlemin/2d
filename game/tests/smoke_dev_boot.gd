@@ -15,7 +15,7 @@ extends Node
 const WorldScene := preload("res://scenes/world/world.tscn")
 const TMP := "user://smoke_dev_boot_tmp"
 ## A slot as an earlier session left it: best chain 7, hard, 5 carried, waking at m1_shaft's top.
-const PLANTED := '{"version": 1, "meta": {}, "slot": {"cache": null, "deposited": 0, "best_chain": 7, "deaths": 1, "depth": 2, "difficulty": "hard", "flags": [], "play_time": 300, "resume_entry": "up", "resume_room": "m1_shaft", "visited": ["m1_shaft"]}, "dive": {"carried": 5, "respawn_entry": "up", "respawn_room": "m1_shaft"}}'
+const PLANTED := '{"version": 1, "meta": {}, "slot": {"cache": null, "deposited": 0, "best_chain": 7, "death_log": [], "deaths": 1, "depth": 2, "difficulty": "hard", "flags": [], "play_time": 300, "resume_entry": "up", "resume_room": "m1_shaft", "visited": ["m1_shaft"]}, "dive": {"carried": 5, "respawn_entry": "up", "respawn_room": "m1_shaft"}}'
 
 var _fail := 0
 var _world: World

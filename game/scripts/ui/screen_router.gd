@@ -2,15 +2,34 @@ class_name ScreenRouter
 extends Control
 ## One full-screen UI screen at a time (UX-DR23): opening one replaces the current one, never
 ## stacks on it. It sits after the gutters under World's UI layer, so a screen draws over them.
-## No screens exist yet: the death card (1.29), the UI kit (1.31) and pause (1.34) open here.
+## The death card is the first screen (Story 1.29): opened on `World.player_died`, closed when the
+## next life spawns. The UI kit's menus (1.31) and pause (1.34) open here too.
 
 var _current: Control
+var _world: World  # `owner`; null when the router is built alone (a test): then no card opens
 
 
 func _ready() -> void:
 	theme = ThemeBuilder.theme()  ## every screen opened here inherits the game font (AR40)
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE  # an empty router must not eat clicks
+	# Through `owner`, as Gutters does: the `world` group is still empty here.
+	_world = owner as World
+	if _world != null:
+		_world.player_died.connect(_on_player_died)
+		_world.player_spawned.connect(_on_player_spawned)
+
+
+func _on_player_died(cause: StringName, cost: Dictionary) -> void:
+	var card := DeathCard.new()
+	card.setup(_world, cause, cost)
+	open(card)
+
+
+## Only the card: another screen is not the respawn's to close.
+func _on_player_spawned(_player: Player) -> void:
+	if _current is DeathCard:
+		close()
 
 
 ## The router owns `screen` from here: it must come unparented. Opening the current one again

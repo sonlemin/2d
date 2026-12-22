@@ -13,6 +13,7 @@ extends Node
 ## Frame maths (development-guide.md): World's safe-ground tracker records a floor tick, so a player
 ## placed on the floor waits a few ticks before it is that life's safe ground.
 
+const Respawn := preload("res://tests/respawn.gd")
 const WorldScene := preload("res://scenes/world/world.tscn")
 const EmberCacheScene := preload("res://scenes/objects/ember_cache.tscn")
 const RoomHarness := preload("res://tests/room_harness.gd")
@@ -193,10 +194,7 @@ func _chain(links: int, held: int) -> void:
 
 func _await_respawn() -> void:
 	var n := _spawned.size()
-	for i in int((World.RESPAWN_DELAY + 1.0) * Engine.physics_ticks_per_second):
-		if _spawned.size() > n:
-			break
-		await frames(1)
+	await Respawn.skip(_world)
 	check(_spawned.size() == n + 1, "(premise) the respawn came")
 
 

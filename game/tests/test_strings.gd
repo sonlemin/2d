@@ -26,6 +26,7 @@ func run() -> void:
 	_test_locales(rows)
 	_report("copy rules", StringsCheck.check_copy(rows))
 	_report("formats", StringsCheck.check_formats(rows, StringsCheck.FORMATS))
+	_report("death rows", StringsCheck.check_death_rows(rows, TextStyle.font()))
 	_test_tree(rows)
 	print("PASS" if _fail == 0 else "FAILED (%d)" % _fail)
 
@@ -132,6 +133,21 @@ func _test_samples() -> void:
 	var glyphs_bad := [PackedStringArray(["keys", "en"]), PackedStringArray(["MENU_X", "Tiếp tục"]), PackedStringArray(["MENU_Y", "Жить"])]
 	var ge := StringsCheck.check_glyphs(glyphs_bad, font)
 	check(ge.size() == 6, "glyphs fire on each of ế ụ (stacked Vietnamese marks) and Ж и т ь (Cyrillic) (%d errors: %s)" % [ge.size(), ge])
+
+	# NR8 (Story 1.29). "i" and "." are narrow, so a row lands on any width; the widths are premises.
+	var wide_row := func(text: String, key := "DEATH_X_LINE") -> Array: return [PackedStringArray(["keys", "en"]), PackedStringArray([key, text])]
+	var width := func(text: String) -> int: return ceili(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, 8).x)
+	var fits := ""
+	while width.call(fits + "m") <= 328:
+		fits += "m"
+	while width.call(fits + ".") <= 328:
+		fits += "."
+	var over := fits + "."
+	check(width.call(fits) <= 328 and width.call(fits) >= 326 and width.call(over) > 328 and width.call(over) <= 332, "(premise) two rows either side of 328 px: %d and %d" % [width.call(fits), width.call(over)])
+	check(StringsCheck.check_death_rows(wide_row.call(fits), font).is_empty(), "death rows: a row of %d px passes (near-miss)" % width.call(fits))
+	check(StringsCheck.check_death_rows(wide_row.call(over), font).size() == 1, "death rows fire on a row of %d px (NR8: 328)" % width.call(over))
+	check(StringsCheck.check_death_rows(wide_row.call("One.\\nTwo."), font).size() == 1, "...and on a line break inside a row")
+	check(StringsCheck.check_death_rows(wide_row.call(over, "NPC_X_LINE"), font).is_empty(), "...and are quiet on another prefix, however wide")
 
 	var table := {"MENU_A": "Line one\nline two", "MENU_B": "Tab\there"}
 	var lookup := func(k) -> String: return table.get(String(k), String(k))

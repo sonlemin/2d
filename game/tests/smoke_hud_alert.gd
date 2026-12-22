@@ -15,6 +15,7 @@ extends Node
 ## (the room ticks before the camera rig, and the rig before the UI layer); what it reads after
 ## the next await is that tick's picture, drawn with `now` = Engine.get_physics_frames() - 1.
 
+const Respawn := preload("res://tests/respawn.gd")
 const WorldScene := preload("res://scenes/world/world.tscn")
 const LurkerScene := preload("res://scenes/actors/lurker.tscn")
 const Spec := preload("res://tests/spec.gd")
@@ -78,7 +79,7 @@ const NOTCH := Rect2i(458, 249, 3, 6)  ## DESIGN "Flare notch: x 458, beside seg
 ## GDD Flare Toss: "Cost: half the chain, rounded up. Example: 8 -> 4, 5 -> 2" (what is left), so a
 ## toss spends 1, 2, 3, 4 and 10 of 2, 3, 5, 8 and 20 links (the story's AC8 table).
 const COST := {2: 1, 3: 2, 5: 3, 8: 4, 20: 10}
-const RESPAWN_TICKS := 36  ## World.RESPAWN_DELAY 0.6 s
+const RESPAWN_TICKS := 36  ## World.DEATH_LOCK_TICKS 36 (0.6 s): the earliest next life
 
 
 ## A stand-in predator with the HUD's whole contract (Story 1.27 D1), held by the test: where it
@@ -817,7 +818,7 @@ func test_never_recoloured() -> void:
 	var before := {}
 	for kind: String in others:
 		before[kind] = _snap(_part(kind))
-	var labels: Array = _world.get_node("UI").find_children("*", "Label", true, false)
+	var labels: Array = _gutters().find_children("*", "Label", true, false)
 	var texts := labels.map(func(l: Label) -> String: return "%s %s" % [l.text, l.get_theme_color(&"font_color").to_html(false)])
 	check(_p().health.hp == 3 and _p().chain.count == 12 and _p().chain.held > 0 and _meter_is(12, 0) and not _alert_read().shown,
 			"(premise) HP 3, a chain of 12 with embers held, no alert: the meter is 12 plain amber segments")
@@ -1395,10 +1396,11 @@ func test_lifetimes() -> void:
 	var lives := _spawned.size()
 	var shown_before := false
 	for i in RESPAWN_TICKS + 10:
-		if _spawned.size() > lives:
-			break
 		shown_before = _alert_read().shown and _cue_kind() == 2
+		var skipped := _world.skip_death()
 		await frames(1)
+		if skipped:
+			break
 	check(_spawned.size() == lives + 1 and shown_before, "(premise) a death with the frame and the edge eye up: they stay until the respawn's rebuild")
 	check(_entered.size() == 1 and not _entered[0].alert and _entered[0].cue == 0 and _entered[0].chain == 0 and _entered[0].hatched == 0,
 			"a respawn: inside room_entered the frame and the cue are gone (the new life holds no chain, so no hatch either way) (%s)" % [_entered])

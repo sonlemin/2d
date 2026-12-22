@@ -14,6 +14,7 @@ extends Node
 ## await is the picture of tick k - 1.
 ## Most cases stop the Player's tick: standing on a floor it banks the chain every tick.
 
+const Respawn := preload("res://tests/respawn.gd")
 const WorldScene := preload("res://scenes/world/world.tscn")
 const Spec := preload("res://tests/spec.gd")
 const TMP := "user://smoke_hud_chain_tmp"
@@ -76,7 +77,7 @@ const WALL_L := 22.0  ## ...and the left one (column 0), below P's ledge
 const FALL_X := 264.0  ## t_fast_fall: column 16's centre, open from row 1 to the floor
 const STAND_Y := 356.0  ## t_fast_fall: standing on the floor (row 23's top, body centre 12 px above it)
 const OVER := Vector2(0.0, -24.0)  ## the player over a hoverer: inside the pogo box, clear of the body
-const RESPAWN_TICKS := 36  ## World.RESPAWN_DELAY 0.6 s
+const RESPAWN_TICKS := 36  ## World.DEATH_LOCK_TICKS 36 (0.6 s): the earliest next life
 
 ## Fusion Pixel Font's digits 0 to 9 at size 8, printed from game/fonts/ with Pillow, no
 ## antialiasing (Story 1.26 Dev Notes; printed again at Task 2, 2026-12-10, and equal). Each is
@@ -288,9 +289,9 @@ func _cue() -> ClingCue:
 	return _p().get_node("ClingCue") as ClingCue
 
 
-## The carried row's count: the lower of the two Labels under the UI layer.
+## The carried row's count: the lower of the two Labels under Gutters.
 func _carried_text() -> String:
-	var labels: Array = _world.get_node("UI").find_children("*", "Label", true, false)
+	var labels: Array = _gutters().find_children("*", "Label", true, false)
 	labels.sort_custom(func(a: Label, b: Label) -> bool: return a.global_position.y < b.global_position.y)
 	return (labels[-1] as Label).text if labels.size() == 2 else "?"
 
@@ -816,7 +817,7 @@ func test_fall() -> void:
 		check(rises == 0 and is_equal_approx(alphas[0], 1.0) and alphas[-1] > 0.0, "...the alpha only falls, from 1.0 (alphas %s)" % [alphas.map(func(a: float) -> String: return "%.2f" % a)])
 		check(still_ok, "...and under them the meter is 20 outlines from the break's own tick on")
 		if not cause.begins_with("a hit"):
-			check(await _until(func() -> bool: return _spawned.size() > lives, RESPAWN_TICKS + 10), "(premise) the respawn came")
+			check(await Respawn.skip(_world) and _spawned.size() > lives, "(premise) the respawn came")
 			await frames(2)
 	# A new chain during a fall lights its segments under the falling ones; a second break starts
 	# the fall again with the new ones.
@@ -1439,7 +1440,7 @@ func test_snap() -> void:
 	check(Game.slot.has_cache() and Game.dive.carried == 0 and _embers().in_flight() == 0 and _embers().flying().is_empty() and _carried_text() == "0",
 			"a death during a flight ends it at once with the true count: the 21 are in the cache, 0 carried, nothing in the air")
 	_flown.clear()
-	check(await _until(func() -> bool: return _spawned.size() == 2, RESPAWN_TICKS + 10), "(premise) the respawn came")
+	check(await Respawn.skip(_world) and _spawned.size() == 2, "(premise) the respawn came")
 	_seen.clear()
 	_fx_new()
 	var took: bool = await _until(func() -> bool: return not _flown.is_empty(), 20)
@@ -1464,10 +1465,11 @@ func test_snap() -> void:
 	_world.show_banked(7, p.global_position)
 	var before_spawn := -1
 	for i in RESPAWN_TICKS:
-		if _spawned.size() == 2:
-			break
 		before_spawn = _embers().in_flight()
+		var skipped := _world.skip_death()
 		await get_tree().physics_frame
+		if skipped:
+			break
 	check(_spawned.size() == 2 and before_spawn > 0, "(premise) embers were still in the air on the tick before the respawn (%d)" % before_spawn)
 	check(_embers().in_flight() == 0 and _embers().flying().is_empty() and _carried_text() == "7", "a respawn during a flight ends it with the true count: 7 carried, nothing in the air (got '%s')" % _carried_text())
 	await _free_world()
@@ -1553,7 +1555,8 @@ func test_snap() -> void:
 # --- AC2: no bank for these ----------------------------------------------------------------------------
 
 ## A hit that breaks the chain, a death and a Flare Toss: no popup, no sparks, no chain_banked, no
-## flight, and the carried row right on that tick.
+## flight, and the carried row right on that tick. A death's row is counted from what it showed
+## (Story 1.29), so there it is right 30 ticks later.
 func test_no_bank() -> void:
 	await _boot(FALL)
 	await _clear_crawlers()
@@ -1568,6 +1571,7 @@ func test_no_bank() -> void:
 		_fx_new()
 		await get_tree().physics_frame
 		var want := 0
+		var row_want := ""
 		match event:
 			"a hit that breaks the chain":
 				want = Game.dive.carried + 36
@@ -1577,6 +1581,7 @@ func test_no_bank() -> void:
 				p.chain.toss_flare()
 			"a death":
 				want = 0  # Normal: the carried embers drop as a cache, the held ones are lost
+				row_want = _carried_text()
 				p.die()
 		var row := _carried_text()
 		var air := _embers().in_flight()
@@ -1584,9 +1589,11 @@ func test_no_bank() -> void:
 		var fx := _fx_new()
 		check(_banks.is_empty() and _flown.is_empty() and fx.labels.is_empty() and fx.sparks.filter(func(n: int) -> bool: return n == BANK_SPARKS).is_empty() and fx.blooms == 0,
 				"%s shows no bank: no popup, no sparks, no bloom, no chain_banked, no embers_banked (labels %s, sparks %s)" % [event, fx.labels, fx.sparks])
-		check(air == 0 and row == str(want) and Game.dive.carried == want, "...nothing flies, and the carried row is right on that tick: %d (got '%s')" % [want, row])
+		check(air == 0 and row == (row_want if event == "a death" else str(want)) and Game.dive.carried == want, "...nothing flies, and the carried row on that tick reads %s, with %d carried (got '%s')" % ["what was on screen, %s" % row_want if event == "a death" else "that", want, row])
 		if event == "a death":
-			check(await _until(func() -> bool: return _spawned.size() == 2, RESPAWN_TICKS + 10), "(premise) the respawn came")
+			await frames(28)  # 31 with the 3 above
+			check(_carried_text() == str(want), "...and the count is over 30 ticks after the death: %d (got '%s')" % [want, _carried_text()])
+			check(await Respawn.skip(_world) and _spawned.size() == 2, "(premise) the respawn came")
 		else:
 			p.chain.lose()
 			_place(Vector2(FALL_X, STAND_Y))
@@ -1621,7 +1628,7 @@ func test_binding() -> void:
 		old_chain.add_hit()
 	await get_tree().physics_frame
 	old.die()
-	check(await _until(func() -> bool: return _spawned.size() == 2, RESPAWN_TICKS + 10), "(premise) a death and a respawn")
+	check(await Respawn.skip(_world) and _spawned.size() == 2, "(premise) a death and a respawn")
 	await frames(2)
 	check(_ui_targets(old_chain.changed).is_empty() and _ui_targets(old_chain.ended).is_empty() and _ui_targets(_p().chain.changed).size() == 1 and _ui_targets(_p().chain.ended).size() == 1 and _ui_targets(_world.embers_banked).size() == 1,
 			"after a respawn the old life's chain signals reach nothing in the HUD, the new life's are connected once, and World.embers_banked still once")

@@ -6,6 +6,7 @@ extends Node
 ## A: P on a ledge, a walker at (7, 6), a floor hole at cols 1-2 down to B.
 ## B: no P, a walker at (7, 3), a ceiling gap at col 4 up to A.
 
+const Respawn := preload("res://tests/respawn.gd")
 const WorldScene := preload("res://scenes/world/world.tscn")
 const TMP := "user://smoke_room_swap_tmp"
 const A := &"t_swap_a"
@@ -198,7 +199,8 @@ func test_cross_room_respawn() -> void:
 	check(b_cells == [Vector2i(7, 3)], "control: a rebuilt room still builds the enemies nobody killed (B's walker; got %s)" % [b_cells])
 	await frames(10)
 	p.die()
-	await seconds(World.RESPAWN_DELAY + 0.1)
+	await Respawn.skip(_world)
+	await frames(6)
 	check(_room().id == A and _entered.size() == 4 and _entered[3].id == A, "a death in B respawns in t_swap_a, the start room (room %s)" % _room().id)
 	var q := _player()
 	check(q != p and _spawned.size() == 1 and _spawned[0] == q, "...as a new Player, announced by player_spawned")
@@ -236,7 +238,8 @@ func test_death_cancels_swap() -> void:
 	_player().die()
 	await get_tree().process_frame
 	check(_room() == before and _entered.size() == n and not Game.slot.has_visited(B), "a player who dies before the deferred swap never enters B: no swap, no visit, no room_entered")
-	await seconds(World.RESPAWN_DELAY + 0.1)
+	await Respawn.skip(_world)
+	await frames(6)
 	check(_room().id == A and _entered.size() == n + 1 and _player() != null and not _player().is_dead, "...and the respawn rebuilds A as usual")
 
 

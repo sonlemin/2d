@@ -74,6 +74,8 @@ func run() -> void:
 	_test_slot_defaults()
 	_test_slot_flags()
 	_test_slot_records()
+	_test_slot_death_log()
+	_test_slot_death_log_load()
 	_test_slot_difficulty()
 	_test_slot_round_trips()
 	_test_slot_flags_sorted()
@@ -284,6 +286,68 @@ func _test_slot_records() -> void:
 	check(s.deaths == 2 and n[0] == 3, "record_death() twice gives 2 deaths, one emit each (got %d, %d emits)" % [s.deaths, n[0]])
 
 
+## Story 1.29 AC9: every death counts, and one with a cause is logged as {cause, room}, oldest first.
+func _test_slot_death_log() -> void:
+	var s := SlotState.new()
+	var seen := []
+	var on_records := func() -> void: seen.append([s.deaths, s.death_log.size()])
+	s.records_changed.connect(on_records)
+	s.record_death(&"lurker", &"m1_shaft")
+	s.record_death(&"spikes", &"a_side")
+	check(s.death_log == [{"cause": "lurker", "room": "m1_shaft"}, {"cause": "spikes", "room": "a_side"}], "record_death(cause, room) logs each death, oldest first (got %s)" % [s.death_log])
+	check(seen == [[1, 1], [2, 2]], "...with one records_changed each, after the count and the log both moved (got %s)" % [seen])
+	s.records_changed.disconnect(on_records)  # it captures the slot: left connected, both leak
+	s.record_death()
+	s.record_death(&"", &"m1_shaft")
+	check(s.deaths == 4 and s.death_log.size() == 2, "a death with no cause counts and is not logged (D7; got %d deaths, %d entries)" % [s.deaths, s.death_log.size()])
+	# D12's other half: Game keeps the dictionary to_dict() gave it as the resume snapshot.
+	var d := s.to_dict()
+	check(d.death_log == [{"cause": "lurker", "room": "m1_shaft"}, {"cause": "spikes", "room": "a_side"}] and typeof(d.death_log[0].cause) == TYPE_STRING and typeof(d.death_log[0].room) == TYPE_STRING, "to_dict() writes the log with String ids (got %s)" % [d.death_log])
+	d.death_log[0].cause = "spikes"
+	d.death_log.clear()
+	check(s.death_log.size() == 2 and s.death_log[0].cause == "lurker", "...as a deep copy: changing it changes nothing in the slot (got %s)" % [s.death_log])
+	var t := SlotState.new()
+	var from := s.to_dict()
+	t.from_dict(from)
+	from.death_log[0].cause = "spikes"
+	check(t.death_log[0].cause == "lurker", "...and from_dict() keeps none of the dictionary it was given")
+	s.record_death(&"crawler_walker", &"m1_shaft")
+	check(from.death_log.size() == 2, "...so a later death never reaches an earlier snapshot")
+	check(not "death_log" in SlotState.RESUME_KEYS, "death_log is no RESUME_KEYS key: a progress save writes the live log")
+	s.reset()
+	check(s.death_log.is_empty(), "reset() empties the log")
+
+
+func _test_slot_death_log_load() -> void:
+	var good := {"cause": "lurker", "room": "m1_shaft"}
+	# D8: a later build adds causes; an older one keeps what it can't name.
+	var later := {"cause": "weaver_bite", "room": "w1_arena"}
+	var s := SlotState.new()
+	check(s.from_dict(_slot_dict({"death_log": [good, later]})) and s.death_log == [good, later], "an entry with a cause this build doesn't know is kept, and clean (D8; got %s)" % [s.death_log])
+	var bad := {
+		"a String": "lurker",
+		"no room": {"cause": "lurker"},
+		"an empty cause": {"cause": "", "room": "m1_shaft"},
+		"an empty room": {"cause": "lurker", "room": ""},
+		"a number for a cause": {"cause": 3, "room": "m1_shaft"},
+	}
+	for what: String in bad:
+		var b := SlotState.new()
+		var clean := b.from_dict(_slot_dict({"death_log": [good, bad[what], later]}))
+		check(not clean and b.death_log == [good, later], "a bad entry (%s) is skipped and unclean, its neighbours kept (got %s, clean %s)" % [what, b.death_log, clean])
+		check(b.deaths == 2 and b.best_chain == 4, "...while the good fields still load")
+	var extra := SlotState.new()
+	extra.from_dict(_slot_dict({"death_log": [{"cause": "lurker", "room": "m1_shaft", "x": 4}]}))
+	check(extra.death_log == [good], "an entry holds its cause and its room, nothing else (got %s)" % [extra.death_log])
+	for v: Variant in [null, "lurker", {}, 4]:
+		var w := _filled_slot()
+		check(not w.from_dict(_slot_dict({"death_log": v})) and w.death_log.is_empty(), "a log that is %s is unclean and empty" % var_to_str(v))
+	var old := _slot_dict()
+	old.erase("death_log")
+	var o := _filled_slot()
+	check(not o.from_dict(old) and o.death_log.is_empty() and o.deaths == 2 and o.best_chain == 4, "a slot from before 1.29 (no log) is unclean once, with an empty log and every other value (got %s)" % o.to_dict())
+
+
 func _test_slot_difficulty() -> void:
 	var s := SlotState.new()
 	var got := []
@@ -297,9 +361,9 @@ func _test_slot_difficulty() -> void:
 func _filled_slot() -> SlotState:
 	var s := SlotState.new()
 	s.record_chain(12)
+	s.record_death(&"lurker", &"m1_shaft")
 	s.record_death()
-	s.record_death()
-	s.record_death()
+	s.record_death(&"spikes", &"a_side")
 	# Story 1.22: 15 deposited and a cache of 25, dropped on Normal before the tier changes.
 	var dive := DiveState.new()
 	dive.add_carried(15)
@@ -323,7 +387,7 @@ func _same_slot(a: SlotState, b: SlotState) -> bool:
 			and a.play_time == b.play_time and a.depth == b.depth \
 			and a.resume_room == b.resume_room and a.resume_entry == b.resume_entry \
 			and a.deposited == b.deposited and a.cache_room == b.cache_room and a.cache_pos == b.cache_pos \
-			and a.cache_amount == b.cache_amount
+			and a.cache_amount == b.cache_amount and a.death_log == b.death_log
 
 
 ## A whole, clean slot dictionary as a save file gives it, with `over` laid on top: each fallback
@@ -331,7 +395,7 @@ func _same_slot(a: SlotState, b: SlotState) -> bool:
 func _slot_dict(over := {}) -> Dictionary:
 	var d := {"best_chain": 4, "deaths": 2, "difficulty": "hard", "flags": [], "visited": [],
 			"play_time": 90, "depth": 3, "resume_room": "m1_shaft", "resume_entry": "anchor_m1_1",
-			"deposited": 0, "cache": null}
+			"deposited": 0, "cache": null, "death_log": []}
 	d.merge(over, true)
 	return d
 
@@ -347,7 +411,7 @@ func _test_slot_round_trips() -> void:
 	check(typeof(u.difficulty) == TYPE_STRING_NAME and u.has_flag(&"anchor_m1_1") and u.has_flag(&"met_glim"), "...a StringName difficulty, and flags that still answer has_flag()")
 	var keys := s.to_dict().keys()
 	keys.sort()
-	check(keys == ["best_chain", "cache", "deaths", "deposited", "depth", "difficulty", "flags", "play_time", "resume_entry", "resume_room", "visited"], "to_dict() has exactly best_chain, cache, deaths, deposited, depth, difficulty, flags, play_time, resume_entry, resume_room, visited (D4, 1.7 D7, Stories 1.21, 1.22; got %s)" % [keys])
+	check(keys == ["best_chain", "cache", "death_log", "deaths", "deposited", "depth", "difficulty", "flags", "play_time", "resume_entry", "resume_room", "visited"], "to_dict() has exactly best_chain, cache, death_log, deaths, deposited, depth, difficulty, flags, play_time, resume_entry, resume_room, visited (D4, 1.7 D7, Stories 1.21, 1.22, 1.29; got %s)" % [keys])
 	check(u.has_visited(&"m1_shaft") and u.has_visited(&"a_side"), "...and visited rooms that still answer has_visited()")
 	# Story 1.21: the values written out, never read back from the object under test.
 	check(u.play_time == 8040 and typeof(u.play_time) == TYPE_INT and u.depth == 4 and typeof(u.depth) == TYPE_INT, "...play time 8040 s and depth 4 back as ints (got %s / %s)" % [var_to_str(u.play_time), var_to_str(u.depth)])

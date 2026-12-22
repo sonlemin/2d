@@ -147,6 +147,10 @@ const EFFECTS := {
 			why = "one per hit on the player, and hits are at least the 0.6 s invulnerability apart: a 7 x 7 heart pip changes shape for 30 ticks, shaken 2 px then 1 px for the first 24, and empties to an outline; nothing flashes, and the row never blinks (hud_pips.gd, Story 1.25 D6; lengthened from 12 ticks and 1 px at sonlm's look, 2026-12-09; the row's blink removed at the look of 2026-12-10)"},
 	&"autosave_icon": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
 			why = "the gutter's lantern appears once per save and is steady for its whole 1000 ms hold (hud_save_icon.gd, Story 1.25; UX-DR41)"},
+	&"ember_count": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "reduced motion: the new values at once",
+			why = "once per death, and deaths are at least 36 ticks apart: the gutter's two ember counts run to their new values over 30 ticks, digits changing in one steady colour, and a row that lost everything ends as its icon's outline until the next life: two changes of shape a death, and the held ember's flicker stands still through the count and starts over after each of them (hud_embers.gd, Story 1.29)"},
+	&"death_card": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
+			why = "one per death, and a next life starts at least 36 ticks after it: the play area dims to the zone surface and the card's text comes with it over 12 ticks (death_card.gd, Story 1.29); the alpha only rises and the card goes with the room's rebuild, so nothing flashes, nothing moves, and reduced motion (UX-DR127: UI easing and popups) has nothing to take away"},
 	&"anchor_light": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
 			why = "one small sprite turns from cold to amber, once per object per slot, and is steady afterwards (lantern_anchor.gd; a Lift Station is one too): a change of frame on a touch, nothing flashes or pulses, and a lantern is a sprite, never a light (Story 1.24 D10)"},
 }

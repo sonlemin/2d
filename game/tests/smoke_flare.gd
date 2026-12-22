@@ -17,6 +17,7 @@ extends Node
 ## tick first moves on the next. Counts take ± 1 only where a float sum decides the last tick.
 ## Run: godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_flare.gd
 
+const Respawn := preload("res://tests/respawn.gd")
 const RoomHarness := preload("res://tests/room_harness.gd")
 const Spec := preload("res://tests/spec.gd")
 const WorldScene := preload("res://scenes/world/world.tscn")
@@ -996,10 +997,7 @@ func test_world() -> void:
 	var old_room := _room
 	var n := _spawned.size()
 	_p.die()
-	for i in int((World.RESPAWN_DELAY + 1.0) * Engine.physics_ticks_per_second):
-		if _spawned.size() > n:
-			break
-		await frames(1)
+	await Respawn.skip(_world)
 	check(_spawned.size() == n + 1 and _world.current_room() != old_room, "(premise) the death respawned a new player in a rebuilt room")
 	_room = _world.current_room()
 	await frames(5)

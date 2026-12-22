@@ -11,6 +11,7 @@ extends Node
 ## fires before the next tick's physics, so they see what was drawn: every actor moved and
 ## LightBudget applied.
 
+const Respawn := preload("res://tests/respawn.gd")
 const WorldScene := preload("res://scenes/world/world.tscn")
 const Spec := preload("res://tests/spec.gd")
 const PerfRun := preload("res://scripts/dev/perf_run.gd")
@@ -297,9 +298,7 @@ func test_death_mid_run() -> void:
 	var first_id: int = perf.flare.get_instance_id() if is_instance_valid(perf.flare) else 0
 	check(first_id != 0 and p.chain.count == ChainState.MAX_CHAIN, "(premise) the first life holds chain 20 and rides a flare")
 	p.die()
-	var start_ms := Time.get_ticks_msec()
-	while _spawned.size() < 2 and Time.get_ticks_msec() - start_ms < 3000:
-		await get_tree().physics_frame
+	await Respawn.skip(_world)
 	var q: Player = _spawned[1] if _spawned.size() == 2 else null
 	check(q != null and perf.deaths == 1, "a death mid-run: a fresh player, and the run counts 1 death (got %d)" % perf.deaths)
 	if q != null:

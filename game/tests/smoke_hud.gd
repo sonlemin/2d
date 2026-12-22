@@ -18,6 +18,7 @@ extends Node
 ## side-by-side rows unless it sets a scale itself with _scale(), which is Display.apply(): the path
 ## a real resize takes.
 
+const Respawn := preload("res://tests/respawn.gd")
 const WorldScene := preload("res://scenes/world/world.tscn")
 const Spec := preload("res://tests/spec.gd")
 const TMP := "user://smoke_hud_tmp"
@@ -54,6 +55,8 @@ const LINK_AT := Vector2i(447, 10)  ## DESIGN Gutter HUD coordinates "Chain icon
 const FLY_TICKS_MAX := 30  ## Story 1.26 AC9: the last ember of a bank lands 30 ticks after it (five embers 3 ticks apart, 18 ticks in the air)
 const EMBER := [".XXX.", "XXXXX", "XXXXX", "XXXXX", ".XXX."]  ## DESIGN Shapes: rows 3-5-5-5-3
 const EMBER_FLICKER := ["..X..", "XXXXX", "XXXXX", "XXXXX", ".XXX."]  ## AC7, D7, DESIGN Shapes: the ember with its top edge narrowed to one cell (sonlm, 2026-12-10: one cell unnoticed, four "a little distracting")
+const EMBER_OUTLINE := [".XXX.", "X...X", "X...X", "X...X", ".XXX."]
+const DEATH_COUNT := 30  ## ticks a death's cost is counted for (UX-DR84: 500 ms)
 const FLICKER_CELLS := 2  ## DESIGN Ember counter: the flicker frame is two grid cells fewer than the ember
 const PIP_X := 26  ## DESIGN Gutter HUD coordinates "HP pips x 26" (UX-DR32)
 const PIP_TOP := 24  ## DESIGN value-top 24
@@ -82,7 +85,7 @@ const CRACK_TICKS := 30  ## DESIGN HP pip: 500 ms at 60 ticks/s (sonlm, 2026-12-
 ## DESIGN HP pip: the shake's x offset on each tick of the crack: 50 ms a step, +-2 px for six
 ## steps, +-1 px for two, then still for the last 100 ms.
 const SHAKE: Array[int] = [2, 2, 2, -2, -2, -2, 2, 2, 2, -2, -2, -2, 2, 2, 2, -2, -2, -2, 1, 1, 1, -1, -1, -1, 0, 0, 0, 0, 0, 0]
-const RESPAWN_TICKS := 36  ## World.RESPAWN_DELAY 0.6 s: a lethal hit's crack is over before the next life
+const RESPAWN_TICKS := 36  ## World.DEATH_LOCK_TICKS 36 (0.6 s): the earliest next life; a lethal hit's crack is over before the next life
 const STEADY_ALPHA := 0.5  ## UX-DR126: the player's blink holds this steady transparency under reduce flashing (the pips never do)
 const FLICKER_GAP := 20  ## AC7: ticks between two changes of the held ember, 3 a second (NFR8)
 const HOLD_MS := 1000  ## AC8, UX-DR41: the lantern's hold
@@ -95,6 +98,7 @@ class FrameWatch extends Node:
 	var read: Callable  # () -> int
 	var frames: Array[int] = []
 	var changes: Array[int] = []
+	var to: Array[int] = []  # the frame each change went to
 	var _last := -2
 
 	func _physics_process(_delta: float) -> void:
@@ -102,12 +106,15 @@ class FrameWatch extends Node:
 		frames.append(f)
 		if _last != -2 and f != _last:
 			changes.append(Engine.get_physics_frames())
+			to.append(f)
 		_last = f
 
-	func closest() -> int:
+	## The fewest ticks between two changes, less the ones that leave `skip` (a frame).
+	func closest(skip: int) -> int:
 		var best := 9999
 		for i in range(1, changes.size()):
-			best = mini(best, changes[i] - changes[i - 1])
+			if to[i - 1] != skip:
+				best = mini(best, changes[i] - changes[i - 1])
 		return best
 
 
@@ -231,10 +238,11 @@ func _icon() -> HudSaveIcon:
 	return _gutters().get_children().filter(func(n: Node) -> bool: return n is HudSaveIcon)[0]
 
 
-## The two ember counts, picked by position: the upper is the held row's.
+## The two ember counts, picked by position: the upper is the held row's. Under Gutters: the death
+## card's rows are Labels under the UI layer too (Story 1.29).
 func _labels() -> Array[Label]:
 	var out: Array[Label] = []
-	for n in _world.get_node("UI").find_children("*", "Label", true, false):
+	for n in _gutters().find_children("*", "Label", true, false):
 		out.append(n as Label)
 	out.sort_custom(func(a: Label, b: Label) -> bool: return a.global_position.y < b.global_position.y)
 	return out
@@ -261,9 +269,10 @@ func _until(cond: Callable, limit := 180) -> bool:
 	return cond.call()
 
 
-## Kills nothing: waits for the respawn after a death the caller caused, then two frames more.
+## Kills nothing: skips the wait after a death the caller caused, as a fresh press on the death card
+## would, then two frames more.
 func _await_respawn(lives_before: int) -> bool:
-	var ok: bool = await _until(func() -> bool: return _spawned.size() > lives_before)
+	var ok: bool = await Respawn.skip(_world) and _spawned.size() > lives_before
 	await frames(2)
 	return ok
 
@@ -348,7 +357,8 @@ func _alpha() -> float:
 	return _pips().modulate.a
 
 
-## The held ember's frame: 0 the ember, 1 the flicker frame, -1 anything else. Always amber. Read
+## The held ember's frame: 0 the ember, 1 the flicker frame, 2 the outline of a row a death emptied
+## (Story 1.29), -1 anything else. Always amber. Read
 ## where the layout in force draws it.
 func _held_frame() -> int:
 	var at := BLOCK_HELD_AT if _stacked else HELD_ICON_AT
@@ -358,6 +368,8 @@ func _held_frame() -> int:
 		return 0
 	if _is(got, _grid(EMBER_FLICKER, at, cell), AMBER):
 		return 1
+	if _is(got, _grid(EMBER_OUTLINE, at, cell), AMBER):
+		return 2
 	return -1
 
 
@@ -1127,7 +1139,7 @@ func test_embers() -> void:
 
 ## A death shows +0 at once and the carried row as the tier leaves it (FR25, GDD Difficulty: Easy
 ## keeps held and carried embers, Normal drops the carried ones as a cache and loses the held ones,
-## Hard loses both). The 500 ms count-down is Story 1.29's.
+## Hard loses both). The rows count to it over 30 ticks: how, smoke_death_card holds (Story 1.29).
 func test_tiers() -> void:
 	var want := {&"easy": "36", &"normal": "0", &"hard": "0"}
 	for tier: StringName in want:
@@ -1139,8 +1151,11 @@ func test_tiers() -> void:
 		for i in 3:
 			p.chain.add_hit()
 		check(_held_text() == "+6" and _carried_text() == "30" and Game.slot.difficulty == tier, "(premise, %s) 6 held, 30 carried" % tier)
+		await frames(2)
 		p.die()
-		check(_held_text() == "+0" and _carried_text() == want[tier], "a death on %s shows +0 at once and the carried row at %s (got '%s', '%s')" % [tier, want[tier], _held_text(), _carried_text()])
+		check(_held_text() == "+6" and _carried_text() == "30", "a death on %s: on its tick the rows still read what was on screen, never a jump (got '%s', '%s')" % [tier, _held_text(), _carried_text()])
+		await frames(DEATH_COUNT + 1)
+		check(_held_text() == "+0" and _carried_text() == want[tier], "...and %d ticks later +0 and %s (got '%s', '%s')" % [DEATH_COUNT, want[tier], _held_text(), _carried_text()])
 		if tier == &"normal":
 			check(Game.slot.has_cache() and Game.slot.cache_amount == 30, "(premise) ...the 30 lie in the Ember Cache")
 		await _free_world()
@@ -1247,14 +1262,17 @@ func test_flicker() -> void:
 	await frames(FLICKER_GAP * 4)
 	check(watch.frames.slice(FLICKER_GAP + 1).all(func(f: int) -> bool: return f == 0), "reduce flashing switched on mid-flicker: the still ember within %d ticks, and it stays, with embers held" % FLICKER_GAP)
 	Game.settings.set_value(&"reduce_flashing", false)
-	# A respawn: the flicker's clock is not the life's.
+	# A death and a respawn: the flicker's clock is not the life's. The flicker stands still while the
+	# death is counted and the row ends as an outline (Story 1.29); the next life, a cut of the whole
+	# room, makes it the ember again.
 	var on_flicker: bool = await _until(func() -> bool: return watch.frames[-1] == 1, FLICKER_GAP * 3)
 	p.die()
 	check(await _await_respawn(1) and on_flicker, "(premise) a death and a respawn, the death with the icon on its flicker frame")
 	_p().set_physics_process(false)
 	_p().chain.add_hit()
 	await frames(FLICKER_GAP * 3)
-	check(watch.closest() >= FLICKER_GAP, "through all of it (hits, a bank, reduce flashing, a death, a respawn) no two changes were under %d ticks apart (closest %d, %d changes)" % [FLICKER_GAP, watch.closest(), watch.changes.size()])
+	check(watch.to.count(2) == 1 and watch.to.count(-1) == 0, "(premise) the death emptied the row once (%s)" % [watch.to])
+	check(watch.closest(2) >= FLICKER_GAP, "through all of it (hits, a bank, reduce flashing, a death, a respawn) no two changes were under %d ticks apart, but for the new life's ember over the last one's outline (closest %d, %d changes)" % [FLICKER_GAP, watch.closest(2), watch.changes.size()])
 	watch.queue_free()
 	await _free_world()
 

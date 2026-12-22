@@ -30,7 +30,7 @@ const FLASH_TICKS_AC8 := 4  ## 67 ms of white from the hit tick
 const DIM_TICKS_AC8 := 6  ## 100 ms of dim under reduce flashing
 const DIM_AC8 := 0.6  ## the dim's self_modulate
 const INVULN_TICKS := 36  ## Spec.INVULN_S (0.6 s) at 60 ticks/s: hits back to back as each invulnerability ends
-const RESPAWN_TICKS := 36  ## World's 0.6 s between a death and the next life (M1's wait, until the death card, 1.29)
+const RESPAWN_TICKS := 36  ## World.DEATH_LOCK_TICKS: no life starts sooner than 0.6 s after a death (Story 1.29)
 ## Story 1.25 AC7, never read from Fx: two changes of the held ember's shape are at least this many
 ## ticks apart, "never more than 3 times a second" (60 ticks a second / Spec.FLASH_HZ_MAX).
 const FLICKER_GAP_AC7 := 20

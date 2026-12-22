@@ -10,8 +10,8 @@ extends RefCounted
 ## Story 1.22 added deposited embers, the Ember Cache and the death cost by tier (apply_death()):
 ## embers go held (ChainState, per life) → carried (DiveState, per dive) → deposited (here, safe
 ## forever), and the cache lives here because it survives rests and saves (AR14).
-## Not here yet, each added by its story: gear (E5), the death log and its cause ids (Story 1.29,
-## from `player.death_cause`), abilities and the journal (E4–E7).
+## Story 1.29 added the death log: what each death was and where, for the Journal (E7).
+## Not here yet, each added by its story: gear (E5), abilities and the journal (E4–E7).
 
 signal flag_set(id: StringName, value: bool)
 signal records_changed
@@ -52,6 +52,10 @@ const DEATH_COST := {
 
 var best_chain := 0  ## longest chain on this slot (Guild records, GDD Hub)
 var deaths := 0  ## deaths on this slot (Guild records, GDD Hub)
+## Every death that had a cause, oldest first: {"cause": String, "room": String}, ids and never
+## rendered text, so the Journal (E7) can group and word them (AR14, UX-DR86). No cap: an entry is
+## about 70 bytes in the file. Read it; only record_death() writes it.
+var death_log: Array[Dictionary] = []
 var difficulty: StringName = DEFAULT_DIFFICULTY
 var play_time := 0  ## whole seconds played on this slot, unpaused (the slot picker's line, Story 1.38)
 var depth := 0  ## the deepest screen row reached; 0 = the top screen. A record: it only rises (1.21 D9)
@@ -106,9 +110,14 @@ func record_chain(count: int) -> void:
 	records_changed.emit()
 
 
-## Story 1.29 adds the cause and the room, for the death log, from `player.death_cause`.
-func record_death() -> void:
+## Every death counts. One with no cause (a World backstop, not a hit) is not logged: the Journal
+## groups by cause and has no name for it (Story 1.29 D7). `cause` is `Player.death_cause`.
+func record_death(cause: StringName = &"", room_id: StringName = &"") -> void:
+	assert(cause == &"" or Health.CAUSES.has(cause), "SlotState.record_death(): unknown cause '%s' (add it to Health.CAUSES)" % cause)
+	assert(cause == &"" or room_id != &"", "SlotState.record_death(): a logged death needs its room")
 	deaths += 1
+	if cause != &"":
+		death_log.append({"cause": String(cause), "room": String(room_id)})
 	records_changed.emit()
 
 
@@ -223,13 +232,14 @@ func meta() -> Dictionary:
 
 
 ## JSON-ready (D4). Flags and visited rooms are the ids, sorted as Strings (see _sorted_ids()).
-## The fraction of a second of play time is not saved.
+## The fraction of a second of play time is not saved. The death log is a deep copy: Game keeps this
+## dictionary as its resume snapshot, and a later death must not reach it (Story 1.29).
 func to_dict() -> Dictionary:
 	return {"best_chain": best_chain, "deaths": deaths, "difficulty": String(difficulty),
 			"flags": _sorted_ids(_flags), "visited": _sorted_ids(_visited),
 			"play_time": play_time, "depth": depth,
 			"resume_room": String(resume_room), "resume_entry": String(resume_entry),
-			"deposited": deposited, "cache": _cache_dict()}
+			"deposited": deposited, "cache": _cache_dict(), "death_log": death_log.duplicate(true)}
 
 
 ## The save's "cache" (D5): always present, so Game._resume_part() can index it; null when none.
@@ -257,18 +267,20 @@ func from_dict(d: Dictionary) -> bool:
 	var flags: Array[StringName] = []
 	var visited: Array[StringName] = []
 	var cache := {}
+	var fallen: Array[Dictionary] = []
 	var clean := best >= 0 and died >= 0 and played >= 0 and deep >= 0 and tier_ok and point_ok and safe >= 0
 	clean = _read_ids(d.get("flags"), flags) and clean
 	clean = _read_ids(d.get("visited"), visited) and clean
 	clean = d.has("cache") and _read_cache(d.get("cache"), cache) and clean
+	clean = _read_deaths(d.get("death_log"), fallen) and clean
 	_assign(maxi(best, 0), maxi(died, 0), StringName(tier) if tier_ok else DEFAULT_DIFFICULTY, flags, visited,
 			maxi(played, 0), maxi(deep, 0), StringName(room) if point_ok else &"", StringName(entry) if point_ok else &"",
-			maxi(safe, 0), cache.get("room", &""), cache.get("pos", Vector2.ZERO), cache.get("amount", 0))
+			maxi(safe, 0), cache.get("room", &""), cache.get("pos", Vector2.ZERO), cache.get("amount", 0), fallen)
 	return clean
 
 
 func reset() -> void:
-	_assign(0, 0, DEFAULT_DIFFICULTY, [], [], 0, 0, &"", &"", 0, &"", Vector2.ZERO, 0)
+	_assign(0, 0, DEFAULT_DIFFICULTY, [], [], 0, 0, &"", &"", 0, &"", Vector2.ZERO, 0, [])
 
 
 ## Sets every field first, then emits (D2): flag_set per flag whose value changed, and
@@ -277,10 +289,11 @@ func reset() -> void:
 ## a second starts again from 0.
 func _assign(best: int, died: int, tier: StringName, flags: Array[StringName],
 		visited: Array[StringName], played: int, deep: int, room_id: StringName, entry: StringName,
-		safe: int, c_room: StringName, c_pos: Vector2, c_amount: int) -> void:
+		safe: int, c_room: StringName, c_pos: Vector2, c_amount: int, fallen: Array[Dictionary]) -> void:
 	var old := _flags.duplicate()
 	best_chain = best
 	deaths = died
+	death_log = fallen
 	difficulty = tier
 	play_time = played
 	_play_fraction = 0.0
@@ -338,6 +351,22 @@ static func _read_cache(v: Variant, into: Dictionary) -> bool:
 	into.pos = pos
 	into.amount = n
 	return true
+
+
+## Appends every good entry of a saved death log to `into`, as a new dictionary of its two ids;
+## false when the log is missing or not an Array, or an entry is bad (skipped). An unknown cause is
+## good: a later build adds causes, and an older one must not lose its entries (Story 1.29 D8).
+static func _read_deaths(list: Variant, into: Array[Dictionary]) -> bool:
+	if not list is Array:
+		return false
+	var clean := true
+	for entry: Variant in list:
+		var ids: Array[StringName] = []
+		if entry is Dictionary and _read_ids([entry.get("cause"), entry.get("room")], ids):
+			into.append({"cause": String(ids[0]), "room": String(ids[1])})
+		else:
+			clean = false
+	return clean
 
 
 static func _finite_number(v: Variant) -> bool:

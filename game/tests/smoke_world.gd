@@ -12,6 +12,7 @@ extends Node
 ## Story 1.21: play time, the depth record, and a saved respawn point World can't use. Slot saves
 ## stay unarmed here too (nothing in this test loads a slot), so no slot file is ever written.
 
+const Respawn := preload("res://tests/respawn.gd")
 const WorldScene := preload("res://scenes/world/world.tscn")
 const LurkerScene := preload("res://scenes/actors/lurker.tscn")
 const TMP := "user://smoke_world_tmp"
@@ -382,7 +383,8 @@ func test_death_and_respawn() -> void:
 	# AC3 is World's own clear at the respawn: die() already cleared, so a request made during
 	# the delay is the only thing that fails without it. Longer than the delay, so it can't expire.
 	Game.clock.request(&"smoke_hold", 0.5, 30.0)
-	await seconds(World.RESPAWN_DELAY + 0.1)
+	await Respawn.skip(_world)
+	await frames(6)
 	check(not Game.clock.is_active(&"smoke_hold") and is_equal_approx(Engine.time_scale, 1.0), "the respawn clears the Clock again: a request made during the delay ends with it")
 	check(is_instance_valid(_world) and _world.is_inside_tree(), "after the respawn delay, the same World is still in the tree: no reload")
 	var p := _player()
@@ -534,7 +536,8 @@ func test_hunt_over_death() -> void:
 	# already IDLE: it hunted from home, so RETURN reaches home in the same frame.
 	var dropped := c.state == Lurker.State.RETURN or c.state == Lurker.State.IDLE
 	check(dropped, "one frame after the death the lurker drops the hunt (state %d)" % c.state)
-	await seconds(World.RESPAWN_DELAY + 0.1)
+	await Respawn.skip(_world)
+	await frames(6)
 	check(_spawned.size() == 2 and _player() == _spawned[1], "a second death respawns again")
 	check(not is_instance_valid(c), "...and the rebuild took the hunting lurker away with the old room")
 	await _recover_cache()

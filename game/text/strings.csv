@@ -1,2 +1,14 @@
 keys,en
 POPUP_BANK,x%d +%d
+DEATH_CRAWLER_WALKER_LINE,Crawler. It walks its shift and sees no one.
+DEATH_CRAWLER_WALKER_TIP,"Strike twice, or leave its ledge."
+DEATH_CRAWLER_HOVERER_LINE,Hoverer. It swings like a loose hook.
+DEATH_CRAWLER_HOVERER_TIP,"Stay above it, and strike down."
+DEATH_LURKER_LINE,Lurker. A bright lamp wakes the wall.
+DEATH_LURKER_TIP,"When its eyes open, land or go dark."
+DEATH_SPIKES_LINE,Spikes. Old iron keeps its edge.
+DEATH_SPIKES_TIP,Steer for a clear ledge.
+DEATH_UNKNOWN_LINE,The pit. It leaves no mark.
+DEATH_TIER_NORMAL,Embers left below. Once.
+DEATH_TIER_HARD,Nothing left below.
+DEATH_CACHE_GONE,The old cache went dark.

@@ -32,6 +32,9 @@ const BANNED_PATTERNS := ["rogue[\\s-]?like", "downwell"]
 ## the text unformatted (probed on 4.7.2). A key not listed here takes none. A story that adds a
 ## formatted key lists it here; one that deletes the key deletes its entry.
 const FORMATS := {"POPUP_BANK": ["%d", "%d"]}
+## UX-DR81, NR8 (Story 1.29): px one row of the death card has, 16 px inside the 360 px play area on
+## each side. This check's own number: it never reads DeathCard.TEXT_W.
+const DEATH_ROW_W := 328
 ## One GDScript format conversion (%d, %s, %.1f, %02d …).
 const CONVERSION := "%[-+0-9.*]*[sdcfvxXo]"
 
@@ -209,6 +212,24 @@ static func check_formats(rows: Array, formats: Dictionary) -> Array[String]:
 	for k: String in formats:
 		if not seen.has(k):
 			errors.append("FORMATS lists %s, which text/strings.csv lacks (delete its entry)" % k)
+	return errors
+
+
+## NR8 (Story 1.29): every DEATH_ row is one line on the death card, so it holds no line break and
+## fits DEATH_ROW_W in `font` at size 8. Longer, the Label would grow past the play area's margins.
+static func check_death_rows(rows: Array, font: Font) -> Array[String]:
+	var errors: Array[String] = []
+	for i in range(1, rows.size()):
+		var row: PackedStringArray = rows[i]
+		if row.size() < 2 or not row[0].begins_with("DEATH_"):
+			continue
+		var text := row[1].c_unescape()
+		if text.contains("\n"):
+			errors.append("row %d: %s holds a line break; a death row is one line (NR8)" % [i + 1, row[0]])
+			continue
+		var w := ceili(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.SIZE).x)
+		if w > DEATH_ROW_W:
+			errors.append("row %d: %s is %d px wide, over the death card's %d (NR8)" % [i + 1, row[0], w, DEATH_ROW_W])
 	return errors
 
 

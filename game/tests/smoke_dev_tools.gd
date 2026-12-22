@@ -11,6 +11,7 @@ extends Node
 ## the store on TMP (reset_for_tests() points it home) and ends in _teardown().
 ## UX numbers are written out (the 60 px gutter is CameraRig's, checked in smoke_world).
 
+const Respawn := preload("res://tests/respawn.gd")
 const Spec := preload("res://tests/spec.gd")
 const WorldScene := preload("res://scenes/world/world.tscn")
 const PlayerScene := preload("res://scenes/actors/player.tscn")
@@ -292,7 +293,7 @@ func test_real_tokens() -> void:
 	# Story 1.21: this is the process's one boot (the first World that is the current scene), so a
 	# slot planted here is what a real launch would find. Its respawn point is the top entry.
 	var slot_file := TMP.path_join("slot_1.json")
-	var planted := '{"version": 1, "meta": {}, "slot": {"cache": null, "deposited": 0, "best_chain": 7, "deaths": 1, "depth": 2, "difficulty": "hard", "flags": [], "play_time": 300, "resume_entry": "up", "resume_room": "m1_shaft", "visited": ["m1_shaft"]}, "dive": {"carried": 5, "respawn_entry": "up", "respawn_room": "m1_shaft"}}'
+	var planted := '{"version": 1, "meta": {}, "slot": {"cache": null, "deposited": 0, "best_chain": 7, "death_log": [], "deaths": 1, "depth": 2, "difficulty": "hard", "flags": [], "play_time": 300, "resume_entry": "up", "resume_room": "m1_shaft", "visited": ["m1_shaft"]}, "dive": {"carried": 5, "respawn_entry": "up", "respawn_room": "m1_shaft"}}'
 	var f := FileAccess.open(slot_file, FileAccess.WRITE)
 	f.store_string(planted)
 	f.close()
@@ -356,10 +357,7 @@ func test_smoke_marker() -> void:
 		await _teardown()
 		return
 	_spawned[0].die()
-	for i in int((World.RESPAWN_DELAY + 1.0) * Engine.physics_ticks_per_second):
-		if _spawned.size() > 1:
-			break
-		await frames(1)
+	await Respawn.skip(_world)
 	markers = _warnings.take_markers()
 	check(_spawned.size() == 2 and _entered == 2 and markers.is_empty(),
 			"...and a respawn, which rebuilds the room and emits room_entered again, prints no second marker (spawns %d, room_entered %d, got %s)" % [_spawned.size(), _entered, markers])
@@ -384,10 +382,7 @@ func test_room() -> void:
 	check(_room().id == &"t_swap_a" and _spawned_at == ([_room().entry_position(&"spawn")] as Array[Vector2]),
 			"--room=t_swap_a starts at its P (got %s at %s)" % [_room().id, _spawned_at])
 	_spawned[0].die()
-	for i in int((World.RESPAWN_DELAY + 1.0) * Engine.physics_ticks_per_second):
-		if _spawned.size() > 1:
-			break
-		await frames(1)
+	await Respawn.skip(_world)
 	check(_spawned.size() == 2 and _room().id == &"t_swap_a" and _spawned_at[-1] == _room().entry_position(&"spawn"),
 			"...and a death respawns there, while no respawn point is set (got %s at %s)" % [_room().id, _spawned_at])
 	check(Game.dive.respawn_room == &"" and Game.dive.respawn_entry == &"", "...DevTools never writes the respawn point")
@@ -493,10 +488,7 @@ func test_hp_every_life() -> void:
 	check(_world.player_spawned.is_connected(dev._on_player_spawned_hp) and not _world.player_spawned.is_connected(dev._on_player_spawned),
 			"...through its own spawn handler; --chain's is not connected")
 	p.die()
-	for i in int((World.RESPAWN_DELAY + 1.0) * Engine.physics_ticks_per_second):
-		if _spawned.size() > 1:
-			break
-		await frames(1)
+	await Respawn.skip(_world)
 	var q: Player = _spawned[-1]
 	check(_spawned.size() == 2 and q != p and q.health.hp == 1, "...and so does the respawned one (got %d)" % q.health.hp)
 	await _teardown()
@@ -511,10 +503,7 @@ func test_difficulty() -> void:
 	check(_world.player_spawned.is_connected(dev._on_player_spawned_difficulty), "...through its own spawn handler")
 	Game.slot.set_difficulty(&"hard")  # stands for anything that reset the tier between lives
 	_spawned[0].die()
-	for i in int((World.RESPAWN_DELAY + 1.0) * Engine.physics_ticks_per_second):
-		if _spawned.size() > 1:
-			break
-		await frames(1)
+	await Respawn.skip(_world)
 	check(_spawned.size() == 2 and Game.slot.difficulty == &"easy", "...and the respawn sets it again (got %s)" % Game.slot.difficulty)
 	await _teardown()
 
@@ -571,10 +560,7 @@ func test_chain_every_life() -> void:
 			"...and the landing banks 36 once: chain 0, carried +36 (banked %s, carried %d -> %d)" % [_banked, carried, Game.dive.carried])
 	# Every life: the respawned player is armed again. Picked by player_spawned, not by group.
 	p.die()
-	for i in int((World.RESPAWN_DELAY + 1.0) * Engine.physics_ticks_per_second):
-		if _spawned.size() > 1:
-			break
-		await frames(1)
+	await Respawn.skip(_world)
 	var q: Player = _spawned[-1]
 	check(_spawned.size() == 2 and q != p and is_instance_valid(q) and _spawned_at[-1] == _room().entry_position(&"spawn"),
 			"(premise) after a death a different player spawns at P (spawned %d)" % _spawned.size())
@@ -958,9 +944,7 @@ func test_overlay_light_respawn() -> void:
 	await get_tree().process_frame
 	await get_tree().process_frame
 	check(not is_instance_valid(first), "a death takes the marks off at once: the light is out (D5)")
-	var start_ms := Time.get_ticks_msec()
-	while _spawned.size() < 2 and Time.get_ticks_msec() - start_ms < 3000:
-		await get_tree().process_frame
+	await Respawn.skip(_world)
 	await get_tree().process_frame
 	await get_tree().process_frame
 	var q: Player = _spawned[1] if _spawned.size() == 2 else null

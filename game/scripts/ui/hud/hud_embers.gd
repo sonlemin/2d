@@ -16,9 +16,13 @@ extends Control
 ## the bank's place on screen to the carried icon, and the carried row is the only number that
 ## waits: it shows the carried count less what is still in the air, so it counts up as they land,
 ## and is right at the latest FLY_STAGGER * (FLY_MAX - 1) + FLY_TICKS ticks after the bank. Anything
-## that lowers carried (a death's cost, a rest's deposit, a new dive, a load) ends every flight at
-## once, and so does a new life. Under reduced motion nothing flies and the row is right at once.
+## that lowers carried (a rest's deposit, a new dive, a load) ends every flight at once, and so does
+## a death or a new life. Under reduced motion nothing flies and the row is right at once.
 ## A flying ember is in shapes(), drawn at a place worked out from the tick: nothing moves a node.
+## A death is counted (Story 1.29 AC5; UX-DR84): show_death() runs both rows from the numbers that
+## were on screen to the true ones over COUNT_TICKS, and a row it empties because embers were lost
+## then shows its icon as an outline until the next life. A value that changes during the count is
+## news of its own: it ends the count, and both rows are true at once.
 ## Numbers only, so no string key (UX-DR150). No value changes colour for any event (UX-DR29).
 ## Gutters routes ChainState.held_changed, DiveState.carried_changed and World.embers_banked here
 ## and ticks the flicker and the flight.
@@ -27,6 +31,7 @@ extends Control
 const FLY_MAX := 5  ## embers at most in one bank's flight; each carries an equal share, the last one the remainder too
 const FLY_STAGGER := 3  ## ticks (50 ms) from one ember leaving to the next
 const FLY_TICKS := 18  ## ticks (300 ms) an ember is in the air
+const COUNT_TICKS := 30  ## ticks (500 ms) the rows take to count a death's cost (UX-DR84); under World.DEATH_LOCK_TICKS, so no skip cuts it short
 
 var _held := 0
 var _carried := 0
@@ -42,7 +47,15 @@ var _carried_label: Label
 ## where it starts, in view pixels. Nothing reads their order: two banks can overlap, and the
 ## second's first ember leaves before the first's last.
 var _flights: Array[Dictionary] = []
-var _now := 0  # the physics frame of the last tick() or bank(): what shapes() draws the flight at
+var _now := 0  # the physics frame of the last tick(), bank() or show_death(): what is drawn is worked out at it
+## The two numbers on screen after the last tick(), [held, carried]. A death moves held and carried
+## before anything here hears of it, and a bank on its tick or embers in the air move them too, so
+## the count can only start from what the player really saw (D9).
+var _seen := Vector2i.ZERO
+var _count_at := -1  # the physics frame of the death being counted; -1 none
+var _count_from := Vector2i.ZERO  # _seen at that death
+var _emptied_held := false  # a death took every ember this row showed: its icon is an outline while it reads 0
+var _emptied_carried := false
 
 
 func _ready() -> void:
@@ -65,7 +78,8 @@ func _row_label() -> Label:
 
 func show_held(held: int) -> void:
 	_held = held
-	_show(_held_label, "+%d" % held, HudArt.BLOCK_HELD_Y if _stacked else HudArt.HELD_Y)
+	_end_count()
+	_show_held()
 
 
 ## DiveState.carried_changed. A lower count is no bank (a death's cost, a rest's deposit, a new
@@ -77,7 +91,66 @@ func show_carried(carried: int) -> void:
 		_flights.clear()
 		queue_redraw()
 	_carried = carried
+	_end_count()
 	_show_carried()
+
+
+## World.player_died, through Gutters, on the death's own tick: `cost` is its report. The true
+## values are already here (held_changed, then carried_changed), so this only says from where they
+## are counted. An ember still in the air stops: the count takes over from the number it had not
+## reached. On Easy nothing is lost, so nothing empties: held moves into carried (UX-DR84).
+func show_death(cost: Dictionary, now: int) -> void:
+	_flights.clear()
+	_now = now
+	var lost: bool = cost.held_lost + cost.carried_cached + cost.carried_lost > 0
+	_emptied_held = lost and _seen.x > 0 and _held == 0
+	_emptied_carried = lost and _seen.y > 0 and _carried == 0
+	if not Fx.reduced_motion():  # UX-DR127: under it the true values and the outlines stand at once
+		_count_from = _seen
+		_count_at = now
+	_show_held()
+	_show_carried()
+	queue_redraw()
+
+
+## A new life (Gutters.bind_player()): nothing of the last one's death is left.
+func clear_death() -> void:
+	if _emptied_held:
+		_still(_now + 1)  # the swap runs after this frame's tick: the ember is back from the next one
+	_emptied_held = false
+	_emptied_carried = false
+	_end_count()
+	queue_redraw()
+
+
+## The held icon changes between the ember and its outline: the flicker starts over from the still
+## ember, FLICKER_TICKS after this change at the earliest.
+func _still(now: int) -> void:
+	_frame = 0
+	_frame_at = now
+
+
+func _end_count() -> void:
+	if _count_at < 0:
+		return
+	_count_at = -1
+	_show_held()
+	_show_carried()
+	queue_redraw()
+
+
+## What a row reads now: the count's number while a death is counted, else the true one (the
+## carried row's less what is still in the air).
+func _held_now() -> int:
+	return _counted(_count_from.x, _held) if _count_at >= 0 else _held
+
+
+func _carried_now() -> int:
+	return _counted(_count_from.y, _carried) if _count_at >= 0 else maxi(_carried - in_flight(), 0)
+
+
+func _counted(from: int, to: int) -> int:
+	return roundi(lerpf(from, to, clampf(float(_now - _count_at) / COUNT_TICKS, 0.0, 1.0)))
 
 
 ## World.embers_banked, through Gutters: `amount` embers became carried at `from`, a point of the
@@ -113,8 +186,12 @@ func in_flight() -> int:
 	return sum
 
 
+func _show_held() -> void:
+	_show(_held_label, "+%d" % _held_now(), HudArt.BLOCK_HELD_Y if _stacked else HudArt.HELD_Y)
+
+
 func _show_carried() -> void:
-	_show(_carried_label, str(maxi(_carried - in_flight(), 0)), HudArt.BLOCK_CARRIED_Y if _stacked else HudArt.CARRIED_Y)
+	_show(_carried_label, str(_carried_now()), HudArt.BLOCK_CARRIED_Y if _stacked else HudArt.CARRIED_Y)
 
 
 ## The centre of the carried row's icon in the layout in force: where a flying ember lands.
@@ -131,7 +208,7 @@ func set_stacked(on: bool) -> void:
 	if on == _stacked:
 		return
 	_stacked = on
-	show_held(_held)
+	_show_held()
 	_show_carried()
 	queue_redraw()
 
@@ -168,15 +245,31 @@ func _box(label: Label, at: Vector2, width: int) -> void:
 
 
 ## Once per physics tick, with the frame number: the flicker (Fx.flicker_next() holds the rate and
-## reads reduce flashing) and the flight. Redraws on a change of the flicker's frame, and on every
-## tick while an ember is in the air, the tick the last one lands included.
+## reads reduce flashing), a death's count and the flight. Redraws on a change of the flicker's
+## frame, on the count's last tick (the icons empty) and on every tick while an ember is in the air,
+## the tick the last one lands included.
+## While a death is counted the ember stands still: the icon it ends in may be the outline, and a
+## flicker a few ticks before it would be two changes of one icon in a row.
 func tick(now: int) -> void:
-	var next := Fx.flicker_next(_frame, now - _frame_at, _held > 0)
+	var next := _frame if _count_at >= 0 else Fx.flicker_next(_frame, now - _frame_at, _held > 0)
 	if next != _frame:
 		_frame = next
 		_frame_at = now
 		queue_redraw()
 	_now = now
+	if _count_at >= 0:
+		if now - _count_at >= COUNT_TICKS:
+			if _emptied_held:
+				_still(now)
+			_end_count()
+		else:
+			_show_held()
+			_show_carried()
+	_tick_flights(now)
+	_seen = Vector2i(_held_now(), _carried_now())
+
+
+func _tick_flights(now: int) -> void:
 	if _flights.is_empty():
 		return
 	var flying := _flights.filter(func(f: Dictionary) -> bool: return now < f.leaves + FLY_TICKS)
@@ -189,11 +282,16 @@ func tick(now: int) -> void:
 ## Every rect drawn now, {rect, color} in screen pixels: the two row icons, then flying()'s.
 func shapes() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
+	# An emptied row is an outline once its count is over, and only while it still reads 0.
+	var counting := _count_at >= 0
 	var held_grid := HudArt.EMBER_FLICKER if _frame == 1 else HudArt.EMBER
+	if _emptied_held and not counting and _held == 0:
+		held_grid = HudArt.EMBER_EMPTY
+	var carried_grid := HudArt.EMBER_EMPTY if _emptied_carried and not counting and _carried == 0 else HudArt.EMBER
 	var x := HudArt.BLOCK_X if _stacked else HudArt.EMBER_X
 	var cell := HudArt.BLOCK_SCALE if _stacked else 1
 	HudArt.add(out, HudArt.runs(held_grid, Vector2i(x, HudArt.BLOCK_HELD_Y if _stacked else HudArt.HELD_Y), cell), Palettes.AMBER)
-	HudArt.add(out, HudArt.runs(HudArt.EMBER, Vector2i(x, HudArt.BLOCK_CARRIED_Y if _stacked else HudArt.CARRIED_Y), cell), Game.palette.color(Palettes.Role.HP))
+	HudArt.add(out, HudArt.runs(carried_grid, Vector2i(x, HudArt.BLOCK_CARRIED_Y if _stacked else HudArt.CARRIED_Y), cell), Game.palette.color(Palettes.Role.HP))
 	out.append_array(flying())
 	return out
 

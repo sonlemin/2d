@@ -12,6 +12,7 @@ extends Node
 ## after place_at(). ↓ is real input: PlayerInput fires `interact` on the tick ↓ crosses 0.6, once
 ## it has sampled ↓ released, standing still on the floor.
 
+const Respawn := preload("res://tests/respawn.gd")
 const WorldScene := preload("res://scenes/world/world.tscn")
 const FlareScene := preload("res://scenes/actors/flare.tscn")
 const RoomHarness := preload("res://tests/room_harness.gd")
@@ -275,10 +276,7 @@ func _press_down(hold := 3) -> void:
 
 func _await_respawn() -> void:
 	var n := _spawned.size()
-	for i in int((World.RESPAWN_DELAY + 1.0) * Engine.physics_ticks_per_second):
-		if _spawned.size() > n:
-			break
-		await frames(1)
+	await Respawn.skip(_world)
 	check(_spawned.size() == n + 1, "(premise) the respawn came")
 
 

@@ -6,6 +6,7 @@ extends Node
 ## Run: godot --headless --path game res://tests/runner.tscn -- res://tests/smoke_palettes.gd
 ## A (dusk): P on a ledge, a floor hole at cols 1-2 down to B. B (umber): a ceiling gap up to A.
 
+const Respawn := preload("res://tests/respawn.gd")
 const WorldScene := preload("res://scenes/world/world.tscn")
 const TMP := "user://smoke_palettes_tmp"
 const A := &"t_zone_a"
@@ -128,7 +129,8 @@ func test_popup() -> void:
 func test_respawn() -> void:
 	_changed = 0
 	(get_tree().get_first_node_in_group("player") as Player).die()
-	await frames(int(ceil((World.RESPAWN_DELAY + 0.1) * Engine.physics_ticks_per_second)))
+	await Respawn.skip(_world)
+	await frames(6)
 	check(_world.current_room().id == A and Game.palette.zone() == &"dusk", "a death in t_zone_b respawns in t_zone_a, back on dusk (room %s, zone %s)" % [_world.current_room().id, Game.palette.zone()])
 	var got := _gutter_colours()
 	check(got == ([GUTTER_DUSK, GUTTER_DUSK, GUTTER_DUSK] as Array[String]), "...and the strips and the clear colour are dusk again (got %s)" % [got])

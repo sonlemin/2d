@@ -123,6 +123,9 @@ const EMBER: Array[String] = [".XXX.", "XXXXX", "XXXXX", "XXXXX", ".XXX."]  ## t
 ## unnoticed, four (a pointed top) were "a little distracting", and sonlm picked this one between
 ## them. The rate never changed: 3 changes a second is the cap (Fx.FLICKER_TICKS).
 const EMBER_FLICKER: Array[String] = ["..X..", "XXXXX", "XXXXX", "XXXXX", ".XXX."]
+## The empty ember (DESIGN Shapes: empty states are outlines): a row a death took everything from
+## (Story 1.29). The ember's own 1 px edge, so the row keeps its place and its size.
+const EMBER_EMPTY: Array[String] = [".XXX.", "X...X", "X...X", "X...X", ".XXX."]
 
 ## The predator's eye (DESIGN Shapes), open and half-open: the edge cue steps half -> open as a
 ## lurker stirs. Each is its own mirror image, so one

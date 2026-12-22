@@ -9,6 +9,7 @@ extends Node
 ## The Probe runs inside each tick after World (its hazard poll) and before the Player, so it sees
 ## a spike's return before the player's own tick moves it.
 
+const Respawn := preload("res://tests/respawn.gd")
 const WorldScene := preload("res://scenes/world/world.tscn")
 const Spec := preload("res://tests/spec.gd")
 const TMP := "user://smoke_health_tmp"
@@ -529,10 +530,7 @@ func test_death_and_respawn() -> void:
 	check(_sprite().material == Fx.flash_material(), "...the lethal hit flashes white on its tick (AC8)")
 	await frames(FLASH_TICKS_AC8)
 	check(is_instance_valid(p) and (p.get_node("Sprite") as Sprite2D).material == null, "...and the dead sprite is restored %d ticks later" % FLASH_TICKS_AC8)
-	for i in int((World.RESPAWN_DELAY + 1.0) * Engine.physics_ticks_per_second):
-		if _spawned.size() > spawned:
-			break
-		await frames(1)
+	await Respawn.skip(_world)
 	var q := _p()
 	check(_spawned.size() == spawned + 1 and q != p and q.health.hp == Spec.MAX_HP and not q.is_dead,
 			"the respawn is a new Player at Spec.MAX_HP, %d (got %d)" % [Spec.MAX_HP, q.health.hp])

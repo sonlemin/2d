@@ -3,9 +3,11 @@ extends Node2D
 ## The game scene (AR19): holds the current room, the player, the camera, the darkness and the UI
 ## layer. Rooms change only through one swap path (AR24), for the first room, an exit and a
 ## respawn alike: always deferred, the old room out of the tree before it is freed. A death never
-## reloads the scene (AR25): World waits RESPAWN_DELAY, rebuilds the respawn room (so enemies
-## killed this dive stay dead) and spawns a fresh Player, then emits `player_spawned`, so anything
-## bound to the player rebinds there.
+## reloads the scene (AR25): World emits `player_died`, counts the wait the death card fills, then
+## rebuilds the respawn room (so enemies killed this dive stay dead) and spawns a fresh Player, then
+## emits `player_spawned`, so anything bound to the player rebinds there.
+## World owns that wait (Story 1.29 D1) and the card only shows it: `world/` names no UI, a card
+## that never opened can't strand the player, and the count stops with a paused tree (Story 1.34).
 ## World also polls hazards like exits (Story 1.19 D5) and tracks the life's safe ground: the last
 ## floor tick that touched no hazard, seeded below the entry at every build (D6). A spike returns the
 ## player there; the Ember Cache drops at Room.floor_spot() of it (Story 1.22).
@@ -21,6 +23,10 @@ extends Node2D
 
 ## Every (re)spawn, including the first: bind to `player.chain` / the player here, never once.
 signal player_spawned(player: Player)
+## The player died (Story 1.29): `cause` is a Health.CAUSES id, or &"" for a backstop that is no hit;
+## `cost` is last_death_cost(). After the death cost and the death log, on the tick of the death. The
+## death card opens on it and the gutter's ember rows count on it; `Player.died` stays World's own.
+signal player_died(cause: StringName, cost: Dictionary)
 ## Every room entry, including the first and a respawn's rebuild, after the player is placed.
 signal room_entered(room_id: StringName)
 ## A rest is over (Story 1.24): healed, `deposited` embers banked for good, a new dive whose respawn
@@ -44,8 +50,13 @@ const START_ROOM := &"m1_shaft"
 ## s: the most one frame adds to the slot's play time (Story 1.21 D8): a stalled or backgrounded
 ## frame is not play.
 const PLAY_TIME_STEP_MAX := 0.25
-## s between a death and the respawn, the M1 value; the death card replaces this wait in 1.29.
-const RESPAWN_DELAY := 0.6
+## Physics ticks from a death before skip_death() works (UX-DR85: 0.6 s, the M1 respawn delay), so a
+## press made in the fight never skips the card. No life starts sooner than this after a death: the
+## flash cap (NFR8) is proven across a death on it (test_fx).
+const DEATH_LOCK_TICKS := 36
+## Physics ticks from a death to the respawn when nothing skips it (UX-DR85: 5 s, sonlm 2026-12-22;
+## about 3 s until then).
+const DEATH_CARD_TICKS := 300
 ## Ambient brightness of the dark (CanvasModulate value). `Settings.brightness` picks the level;
 ## until Options (1.36) it changes only through DevTools' `--set=brightness:N`, for one session.
 ## Lower = more tension; too low and darkness turns into confusion (Pillar 2).
@@ -63,6 +74,7 @@ var start_entry: StringName = &"spawn"
 var _room: Room
 var _player: Player
 var _swap_pending := false
+var _death_ticks := -1  # ticks since the death; -1 = alive, or the respawn is already on its way
 var _safe_pos := Vector2.ZERO  # room-local (the room and World both sit at the origin, so it is the player's `position`); see last_safe_position()
 var _last_white_frame := -1  # the retired Player's last_white_frame, for the next life (Q1)
 var _last_burst_frame := -1  # ...and its last_burst_frame: the hit burst's gap holds across a death too (NFR8)
@@ -264,7 +276,14 @@ func _count_play_time(real_seconds: float) -> void:
 ## floor or the ceiling crosses that side's exit. Then, on every tick that crossed nothing, the
 ## depth record (Story 1.21), the safe-ground tracker and the hazard poll (Story 1.19). World runs
 ## before its children, so all three read the player's last tick.
+## While the player is dead only the wait runs (Story 1.29): one tick is 1 / 60 s of real time
+## whatever the time scale, and the tree's pause stops it (AR36).
 func _physics_process(_delta: float) -> void:
+	if _death_ticks >= 0:
+		_death_ticks += 1
+		if _death_ticks >= DEATH_CARD_TICKS:
+			_respawn()
+		return
 	if _swap_pending or not _player_alive():
 		return
 	if _poll_exits():
@@ -425,8 +444,8 @@ func _check_cache_room() -> void:
 ## The old Player leaves: out of groups `player` / `light_source` now, not at the end of the frame.
 ## Its last white hit flash goes to the next life, so "white at most once per second" (Q1) holds
 ## across a death: per life, a lethal white and a hit just after the respawn were 37 ticks apart
-## (review of Story 1.19). Its last hit burst goes too (NFR8): RESPAWN_DELAY is 36 ticks today, past
-## the burst's 20, so this only matters if the delay is ever made shorter than the gap.
+## (review of Story 1.19). Its last hit burst goes too (NFR8): DEATH_LOCK_TICKS is 36, past the
+## burst's 20, so this only matters if the lock is ever made shorter than the gap.
 func _retire_player() -> void:
 	_last_white_frame = _player.last_white_frame
 	_last_burst_frame = _player.last_burst_frame
@@ -465,15 +484,31 @@ func _on_player_died() -> void:
 	# What it cost is kept for last_death_cost(): the gutter's rows show it at once (Story 1.25)
 	# and the death card names it (Story 1.29). No popup since Story 1.26.
 	_last_death = Game.slot.apply_death(Game.dive, _player.held_at_death, _room.id, _room.floor_spot(_safe_pos))
-	Game.slot.record_death()
-	# Pauses with the tree (AR36) and ignores the time scale. A method, not an await, so the
-	# connection dies with World if a test frees it first.
-	get_tree().create_timer(RESPAWN_DELAY, false, false, true).timeout.connect(_respawn)
+	Game.slot.record_death(_player.death_cause, _room.id)
+	_death_ticks = 0
+	player_died.emit(_player.death_cause, last_death_cost())
+
+
+## Physics ticks since the player died, or -1 while they live or the respawn is on its way. The death
+## card fades by it (Story 1.29 D2), so the card and the wait can never disagree.
+func death_ticks() -> int:
+	return _death_ticks
+
+
+## The death card's command: the respawn now. False, and nothing happens, before the lock is over,
+## while the player lives, and once the respawn is on its way (the wait's last tick included).
+func skip_death() -> bool:
+	if _death_ticks < DEATH_LOCK_TICKS:
+		return false
+	_respawn()
+	return true
 
 
 ## AR25: the respawn room is always rebuilt, even when it is the current room: that is what keeps
 ## enemies killed this dive dead while the others return to their cells.
+## Its callers run inside a physics tick, so the build is deferred, as every swap is.
 func _respawn() -> void:
+	_death_ticks = -1  # first: a second call this frame finds no death to end
 	Game.clock.clear()  # AC3; player.die() already cleared at the moment of death
 	var point := _respawn_point()
 	_swap_pending = true

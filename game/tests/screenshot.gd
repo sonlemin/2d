@@ -34,6 +34,8 @@ extends Node
 ## lurker is spawned by the tool and its tick is stopped, so the state holds; the HUD's own tick
 ## is stopped on the tick the picture wants. The 1.25 and 1.26 shots above must show none of the
 ## three warnings, and each says FAILED if it does.
+## Last the death card (Story 1.29): death_card_<case>_x2.png and _x3.png, a real death in world.tscn
+## for each of DEATH_CASES, shot with the fade, the ember count and the flicker's hold all over.
 
 const WorldScene := preload("res://scenes/world/world.tscn")
 const LurkerScene := preload("res://scenes/actors/lurker.tscn")
@@ -46,6 +48,18 @@ const HUD_HITS := 72  ## counted hits for a four-digit held pile: 210 for the fi
 const CHAIN_COUNTS: Array[int] = [0, 4, 7, 12]  ## Story 1.26 AC14: one count at each of the four digit sizes
 const ALERT_LINKS := 12  ## Story 1.27 AC13: the chain in the hud_alert shots: a toss would spend 6, so segments 7 to 12 are hatched
 const ALERT_HATCHED := 6  ## GDD Flare Toss: half of 12, rounded up
+## Story 1.29: [case, zone, difficulty, cause, embers carried, an earlier cache to destroy, rows]. The
+## last three are the fullest card in each zone; "none" is a World backstop's death, no hit.
+const DEATH_CASES := [
+	["normal_dropped", &"violet", &"normal", &"crawler_walker", 40, false, 3],
+	["easy", &"violet", &"easy", &"crawler_hoverer", 40, false, 2],
+	["hard", &"violet", &"hard", &"lurker", 40, false, 3],
+	["none", &"violet", &"normal", &"", 0, false, 1],
+	["full_violet", &"violet", &"normal", &"spikes", 40, true, 4],
+	["full_dusk", &"dusk", &"normal", &"crawler_walker", 40, true, 4],
+	["full_umber", &"umber", &"normal", &"lurker", 40, true, 4],
+]
+const DEATH_SHOT_TICK := 80  ## the fade (12), the count (30), the safe end's popup (36) and the flicker's hold are over; no skip comes, so the card stays to 300
 const CHAIN_STRIP := 120  ## px of the view's right edge in each strip: the right gutter and as much play area beside it
 
 var _hud_player: Player
@@ -109,7 +123,7 @@ func _shoot_hud(out: String, zone: StringName, n: int) -> bool:
 	Game.save_succeeded.emit(1)  # last: the lantern holds for 1000 ms of wall clock
 	await _frames(3)
 	var ok: bool = await _shoot_scaled(out.path_join("hud_%s_x%d.png" % [zone, n]), n)
-	var labels := world.get_node("UI").find_children("*", "Label", true, false)
+	var labels := world.get_node("UI/Gutters").find_children("*", "Label", true, false)
 	labels.sort_custom(func(a: Label, b: Label) -> bool: return a.global_position.y < b.global_position.y)
 	if labels.size() != 2 or (labels[0] as Label).text != "+1250" or (labels[1] as Label).text != str(HUD_CARRIED):
 		print("FAILED hud_%s: the HUD's two counts are not +1250 and %d (got %s)" % [zone, HUD_CARRIED, labels.map(func(l: Label) -> String: return l.text)])
@@ -401,6 +415,42 @@ func _shoot_alert_sheet(out: String, zone: StringName, shaft: Image) -> bool:
 	return ok
 
 
+## Story 1.29: one of DEATH_CASES as a x`n` window shows it, with 5 links held at the death.
+func _shoot_death(out: String, c: Array, n: int) -> bool:
+	Game.reset_for_tests()
+	Game.slot.set_difficulty(c[2])
+	var world: World = WorldScene.instantiate()
+	world.start_room = HUD_ROOMS[c[1]][0]
+	world.start_entry = HUD_ROOMS[c[1]][1]
+	world.player_spawned.connect(_on_hud_spawned)  # before add_child: the first spawn is inside it
+	add_child(world)
+	var player := _hud_player
+	player.set_physics_process(false)
+	Game.display.set_process(false)
+	Game.display.apply(Vector2i(480 * n, 270 * n))
+	if c[5]:
+		Game.dive.add_carried(7)
+		Game.slot.apply_death(Game.dive, 0, world.current_room().id, Vector2(40, 40))
+	Game.dive.add_carried(c[4])
+	for i in 5:
+		player.chain.add_hit()
+	for i in 5:
+		await get_tree().physics_frame
+	player.die(c[3])
+	while world.death_ticks() >= 0 and world.death_ticks() < DEATH_SHOT_TICK:
+		await get_tree().physics_frame
+	await _frames(2)
+	var name := "death_card_%s_x%d" % [c[0], n]
+	var rows := world.get_node("UI/ScreenRouter").find_children("*", "Label", true, false).size()
+	var ok: bool = await _shoot_scaled(out.path_join(name + ".png"), n)
+	if rows != c[6] or world.death_ticks() < DEATH_SHOT_TICK:
+		print("FAILED %s: %d rows on the card, not %d (tick %d)" % [name, rows, c[6], world.death_ticks()])
+		ok = false
+	world.queue_free()
+	await _frames(1)
+	return ok
+
+
 func run() -> void:
 	var args := OS.get_cmdline_user_args()
 	var out := args[1] if args.size() > 1 else OS.get_user_data_dir()
@@ -461,5 +511,8 @@ func run() -> void:
 		ok = await _shoot_chain(out, zone) and ok
 	for zone: StringName in Palettes.zones():
 		ok = await _shoot_alert(out, zone) and ok
+	for c: Array in DEATH_CASES:
+		for n: int in [2, 3]:
+			ok = await _shoot_death(out, c, n) and ok
 	Game.reset_for_tests()  # the chains above recorded a best chain on Game.slot
 	print("PASS" if ok else "FAILED")
