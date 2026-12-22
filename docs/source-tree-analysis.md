@@ -54,8 +54,8 @@ pixel_art_game/
 │   │   │   ├── room_loader.gd    # ★ RoomLoader: parse, pure validate (file:row:col errors; the obj= rules), load, build, inspect()
 │   │   │   └── room.gd           # Room: a built room; spawn(), bounds(), entry_objects, entry_cell(), entry_position(), ground_below(), floor_spot(), touches_hazard()
 │   │   ├── ui/
-│   │   │   ├── gutters.gd        # Gutters: the two flat 60 px HUD strips; builds the HUD parts and binds them (once to Game and World, again to every new player; Stories 1.25, 1.26)
-│   │   │   ├── hud/              # The gutter HUD's parts (Stories 1.25 and 1.26; 1.27 adds its own): each a full-rect Control with shapes()
+│   │   │   ├── gutters.gd        # Gutters: the two flat 60 px HUD strips; builds the HUD parts and binds them (once to Game and World, again to every new player; Stories 1.25, 1.26), and reads the predators once a tick for the lurker warnings (Story 1.27)
+│   │   │   ├── hud/              # The gutter HUD's parts (Stories 1.25, 1.26 and 1.27): each a full-rect Control with shapes()
 │   │   │   │   ├── hud_art.gd        # HudArt: DESIGN's tokens, the icon grids, runs() / outline() / play(), stacked_at()
 │   │   │   │   ├── hud_frame.gd      # HudFrame: the four 1 px rules and the chain icon (two joined links)
 │   │   │   │   ├── hud_pips.gd       # HudPips: 4 HP pips (hearts), the crack and its shake; never blinks
