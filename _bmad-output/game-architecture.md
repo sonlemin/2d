@@ -1130,7 +1130,8 @@ death
       ScreenRouter opens DeathCard over the play area; HudEmbers counts the rows over 30 ticks
   → World counts the wait in physics ticks (DEATH_CARD_TICKS 300; a paused tree stops it): the card
     only shows it, and calls World.skip_death(), refused before DEATH_LOCK_TICKS 36
-    a press counts only for Jump / Attack and only after 0.4 s with every button up (FreshPress)
+    a press counts only for Jump / Attack, and in the card's first 1.5 s only after 0.4 s with
+    every button up (FreshPress)
   → World rebuilds the respawn room → new Player (full HP) → player_spawned: the router puts
     RespawnReveal in the card's place, a circle of light that opens from the diver over 30 ticks
 

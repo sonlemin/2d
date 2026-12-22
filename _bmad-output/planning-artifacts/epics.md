@@ -723,7 +723,7 @@ Source: UX `DESIGN.md` + `EXPERIENCE.md` (2026-11-10/11). "The spines win": if a
   [UX: DESIGN → Components > Death card; EXPERIENCE → Death card by difficulty] [Owner: E1]
 - UX-DR85: Death card timing:
   - Buttons held at the moment of death are ignored.
-  - Jump or Attack closes the card, never a move key: a fresh press, from 0.6 s on, once every gameplay button has been up together for 0.4 s since the death (sonlm, 2026-12-22, Story 1.29's look: with any button it closed by accident).
+  - Jump or Attack closes the card, never a move key: a fresh press, from 0.6 s on, once every gameplay button has been up together for 0.4 s since the death (sonlm, 2026-12-22, Story 1.29's look: with any button it closed by accident). From 1.5 s on a fresh press needs no such pause (sonlm, 2026-12-23, the look after the code review: keys pressed quickly in a row never left the 0.4 s, and the card ignored both until it went by itself).
   - The card auto-advances after 5 s (sonlm, 2026-12-22, Story 1.29; about 3 s until then).
   - Then respawn at the last lit anchor or station with full HP. The new life opens in 0.5 s as a circle of light from the diver, over the still dark play area; the player can move at once. Under reduced motion the play area fades in whole (sonlm, 2026-12-22, the same look).
   [UX: EXPERIENCE → State Patterns > Death, Interaction Primitives] [Owner: E1]
@@ -2103,7 +2103,7 @@ So that every death teaches.
 
 **Given** buttons held at the moment of death
 **When** the card is up
-**Then** they are ignored; a fresh press of Jump or Attack closes the card, only after 0.6 s and only once every gameplay button has been up for 0.4 s (sonlm, 2026-12-22; `menu_confirm` once Story 1.31 lands); it auto-advances after 5 s (sonlm, 2026-12-22; was about 3 s); then the player respawns, in a circle of light that opens from the diver over 0.5 s (UX-DR85, UX-DR132)
+**Then** they are ignored; a fresh press of Jump or Attack closes the card, only after 0.6 s and, in the card's first 1.5 s, only once every gameplay button has been up for 0.4 s (sonlm, 2026-12-22; from 1.5 s on with no such pause, sonlm, 2026-12-23; `menu_confirm` once Story 1.31 lands); it auto-advances after 5 s (sonlm, 2026-12-22; was about 3 s); then the player respawns, in a circle of light that opens from the diver over 0.5 s (UX-DR85, UX-DR132)
 **And** each death with a known cause (an id in `Health.CAUSES`; a backstop's death has none, and is counted but not listed: Story 1.29, D7) appends an entry to `slot.death_log` holding the cause id from `damaged(amount, cause)` and the room id (not string keys or rendered text; this format freezes with `slot_v1`), so the E7 Journal can group deaths by cause (AR14, UX-DR86)
 
 ### Story 1.30: CP2 gate: the kit playtest
