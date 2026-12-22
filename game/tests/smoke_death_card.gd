@@ -1,8 +1,8 @@
 extends Node
 ## Smoke test for the death card and the wait it fills (Story 1.29). World owns the wait: a lock of
 ## 36 ticks, then a skip or tick 300, whatever is on screen. The wanted values below are this test's
-## own, from UX-DR81–86 and sonlm's answers of 2026-12-22: the GDD has none of them, so they can't
-## live in spec.gd.
+## own, from UX-DR81–86 and sonlm's answers of 2026-12-22 and 2026-12-23: the GDD has none of them,
+## so they can't live in spec.gd.
 const WorldScene := preload("res://scenes/world/world.tscn")
 
 const LOCK_TICKS := 36  ## UX-DR85: 0.6 s
@@ -29,7 +29,8 @@ const KEYS := {
 	&"spikes": ["DEATH_SPIKES_LINE", "DEATH_SPIKES_TIP"],
 }
 const CLOSERS: Array[StringName] = [&"jump", &"attack"]  ## the only two that close the card (sonlm, 2026-12-22)
-const QUIET_TICKS := 24  ## 0.4 s with every gameplay button up before a press may close it
+const QUIET_TICKS := 24  ## 0.4 s with every gameplay button up before a press may close it, in the card's first 1.5 s
+const OPEN_TICKS := 90  ## 1.5 s: from here a fresh Jump or Attack closes it whatever the hands are doing (sonlm, 2026-12-23)
 const REVEAL_TICKS := 30  ## 0.5 s: the circle of light that opens from the diver in the new life
 const REVEAL_R0 := 24  ## px, its radius on the first tick
 const REVEAL_DARK := 0.9  ## the dark outside it: the zone's surface at 90% (decision log, 2026-12-22)
@@ -338,7 +339,8 @@ func _release_all() -> void:
 		Input.action_release(a)
 
 
-## AC6: held since the death, pressed in the lock and held, or tapped in the lock: none ever skips.
+## AC6: held since the death, pressed in the lock and held, or tapped in the lock: none ever skips,
+## past 1.5 s either (tick 120): a button that stays down is no fresh press.
 func test_held_buttons() -> void:
 	for c: Array in [[-1, 200, "held since before the death"], [0, 200, "pressed on the first tick after the death and held"], [18, 200, "first pressed on tick 20 and held"], [18, 22, "tapped on tick 20"], [33, 200, "pressed on tick 35, the lock's last, and held"]]:
 		await _boot()
@@ -397,6 +399,19 @@ func test_fresh_press() -> void:
 			if p._dash_left > 0.0: acted.append("dash")
 		check(acted.is_empty() and rests.is_empty() and get_tree().get_nodes_in_group(Flare.GROUP).is_empty() and not p.is_dead, "...and does nothing in the new life: no jump, swing, dash, rest or flare (got %s, rests %s)" % [acted, rests])
 		await _free_world()
+	# Past 1.5 s a press needs no quiet before it, and still only Jump and Attack close the card.
+	await _boot()
+	_p().die(&"spikes")
+	await frames(OPEN_TICKS)
+	for a in ACTIONS:
+		if a in CLOSERS:
+			continue
+		Input.action_press(a)
+		await frames(3)
+		Input.action_release(a)
+		await frames(1)
+	check(_spawned.size() == 1 and _card() is DeathCard and _world.death_ticks() > OPEN_TICKS, "the six other actions, pressed one after another past 1.5 s: the card stays (tick %d)" % _world.death_ticks())
+	await _free_world()
 	# The debug key is no gameplay action; a new gameplay action must be added to the list.
 	var project: Array = InputMap.get_actions().filter(func(n: StringName) -> bool: return not String(n).begins_with("ui_") and not String(n).begins_with("dev_"))
 	check(project.size() == FreshPress.PLAY.size() and project.all(func(n: StringName) -> bool: return n in FreshPress.PLAY), "FreshPress waits for every gameplay action of the project and nothing else (project %s)" % [project])
@@ -487,28 +502,77 @@ func test_arrow_keys() -> void:
 	check(_spawned.size() == 2, "...and Jump alone closes it")
 	_release_all()
 	await _free_world()
+	# Past 1.5 s the card no longer waits for quiet hands (sonlm, 2026-12-23), and an arrow still
+	# never closes it: Left held since before the death, then Up, then the closing key.
+	for c: Array in [[jump, "Jump's own key"], [attack, "Attack's key"]]:
+		var key: InputEventKey = c[0]
+		await _boot()
+		_p().set_physics_process(false)  # the body stays: the held arrow must not walk it anywhere
+		_send_key(left, true)
+		await _keys_seen()
+		_p().die(&"spikes")
+		await frames(OPEN_TICKS + 2)
+		check(_spawned.size() == 1 and _card() is DeathCard and Input.is_action_pressed(&"move_left"), "(premise) an arrow held since before the death: the card is up, %d ticks in" % _world.death_ticks())
+		_send_key(up, true)
+		await _keys_seen()
+		var up_down := Input.is_action_pressed(&"move_up") and Input.is_action_pressed(&"jump")
+		_send_key(up, false)
+		await _keys_seen()
+		check(up_down and _spawned.size() == 1, "the Up arrow, pressed past 1.5 s while another arrow is held: the card stays (lives %d)" % _spawned.size())
+		_send_key(key, true)
+		await _keys_seen()
+		_send_key(key, false)
+		await _keys_seen()
+		check(_spawned.size() == 2, "%s (%s), pressed past 1.5 s with an arrow held all along: closes the card (lives %d)" % [c[1], key.as_text_physical_keycode(), _spawned.size()])
+		_send_key(left, false)
+		await _keys_seen()
+		check(not ACTIONS.any(func(a: StringName) -> bool: return Input.is_action_pressed(a)), "(premise) every key is up again before the next case")
+		await _free_world()
 
 
-## sonlm's look (2026-12-22): "It closed by accident". Presses left over from play never close it,
-## whatever they are, until every button has been up together for 0.4 s.
+## sonlm's looks. 2026-12-22: "It closed by accident". Presses left over from play never close it,
+## whatever they are, until every button has been up together for 0.4 s. 2026-12-23: "I dont think Z
+## and X close it". Keys pressed quickly in a row never left that 0.4 s and the card ignored them all,
+## so from 1.5 s on a fresh Jump or Attack closes it whatever the hands are doing.
 func test_leftover_presses() -> void:
-	# Jump and Attack tapped again and again, 12 ticks down and 20 up: never 24 quiet ticks.
+	# Jump and Attack tapped again and again, 12 ticks down and 20 up: never 24 quiet ticks. The
+	# presses read on ticks 2, 34 and 66 are leftovers; the next one, read on tick 98, is meant.
 	await _boot()
 	_p().die(&"spikes")
-	for i in 4:
+	for i in 3:
 		for a in CLOSERS:
 			Input.action_press(a)
 		await frames(12)
 		_release_all()
 		await frames(20)
-	check(_spawned.size() == 1 and _world.death_ticks() == 128, "Jump and Attack mashed for 128 ticks: the card stays (tick %d, %d lives)" % [_world.death_ticks(), _spawned.size()])
+	check(_spawned.size() == 1 and _world.death_ticks() == 96, "Jump and Attack mashed from the death on, pressed on ticks 2, 34 and 66: the card stays (tick %d, %d lives)" % [_world.death_ticks(), _spawned.size()])
+	for a in CLOSERS:
+		Input.action_press(a)
+	await frames(3)
+	check(_spawned.size() == 2, "...and the mash's next press, past 1.5 s, closes it (lives %d)" % _spawned.size())
+	_release_all()
 	await _free_world()
-	# The wait itself, one tick short and exact. A press made after tick t is read on t + 2.
+	# The 1.5 s itself, one tick short and exact, with a move key held from the death on, so the hands
+	# are never off. A press made after tick t is read on t + 2.
+	for at: int in [OPEN_TICKS - 1, OPEN_TICKS]:
+		await _boot()
+		_p().set_physics_process(false)  # the body stays: the held key must not move it
+		_p().die(&"spikes")
+		Input.action_press(&"move_right")
+		await frames(at - 2)
+		Input.action_press(&"attack")
+		await frames(1)
+		check(_world.death_ticks() == at - 1 and _spawned.size() == 1, "(premise) Attack is down and tick %d is over" % (at - 1))
+		await frames(1)
+		check(_spawned.size() == (2 if at == OPEN_TICKS else 1), "a move key held since the death, a fresh Attack on tick %d: the card %s" % [at, "closes" if at == OPEN_TICKS else "stays"])
+		_release_all()
+		await _free_world()
+	# The 0.4 s itself, one tick short and exact, well before 1.5 s.
 	for quiet: int in [QUIET_TICKS - 1, QUIET_TICKS]:
 		await _boot()
 		_p().die(&"spikes")
 		Input.action_press(&"move_right")
-		await frames(60)
+		await frames(40)
 		Input.action_release(&"move_right")
 		await frames(quiet)
 		Input.action_press(&"attack")
@@ -542,6 +606,25 @@ func test_leftover_presses() -> void:
 	Input.action_press(&"jump")
 	await frames(4)
 	check(_spawned.size() == 1, "the 0.4 s stands still in a pause")
+	_release_all()
+	await _free_world()
+	# Nor is it time on the card: the 1.5 s stands still too.
+	await _boot()
+	_p().set_physics_process(false)
+	_p().die(&"spikes")
+	Input.action_press(&"move_right")
+	await frames(OPEN_TICKS - 10)
+	get_tree().paused = true
+	await frames(40)
+	get_tree().paused = false
+	Input.action_press(&"attack")
+	await frames(4)
+	check(_spawned.size() == 1 and _world.death_ticks() == OPEN_TICKS - 6, "a pause of 40 ticks is no time on the card: a fresh Attack right after it, on tick %d, leaves it up (tick %d now)" % [OPEN_TICKS - 8, _world.death_ticks()])
+	Input.action_release(&"attack")
+	await frames(6)
+	Input.action_press(&"attack")
+	await frames(3)
+	check(_spawned.size() == 2, "...and a fresh Attack on tick %d closes it" % (OPEN_TICKS + 2))
 	_release_all()
 	await _free_world()
 
