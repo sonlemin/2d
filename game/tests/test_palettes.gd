@@ -336,7 +336,6 @@ func _test_game_palette() -> void:
 		p.set_zone(zone)
 		glows.append(p.glow().to_html(false))
 	p.reset()
-	_changed = 2
 	check(glows == [DESIGN[&"dusk"].glow, DESIGN[&"umber"].glow, DESIGN[&"violet"].glow],
 			"glow() follows set_zone(): DESIGN's floor in dusk, umber and violet (#b13f39, #af3e3a, #ab3c3b; got %s)" % [glows])
 	p.set_zone(&"violet")
