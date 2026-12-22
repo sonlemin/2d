@@ -37,6 +37,7 @@ enum State { IDLE, TELEGRAPH, HUNT, RETURN }
 # >= 0.75 s floor (Pillar 2) is Spec.TELEGRAPH_MIN. The sensing numbers are the GDD's, in Sensing.
 # Presentation, which no system bends:
 const GLOW_ENERGY := 1.3  ## red light the eyes cast on the wall around them, in Palettes.RED (Story 1.27 D8: one predator red; was the M1 glow colour, set in the scene); presentation (M1 lurker.glow_energy).
+const GLOW_HALO := 0.25  ## additive red over the wall, alpha per unit of the glow's energy (BudgetLight.halo): the light alone leaves the blue walls blue, and the GDD's telegraph casts red light on the wall (sonlm, 2026-12-22, the palettes' code review); presentation.
 const EYE_OPEN_TIME := 0.2  ## s for the eyes to open (squash -> full) at the start of the telegraph; presentation (M1 lurker.eye_open_time).
 const STIR_STEP_TIME := 0.35  ## s between two steps of `stir` (closed, half, open), in every state: 1.27's eye and glow draw it, so it changes at most 1 / 0.35 ≈ 2.9 times a second, under NFR8's 3 flashes/s (D9); presentation, sonlm 2026-11-22 (Q3), reviewed at the CP2 gate (1.30).
 ## The stir clock sums 1/60 s ticks, which lands a hair under 0.35 s on the 21st: this keeps the step
@@ -69,7 +70,7 @@ var _since_cut := RETELEGRAPH_HOLD  # s since a telegraph was last left for rest
 
 @onready var _eyes: Sprite2D = $Eyes
 @onready var _body_sprite: Sprite2D = $Sprite
-@onready var _glow: PointLight2D = $Glow
+@onready var _glow: BudgetLight = $Glow
 
 
 func _ready() -> void:
@@ -78,6 +79,7 @@ func _ready() -> void:
 	# GDD Art Style: predator red is reserved for "lurker eyes, telegraphs", and the eye sprite is
 	# already that red. A demoted glow's fallback sprite copies this colour on every sync.
 	_glow.color = Palettes.RED
+	_glow.halo = GLOW_HALO
 	_eyes.modulate.a = 0.0
 	monitorable = false  # harmless until it hunts: contact hurts only after a telegraph
 

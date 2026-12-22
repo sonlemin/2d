@@ -284,6 +284,20 @@ func _test_sprite_sync() -> void:
 	g.energy = 1.0
 	g.set_demoted(false)
 	check(not s.visible and g.enabled, "relit: the sprite hides and the light is enabled at once, not a frame later")
+	# The halo (2026-12-22): the sprite also shows while the light is lit, at its own share.
+	g.halo = 0.2
+	check(s.visible and g.enabled and is_equal_approx(s.modulate.a, 0.2), "a halo of 0.2 shows the sprite with the lit light, alpha 0.20 at energy 1.0 (got %s, %.3f)" % [s.visible, s.modulate.a])
+	g.energy = 0.5
+	await get_tree().process_frame
+	check(is_equal_approx(s.modulate.a, 0.1), "...following its energy (0.5 gives 0.10; got %.3f)" % s.modulate.a)
+	g.set_demoted(true)
+	check(s.visible and not g.enabled and is_equal_approx(s.modulate.a, 0.5 * BudgetLight.SPRITE_ALPHA), "...demoted, the sprite has the full share, not both added (got %.3f)" % s.modulate.a)
+	var c := BudgetLight.counts([g], VIEW)
+	g.set_demoted(false)
+	check(c.sprites == 1 and BudgetLight.counts([g], VIEW).sprites == 0 and s.visible, "...and the budget counts a demoted light's sprite, never a halo")
+	g.energy = 0.0
+	await get_tree().process_frame
+	check(not s.visible, "...and at energy 0 the halo hides")
 	h.queue_free()
 	await get_tree().process_frame
 

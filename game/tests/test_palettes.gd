@@ -86,6 +86,7 @@ func run() -> void:
 	_test_zones()
 	_test_spark()
 	_test_m1_red()
+	_test_world_colours()
 	await _test_deck_mock()
 	Game.reset_for_tests()
 	print("PASS" if _fail == 0 else "FAILED (%d)" % _fail)
@@ -239,6 +240,10 @@ func _test_floor_errors() -> void:
 	# Since the palettes of 2026-12-21 Umber's index 2 passes on the gutter (4.82) and misses only on the play area.
 	var want_fire: Array[String] = ["umber label at index 2 on play: 4.42 < 4.5"]
 	check(firing == want_fire, "floor_errors fires on Umber LABEL left at index 2, on the play area alone (got %s)" % [firing])
+	# The gutter is the darker background, so nothing fires there alone: this sample misses on both.
+	var both := floor_errors([{name = "umber rule as a shape", fg = of(DESIGN[&"umber"].world[1]), min = SHAPE_MIN}], bgs)
+	var want_both: Array[String] = ["umber rule as a shape on gutter: 1.46 < 3.0", "umber rule as a shape on play: 1.34 < 3.0"]
+	check(both == want_both, "...and on the gutter as well as the play area, for a colour that misses on both (got %s)" % [both])
 	var near := floor_errors([{name = "umber label", fg = of(DESIGN[&"umber"].label), min = TEXT_MIN}], bgs)
 	check(near.is_empty(), "...and is quiet on the real override #2c8aa7, 4.94 / 4.53 (got %s)" % [near])
 	for zone: StringName in DESIGN:
@@ -431,6 +436,19 @@ func _test_m1_red() -> void:
 ## AC3 (D8): the spark is the reserved amber exactly, not M1's #ffd17a.
 func _test_spark() -> void:
 	check(Fx.SPARK.to_html(false) == AMBER, "Fx.SPARK is chain-amber #ffd27a (got #%s)" % Fx.SPARK.to_html(false))
+
+
+## The world is drawn in the deep zone's colours in every zone until E4 (decision log, 2026-12-21), and
+## nothing derives these constants from Palettes: a palette change that forgets one fails here
+## (palettes' code review, 2026-12-22: all three set back to violet passed every test).
+func _test_world_colours() -> void:
+	var deep: Array = DESIGN[&"violet"].world
+	check(RoomLoader.BACKDROP.to_html(false) == deep[1], "the backdrop is the deep zone's index 1, #%s (got #%s)" % [deep[1], RoomLoader.BACKDROP.to_html(false)])
+	check(RoomLoader.LEDGE_RIM.to_html(false) == deep[3], "the ledge rim is the deep zone's index 3, #%s (got #%s)" % [deep[3], RoomLoader.LEDGE_RIM.to_html(false)])
+	var tint := World.AMBIENT_TINT
+	check(tint.is_equal_approx(Color(0.82, 0.93, 1.4)), "the dark's tint is the blue of 2026-12-21 (got %s)" % [tint])
+	var weight := 0.2126 * tint.r + 0.7152 * tint.g + 0.0722 * tint.b
+	check(absf(weight - 0.941) < 0.005, "...and weighs 0.94 on brightness, as the first tint did, so no level is darker (got %.3f)" % weight)
 
 
 ## AC5 (D12): each zone's Deck mock keeps every element inside its region: the left gutter's

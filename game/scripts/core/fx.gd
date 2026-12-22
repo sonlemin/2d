@@ -111,7 +111,7 @@ const EFFECTS := {
 	&"alert_frame": {kind = Kind.PULSE, hz = ALERT_PULSE_HZ, fn = "alert_alpha", reduced = "reduce flashing: solid, no pulse",
 			why = "the 1 px predator-red frame around both gutters while a lurker telegraphs (hud_alert.gd, Story 1.27): its alpha moves between ALERT_DIM and 1.0 at 2 Hz, from full on the tick it appears, and never restarts while it shows; it shows at least 24 ticks, so it appears at most 3 times a second (UX-DR39, UX-DR126)"},
 	&"edge_glow": {kind = Kind.PULSE, hz = EDGE_GLOW_HZ, fn = "glow_mix", reduced = "reduce flashing: steady at full strength",
-			why = "the 2 px strip beside the off-screen edge eye (hud_edge_cue.gd, Story 1.27): its core moves between the zone's glow floor and full predator red at 2 Hz and is never weaker than the floor (UX-DR9), so the pulse is a small change of one colour, about 1.2 : 1"},
+			why = "the 2 px strip beside the off-screen edge eye (hud_edge_cue.gd, Story 1.27): its core moves between the zone's glow floor and full predator red at 2 Hz and is never weaker than the floor (UX-DR9), so the pulse is a small change of one colour, about 1.4 : 1"},
 	&"edge_cue": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
 			why = "the eye at the play-area edge for a lurker stirring off screen (hud_edge_cue.gd): its picture (none, half, open) changes at most once per 21 ticks (HudEdgeCue.STEP_TICKS), under 3 changes a second however the lurker flips across the edge; its height follows the lurker, which is motion"},
 	&"cost_hatch": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",

@@ -13,7 +13,7 @@ extends Control
 ##   damage rule: a stirring lurker never hunts, and every telegraph is on screen.
 ## - The glow is never drawn alone and the eye never without it (UX-DR129). The glow stands on the
 ##   two columns between the gutter and the eye, so the eye keeps the play area behind it: at its
-##   floor the glow is about 1.2 : 1 from the eye's red and would swallow an eye drawn on it (D11).
+##   floor the glow is about 1.4 : 1 from the eye's red and would swallow an eye drawn on it (D11).
 ##   Its core is opaque and moves between the zone's glow floor and predator red, so it is never
 ##   weaker than the floor over any wall (UX-DR9); its look is sonlm's pick (variant A).
 ## - Cues are kept by the predator's instance id, never by group order, and a predator that is no

@@ -24,6 +24,15 @@ const SPRITE_ALPHA := 0.35  ## additive sprite alpha per unit of energy: about a
 	set(value):
 		assert(not is_node_ready(), "BudgetLight: rank is set before add_child; _ready() built the fallback from the old one")
 		rank = value
+## The additive sprite's alpha per unit of energy while the light is lit; 0 = no sprite then. A light
+## multiplies what it falls on, so a red one can't redden a wall that holds almost no red (the blue
+## palettes of 2026-12-21); a sprite adds its colour whatever is under it. Never on an ALWAYS light.
+var halo := 0.0:
+	set(value):
+		assert(rank != Rank.ALWAYS or value == 0.0, "BudgetLight: an ALWAYS light has no sprite to show a halo with")
+		halo = value
+		if is_node_ready():
+			_refresh_sprite()
 var demoted := false  ## read-only outside; set through set_demoted()
 var demoted_at := 0  ## the physics tick (apply()'s `now`) of the last demotion; the relight hold counts from it
 
@@ -32,7 +41,7 @@ var _sprite: Sprite2D  # the fallback glow; ALWAYS lights have none
 
 func _ready() -> void:
 	add_to_group(GROUP)
-	# Presentation only, and only while demoted: a lit light has nothing to sync.
+	# Presentation only, and only while the sprite can show: a lit light without a halo has nothing to sync.
 	set_process(false)
 	if rank == Rank.ALWAYS:
 		return
@@ -45,6 +54,7 @@ func _ready() -> void:
 	_sprite.position = offset
 	_sprite.visible = false
 	add_child(_sprite)
+	_refresh_sprite()
 
 
 ## Shown, with energy and a texture. `enabled` is not part of it: the budget owns that.
@@ -53,14 +63,19 @@ func wants_light() -> bool:
 
 
 ## Only the budget calls this. The light and its sprite swap in the same call, so no frame shows
-## both or neither. `now` is the tick apply() was given: a demotion records it for the relight hold.
+## neither, or both at the sprite's full share (a halo is its own, smaller one). `now` is the tick
+## apply() was given: a demotion records it for the relight hold.
 func set_demoted(on: bool, now := Engine.get_physics_frames()) -> void:
 	assert(not on or rank != Rank.ALWAYS, "BudgetLight: an ALWAYS light is never demoted (AR46)")
 	if on:
 		demoted_at = now
 	demoted = on
 	enabled = not on
-	set_process(on and _sprite != null)
+	_refresh_sprite()
+
+
+func _refresh_sprite() -> void:
+	set_process(_sprite != null and (demoted or halo > 0.0))
 	_sync_sprite()
 
 
@@ -68,17 +83,18 @@ func _process(_delta: float) -> void:
 	_sync_sprite()
 
 
-## The sprite stands in for the light: same texture, colour and size; alpha follows the energy, so a
-## lurker's pulse still reads. The texture is copied each time, so a light textured after _ready()
-## still gets a full sprite.
+## The sprite stands in for a demoted light, or goes with a lit one as its halo: same texture, colour
+## and size; alpha follows the energy, so a lurker's pulse still reads. The texture is copied each
+## time, so a light textured after _ready() still gets a full sprite.
 func _sync_sprite() -> void:
 	if _sprite == null:
 		return
-	_sprite.visible = demoted and energy > 0.0
+	var share := SPRITE_ALPHA if demoted else halo
+	_sprite.visible = share > 0.0 and energy > 0.0
 	if not _sprite.visible:
 		return
 	_sprite.texture = texture
-	_sprite.modulate = Color(color.r, color.g, color.b, clampf(energy * SPRITE_ALPHA, 0.0, 1.0))
+	_sprite.modulate = Color(color.r, color.g, color.b, clampf(energy * share, 0.0, 1.0))
 	_sprite.scale = Vector2.ONE * texture_scale
 	_sprite.position = offset
 

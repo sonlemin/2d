@@ -330,6 +330,16 @@ func test_glow_red() -> void:
 	_l.force(Lurker.State.TELEGRAPH, _p.light_source)
 	await frames(2)
 	check(glow.energy > 0.0 and glow.visible and glow.color.to_html(false) == RED, "...and through a telegraph, lit (energy %.2f, #%s)" % [glow.energy, glow.color.to_html(false)])
+	# The light alone leaves a blue wall blue (rendered, 2026-12-22): the GDD's red light on the wall
+	# is the additive halo.
+	var halo := glow.get_node_or_null("Fallback") as Sprite2D
+	_l.set_physics_process(false)  # the eyes pulse each tick: hold them, so the sprite has caught up with the energy
+	for i in 2:
+		await get_tree().process_frame
+	check(halo != null and glow.enabled and halo.visible and halo.modulate.a > 0.0 and is_equal_approx(halo.modulate.a, minf(glow.energy * Lurker.GLOW_HALO, 1.0)) and Color(halo.modulate, 1.0).to_html(false) == RED,
+			"...with its red halo over the wall while the light is lit (alpha %.3f)" % [halo.modulate.a if halo != null else -1.0])
+	check(Lurker.GLOW_HALO < BudgetLight.SPRITE_ALPHA, "...weaker than the sprite that stands in for a demoted light (%.2f < %.2f)" % [Lurker.GLOW_HALO, BudgetLight.SPRITE_ALPHA])
+	_l.set_physics_process(true)
 	glow.set_demoted(true)
 	await frames(2)
 	var sprite := glow.get_node_or_null("Fallback") as Sprite2D
