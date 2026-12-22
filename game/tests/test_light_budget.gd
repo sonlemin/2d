@@ -292,6 +292,9 @@ func _test_sprite_sync() -> void:
 	check(is_equal_approx(s.modulate.a, 0.1), "...following its energy (0.5 gives 0.10; got %.3f)" % s.modulate.a)
 	g.set_demoted(true)
 	check(s.visible and not g.enabled and is_equal_approx(s.modulate.a, 0.5 * BudgetLight.SPRITE_ALPHA), "...demoted, the sprite has the full share, not both added (got %.3f)" % s.modulate.a)
+	g.halo = 0.8
+	check(is_equal_approx(s.modulate.a, 0.4), "...or the halo's, when that is the larger: a demotion takes no colour away (got %.3f)" % s.modulate.a)
+	g.halo = 0.2
 	var c := BudgetLight.counts([g], VIEW)
 	g.set_demoted(false)
 	check(c.sprites == 1 and BudgetLight.counts([g], VIEW).sprites == 0 and s.visible, "...and the budget counts a demoted light's sprite, never a halo")

@@ -28,6 +28,7 @@ const ACTORS := {
 ## default, never a Tuning key). A `local` row whose const moved to another script names it in
 ## `home` (Story 1.6: the camera consts moved to world/camera_rig.gd; Story 1.16: the eye pulse to core/fx.gd;
 ## Story 1.20: the light easing to actors/light_source.gd, the sensing consts to rules/sensing.gd).
+## A `local` row whose value sonlm has changed since keeps M1's in `value` and pins the new one in `now`.
 ## BASE keys new in M2, with no M1 export behind them (Story 1.19: bank_heal_min, GDD Health;
 ## 1.22: cache_radius; 1.23: the four flare keys, GDD Flare Toss; the 2026-11-28 experiment "Down in
 ## the air means down": fast_fall_max, GDD Movement).
@@ -76,7 +77,7 @@ const M1: Array[Dictionary] = [
 	{m1 = "lurker.return_speed", value = 40.0, keys = [&"lurker_return_speed"]},
 	{m1 = "lurker.eye_pulse_hz", value = 2.0, local = "EYE_PULSE_HZ", home = "res://scripts/core/fx.gd"},  # Story 1.16: the flash-rate table owns it
 	{m1 = "lurker.screen_margin", value = 8.0, local = "SCREEN_MARGIN", home = "res://scripts/rules/sensing.gd"},
-	{m1 = "lurker.glow_energy", value = 1.3, local = "GLOW_ENERGY"},
+	{m1 = "lurker.glow_energy", value = 1.3, now = 0.65, local = "GLOW_ENERGY"},  # changed at sonlm's look, 2026-12-22: more red on the blue walls
 	{m1 = "lurker.eye_open_time", value = 0.2, local = "EYE_OPEN_TIME"},
 ]
 
@@ -456,7 +457,8 @@ func _test_m1_fixture() -> void:
 		elif row.has("local"):
 			var home: String = row.get("home", ACTORS[actor])
 			var got: Variant = (load(home) as Script).get_script_constant_map().get(row.local)
-			check(got == row.value and not vars.has(prop), "%s = %s stays local as %s.%s (got %s), no longer a var" % [row.m1, row.value, home.get_file().get_basename(), row.local, got])
+			var want: Variant = row.get("now", row.value)
+			check(got == want and not vars.has(prop), "%s = %s stays local as %s.%s (got %s), no longer a var" % [row.m1, want, home.get_file().get_basename(), row.local, got])
 		else:
 			var c := Crawler.new()
 			check(vars.has(prop) and c.hover == row.value, "%s stays a per-instance var, default %s (got %s)" % [row.m1, row.value, c.hover])

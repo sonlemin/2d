@@ -338,9 +338,11 @@ func test_glow_red() -> void:
 		await get_tree().process_frame
 	check(halo != null and glow.enabled and halo.visible and halo.modulate.a > 0.0 and is_equal_approx(halo.modulate.a, minf(glow.energy * Lurker.GLOW_HALO, 1.0)) and Color(halo.modulate, 1.0).to_html(false) == RED,
 			"...with its red halo over the wall while the light is lit (alpha %.3f)" % [halo.modulate.a if halo != null else -1.0])
-	check(Lurker.GLOW_HALO < BudgetLight.SPRITE_ALPHA, "...weaker than the sprite that stands in for a demoted light (%.2f < %.2f)" % [Lurker.GLOW_HALO, BudgetLight.SPRITE_ALPHA])
-	_l.set_physics_process(true)
+	check(glow.z_index < 0 and glow.z_as_relative and _l.z_index + glow.z_index <= _p.z_index, "...drawn under the lurker's own body and the player, which stay dark shapes on the red (z %d under %d)" % [_l.z_index + glow.z_index, _l.z_index])
+	var lit_alpha := halo.modulate.a if halo != null else 1.0
 	glow.set_demoted(true)
+	check(halo != null and halo.modulate.a >= lit_alpha, "a demoted glow is never less red than the lit one was (%.3f, lit %.3f)" % [halo.modulate.a if halo != null else -1.0, lit_alpha])
+	_l.set_physics_process(true)
 	await frames(2)
 	var sprite := glow.get_node_or_null("Fallback") as Sprite2D
 	var tint := Color(sprite.modulate, 1.0).to_html(false) if sprite != null else "none"

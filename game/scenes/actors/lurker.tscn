@@ -27,6 +27,7 @@ material = SubResource("unshaded")
 texture = ExtResource("3_eyes")
 
 [node name="Glow" type="PointLight2D" parent="."]
+z_index = -1
 position = Vector2(0, -4)
 energy = 0.0
 texture = ExtResource("4_light")

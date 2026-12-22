@@ -63,8 +63,8 @@ func wants_light() -> bool:
 
 
 ## Only the budget calls this. The light and its sprite swap in the same call, so no frame shows
-## neither, or both at the sprite's full share (a halo is its own, smaller one). `now` is the tick
-## apply() was given: a demotion records it for the relight hold.
+## neither, nor both unless the light has a halo. `now` is the tick apply() was given: a demotion
+## records it for the relight hold.
 func set_demoted(on: bool, now := Engine.get_physics_frames()) -> void:
 	assert(not on or rank != Rank.ALWAYS, "BudgetLight: an ALWAYS light is never demoted (AR46)")
 	if on:
@@ -89,7 +89,7 @@ func _process(_delta: float) -> void:
 func _sync_sprite() -> void:
 	if _sprite == null:
 		return
-	var share := SPRITE_ALPHA if demoted else halo
+	var share := maxf(SPRITE_ALPHA, halo) if demoted else halo  # a demotion never takes colour away
 	_sprite.visible = share > 0.0 and energy > 0.0
 	if not _sprite.visible:
 		return
