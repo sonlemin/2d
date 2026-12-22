@@ -1,7 +1,8 @@
 class_name DeathCard
 extends Control
-## What killed you, and how to avoid it (FR37, UX-DR81–85, Story 1.29): the play area dims and two
-## to four centred rows say it. The gutters are never covered; their ember rows count the loss.
+## What killed you, and how to avoid it (FR37, UX-DR81–85, Story 1.29): the play area dims and one
+## to four centred rows say it (one for a death with no cause). The gutters are never covered;
+## their ember rows count the loss.
 ## It shows World's wait and keeps no clock: World respawns the player at DEATH_CARD_TICKS with or
 ## without a card, and refuses a skip before its lock is over. ScreenRouter opens it on
 ## `World.player_died` and puts RespawnReveal in its place on `player_spawned`, so it covers the old

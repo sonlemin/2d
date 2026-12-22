@@ -300,7 +300,7 @@ func _test_slot_death_log() -> void:
 	s.record_death()
 	s.record_death(&"", &"m1_shaft")
 	check(s.deaths == 4 and s.death_log.size() == 2, "a death with no cause counts and is not logged (D7; got %d deaths, %d entries)" % [s.deaths, s.death_log.size()])
-	# D12's other half: Game keeps the dictionary to_dict() gave it as the resume snapshot.
+	# The log in to_dict() is a deep copy: what a caller does with the dictionary never reaches the slot.
 	var d := s.to_dict()
 	check(d.death_log == [{"cause": "lurker", "room": "m1_shaft"}, {"cause": "spikes", "room": "a_side"}] and typeof(d.death_log[0].cause) == TYPE_STRING and typeof(d.death_log[0].room) == TYPE_STRING, "to_dict() writes the log with String ids (got %s)" % [d.death_log])
 	d.death_log[0].cause = "spikes"
@@ -342,6 +342,15 @@ func _test_slot_death_log_load() -> void:
 	for v: Variant in [null, "lurker", {}, 4]:
 		var w := _filled_slot()
 		check(not w.from_dict(_slot_dict({"death_log": v})) and w.death_log.is_empty(), "a log that is %s is unclean and empty" % var_to_str(v))
+	# record_death() counts every death it logs, so a loaded log is never longer than the count
+	# (code review of 1.29).
+	var long := SlotState.new()
+	var long_clean := long.from_dict(_slot_dict({"deaths": 1, "death_log": [good, later, good]}))
+	check(not long_clean and long.deaths == 3 and long.death_log.size() == 3, "a log of 3 with 1 death counted is unclean: the count is raised to 3 and no entry is dropped (got %d deaths, %d entries, clean %s)" % [long.deaths, long.death_log.size(), long_clean])
+	var even := SlotState.new()
+	check(even.from_dict(_slot_dict({"deaths": 2, "death_log": [good, later]})) and even.deaths == 2, "...a log as long as the count is clean (near-miss)")
+	var more := SlotState.new()
+	check(more.from_dict(_slot_dict({"deaths": 5, "death_log": [good]})) and more.deaths == 5 and more.death_log == [good], "...and so is a count above the log: deaths with no cause, and every death before 1.29")
 	var old := _slot_dict()
 	old.erase("death_log")
 	var o := _filled_slot()

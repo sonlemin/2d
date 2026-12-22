@@ -27,6 +27,7 @@ func run() -> void:
 	_report("copy rules", StringsCheck.check_copy(rows))
 	_report("formats", StringsCheck.check_formats(rows, StringsCheck.FORMATS))
 	_report("death rows", StringsCheck.check_death_rows(rows, TextStyle.font()))
+	_report("death texts", StringsCheck.check_death_texts(rows, StringsCheck.DEATH_TEXTS))
 	_test_tree(rows)
 	print("PASS" if _fail == 0 else "FAILED (%d)" % _fail)
 
@@ -148,6 +149,16 @@ func _test_samples() -> void:
 	check(StringsCheck.check_death_rows(wide_row.call(over), font).size() == 1, "death rows fire on a row of %d px (NR8: 328)" % width.call(over))
 	check(StringsCheck.check_death_rows(wide_row.call("One.\\nTwo."), font).size() == 1, "...and on a line break inside a row")
 	check(StringsCheck.check_death_rows(wide_row.call(over, "NPC_X_LINE"), font).is_empty(), "...and are quiet on another prefix, however wide")
+
+	# The approved words (code review of 1.29): a reworded row, a row nobody approved, a row gone.
+	var words := {"DEATH_A_LINE": "Spikes. Old iron.", "DEATH_A_TIP": "Steer clear."}
+	var said := func(line: String, tip: String, more := []) -> Array:
+		return [PackedStringArray(["keys", "en"]), PackedStringArray(["DEATH_A_LINE", line]), PackedStringArray(["DEATH_A_TIP", tip]), PackedStringArray(["MENU_A", "Anything"])] + more
+	check(StringsCheck.check_death_texts(said.call("Spikes. Old iron.", "Steer clear."), words).is_empty(), "death texts: every DEATH_ row as approved passes, other prefixes ignored (near-miss)")
+	check(StringsCheck.check_death_texts(said.call("Spikes. Old iron!", "Steer clear."), words).size() == 1, "death texts fire on a reworded row")
+	check(StringsCheck.check_death_texts(said.call("Steer clear.", "Spikes. Old iron."), words).size() == 2, "...on two rows swapped (2 errors)")
+	check(StringsCheck.check_death_texts(said.call("Spikes. Old iron.", "Steer clear.", [PackedStringArray(["DEATH_B_LINE", "New."])]), words).size() == 1, "...on a DEATH_ row that is not in the approved table")
+	check(StringsCheck.check_death_texts([PackedStringArray(["keys", "en"]), PackedStringArray(["DEATH_A_LINE", "Spikes. Old iron."])], words).size() == 1, "...and on an approved key the table lacks")
 
 	var table := {"MENU_A": "Line one\nline two", "MENU_B": "Tab\there"}
 	var lookup := func(k) -> String: return table.get(String(k), String(k))

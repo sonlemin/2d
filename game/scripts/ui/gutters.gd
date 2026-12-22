@@ -7,8 +7,9 @@ extends Control
 ## HudMeter (Story 1.26), HudAlert, HudEdgeCue (Story 1.27). A part draws; this script listens
 ## and routes.
 ## Bound once, in _ready(), to what lasts all session (Game.dive, Game.save_succeeded,
-## Game.palette, Game.display) and to World.player_spawned, World.embers_banked and
-## World.room_entered; bound again by bind_player() to every new life's
+## Game.palette, Game.display) and to World.player_spawned, World.embers_banked,
+## World.room_entered and World.player_died (Story 1.29: the ember rows count a death's cost, and
+## bind_player() ends that picture for the next life); bound again by bind_player() to every new life's
 ## ChainState and Health (AR39: per-life objects are rebound on player_spawned, and nothing keeps
 ## a previous player). Every connection is a method, never a lambda (a captured RefCounted leaks),
 ## and no Player node is kept: only the two per-life state objects, to drop their connections.

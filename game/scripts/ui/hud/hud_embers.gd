@@ -23,9 +23,14 @@ extends Control
 ## were on screen to the true ones over COUNT_TICKS, and a row it empties because embers were lost
 ## then shows its icon as an outline until the next life. A value that changes during the count is
 ## news of its own: it ends the count, and both rows are true at once.
+## An icon's picture (the flicker's frame, an outline coming or going) changes at most once per
+## Fx.FLICKER_TICKS, whatever asks for the change: _tick_icons() is the one clock, and only tick()
+## runs it (code review of 1.29). So an outline can outlast its life by a few ticks, and never a
+## number.
 ## Numbers only, so no string key (UX-DR150). No value changes colour for any event (UX-DR29).
-## Gutters routes ChainState.held_changed, DiveState.carried_changed and World.embers_banked here
-## and ticks the flicker and the flight.
+## Gutters routes ChainState.held_changed, DiveState.carried_changed, World.embers_banked and
+## World.player_died here, calls clear_death() for every new life, and ticks the icons, a death's
+## count and the flight.
 
 ## The flight (EXPERIENCE Game Feel, Bank). Kept at Story 1.26's laptop look (sonlm, 2026-12-10).
 const FLY_MAX := 5  ## embers at most in one bank's flight; each carries an equal share, the last one the remainder too
@@ -37,8 +42,9 @@ var _held := 0
 var _carried := 0
 var _stacked := false  # the layout: false the side-by-side rows, true the stacked block
 var _frame := 0  # the held ember's frame: 0 the ember, 1 HudArt.EMBER_FLICKER
-## Engine.get_physics_frames() when `_frame` last changed. Reset only by a change, never by a new
-## value, a new life or a redraw: that is what keeps two changes FLICKER_TICKS apart (AC7).
+## Engine.get_physics_frames() when an icon's picture last changed: the flicker's frame, or an
+## outline that came or went. Reset only by such a change, never by a new value, a new life or a
+## redraw: that is what keeps two changes FLICKER_TICKS apart (1.25 AC7; DESIGN: 3 a second).
 var _frame_at := 0
 var _held_label: Label
 var _carried_label: Label
@@ -54,8 +60,12 @@ var _now := 0  # the physics frame of the last tick(), bank() or show_death(): w
 var _seen := Vector2i.ZERO
 var _count_at := -1  # the physics frame of the death being counted; -1 none
 var _count_from := Vector2i.ZERO  # _seen at that death
-var _emptied_held := false  # a death took every ember this row showed: its icon is an outline while it reads 0
+var _emptied_held := false  # a death took every ember this row showed: its icon is to be an outline while it reads 0
 var _emptied_carried := false
+## What is drawn: the icon as its outline. They follow the two flags above through _tick_icons(),
+## which holds every change of picture FLICKER_TICKS after the last one.
+var _hollow_held := false
+var _hollow_carried := false
 
 
 func _ready() -> void:
@@ -83,9 +93,11 @@ func show_held(held: int) -> void:
 
 
 ## DiveState.carried_changed. A lower count is no bank (a death's cost, a rest's deposit, a new
-## dive, a load): it ends every flight and shows the count. The same or a higher one shows the
-## count less what is still in the air, and flights go on. A bank arrives here first (the dive
-## adds at `banked`) and at bank() second, on the same tick, before anything is drawn.
+## dive, a load): it ends every flight and shows the count (after a death's cost show_death()
+## follows on the same tick and counts down to it from the number that was on screen). The same or
+## a higher one shows the count less what is still in the air, and flights go on. A bank arrives
+## here first (the dive adds at `banked`) and at bank() second, on the same tick, before anything
+## is drawn.
 func show_carried(carried: int) -> void:
 	if carried < _carried and not _flights.is_empty():
 		_flights.clear()
@@ -105,29 +117,51 @@ func show_death(cost: Dictionary, now: int) -> void:
 	var lost: bool = cost.held_lost + cost.carried_cached + cost.carried_lost > 0
 	_emptied_held = lost and _seen.x > 0 and _held == 0
 	_emptied_carried = lost and _seen.y > 0 and _carried == 0
-	if not Fx.reduced_motion():  # UX-DR127: under it the true values and the outlines stand at once
+	if not Fx.reduced_motion():  # UX-DR127: under it the true values stand at once
 		_count_from = _seen
 		_count_at = now
 	_show_held()
 	_show_carried()
-	queue_redraw()
+	queue_redraw()  # the flights are gone; with no count the outlines come from this frame's tick()
 
 
-## A new life (Gutters.bind_player()): nothing of the last one's death is left.
+## A new life (Gutters.bind_player()): the numbers are its own at once. The outlines go on the next
+## tick(), or FLICKER_TICKS after they appeared when the restart came sooner (code review of 1.29:
+## the earliest restart is 6 ticks after the outline, and with the flicker before the death that
+## was four changes of one icon inside a second, measured). Nothing is drawn anew here: the swap
+## runs after this frame's tick, and a picture changed now would be on screen a frame before the
+## tick it is stamped with.
 func clear_death() -> void:
-	if _emptied_held:
-		_still(_now + 1)  # the swap runs after this frame's tick: the ember is back from the next one
 	_emptied_held = false
 	_emptied_carried = false
 	_end_count()
-	queue_redraw()
 
 
-## The held icon changes between the ember and its outline: the flicker starts over from the still
-## ember, FLICKER_TICKS after this change at the earliest.
-func _still(now: int) -> void:
-	_frame = 0
-	_frame_at = now
+## The two icons' pictures, on one clock: the held ember's flicker, and an emptied row's outline
+## coming or going (both rows together). A change waits until FLICKER_TICKS after the last one,
+## whatever that was, so no icon changes more than 3 times in a second (DESIGN, Ember counter;
+## NFR8). While a death is counted, and under an outline or one that is due, the flicker stands
+## still: the next change is the outline's. Called by tick() alone, so every change is made on a
+## physics tick, drawn with it and stamped with its number.
+func _tick_icons(now: int) -> void:
+	var counting := _count_at >= 0
+	var hollow_held := _emptied_held and not counting and _held == 0
+	var hollow_carried := _emptied_carried and not counting and _carried == 0
+	if hollow_held != _hollow_held or hollow_carried != _hollow_carried:
+		if now - _frame_at >= Fx.FLICKER_TICKS:
+			_hollow_held = hollow_held
+			_hollow_carried = hollow_carried
+			_frame = 0  # the flicker starts over from the still ember
+			_frame_at = now
+			queue_redraw()
+		return
+	if counting or _hollow_held:
+		return
+	var next := Fx.flicker_next(_frame, now - _frame_at, _held > 0)
+	if next != _frame:
+		_frame = next
+		_frame_at = now
+		queue_redraw()
 
 
 func _end_count() -> void:
@@ -244,27 +278,19 @@ func _box(label: Label, at: Vector2, width: int) -> void:
 		label.reset_physics_interpolation()
 
 
-## Once per physics tick, with the frame number: the flicker (Fx.flicker_next() holds the rate and
-## reads reduce flashing), a death's count and the flight. Redraws on a change of the flicker's
-## frame, on the count's last tick (the icons empty) and on every tick while an ember is in the air,
-## the tick the last one lands included.
-## While a death is counted the ember stands still: the icon it ends in may be the outline, and a
-## flicker a few ticks before it would be two changes of one icon in a row.
+## Once per physics tick, with the frame number: a death's count, the icons' pictures
+## (_tick_icons(): the flicker, whose rate Fx.flicker_next() holds and which reads reduce flashing,
+## and the outlines) and the flight. Redraws on a change of an icon's picture and on every tick
+## while an ember is in the air, the tick the last one lands included.
 func tick(now: int) -> void:
-	var next := _frame if _count_at >= 0 else Fx.flicker_next(_frame, now - _frame_at, _held > 0)
-	if next != _frame:
-		_frame = next
-		_frame_at = now
-		queue_redraw()
 	_now = now
 	if _count_at >= 0:
 		if now - _count_at >= COUNT_TICKS:
-			if _emptied_held:
-				_still(now)
 			_end_count()
 		else:
 			_show_held()
 			_show_carried()
+	_tick_icons(now)
 	_tick_flights(now)
 	_seen = Vector2i(_held_now(), _carried_now())
 
@@ -282,12 +308,9 @@ func _tick_flights(now: int) -> void:
 ## Every rect drawn now, {rect, color} in screen pixels: the two row icons, then flying()'s.
 func shapes() -> Array[Dictionary]:
 	var out: Array[Dictionary] = []
-	# An emptied row is an outline once its count is over, and only while it still reads 0.
-	var counting := _count_at >= 0
-	var held_grid := HudArt.EMBER_FLICKER if _frame == 1 else HudArt.EMBER
-	if _emptied_held and not counting and _held == 0:
-		held_grid = HudArt.EMBER_EMPTY
-	var carried_grid := HudArt.EMBER_EMPTY if _emptied_carried and not counting and _carried == 0 else HudArt.EMBER
+	# An emptied row is an outline once its count is over (_tick_icons()).
+	var held_grid := HudArt.EMBER_EMPTY if _hollow_held else HudArt.EMBER_FLICKER if _frame == 1 else HudArt.EMBER
+	var carried_grid := HudArt.EMBER_EMPTY if _hollow_carried else HudArt.EMBER
 	var x := HudArt.BLOCK_X if _stacked else HudArt.EMBER_X
 	var cell := HudArt.BLOCK_SCALE if _stacked else 1
 	HudArt.add(out, HudArt.runs(held_grid, Vector2i(x, HudArt.BLOCK_HELD_Y if _stacked else HudArt.HELD_Y), cell), Palettes.AMBER)

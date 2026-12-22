@@ -109,12 +109,22 @@ class FrameWatch extends Node:
 			to.append(f)
 		_last = f
 
-	## The fewest ticks between two changes, less the ones that leave `skip` (a frame).
-	func closest(skip: int) -> int:
+	## The fewest ticks between two changes.
+	func closest() -> int:
 		var best := 9999
 		for i in range(1, changes.size()):
-			if to[i - 1] != skip:
-				best = mini(best, changes[i] - changes[i - 1])
+			best = mini(best, changes[i] - changes[i - 1])
+		return best
+
+	## The most changes inside any `window` ticks.
+	func most(window: int) -> int:
+		var best := 0
+		for i in changes.size():
+			var n := 0
+			for j in range(i, changes.size()):
+				if changes[j] < changes[i] + window:
+					n += 1
+			best = maxi(best, n)
 		return best
 
 
@@ -1262,17 +1272,30 @@ func test_flicker() -> void:
 	await frames(FLICKER_GAP * 4)
 	check(watch.frames.slice(FLICKER_GAP + 1).all(func(f: int) -> bool: return f == 0), "reduce flashing switched on mid-flicker: the still ember within %d ticks, and it stays, with embers held" % FLICKER_GAP)
 	Game.settings.set_value(&"reduce_flashing", false)
-	# A death and a respawn: the flicker's clock is not the life's. The flicker stands still while the
-	# death is counted and the row ends as an outline (Story 1.29); the next life, a cut of the whole
-	# room, makes it the ember again.
-	var on_flicker: bool = await _until(func() -> bool: return watch.frames[-1] == 1, FLICKER_GAP * 3)
+	# A death and a respawn: the icon's clock is not the life's. The flicker stands still while the
+	# death is counted and the row ends as an outline (Story 1.29); the next life comes at the
+	# earliest tick, 6 after the outline, and the ember is back only when the icon's clock allows
+	# (code review of 1.29: with no wait this was four changes inside one second).
+	var on_flicker: bool = await _until(func() -> bool: return watch.changes.size() > 0 and Engine.get_physics_frames() - watch.changes[-1] <= 1 and watch.frames[-1] == 1, FLICKER_GAP * 3)
 	p.die()
-	check(await _await_respawn(1) and on_flicker, "(premise) a death and a respawn, the death with the icon on its flicker frame")
+	check(await _await_respawn(1) and on_flicker, "(premise) a death and a respawn at the earliest tick, the death right after a change to the flicker frame")
 	_p().set_physics_process(false)
 	_p().chain.add_hit()
 	await frames(FLICKER_GAP * 3)
 	check(watch.to.count(2) == 1 and watch.to.count(-1) == 0, "(premise) the death emptied the row once (%s)" % [watch.to])
-	check(watch.closest(2) >= FLICKER_GAP, "through all of it (hits, a bank, reduce flashing, a death, a respawn) no two changes were under %d ticks apart, but for the new life's ember over the last one's outline (closest %d, %d changes)" % [FLICKER_GAP, watch.closest(2), watch.changes.size()])
+	# The same under reduced motion: no count, so the outline is due on the death's own tick.
+	Game.settings.set_value(&"reduced_motion", true)
+	var lives := _spawned.size()
+	var just_changed: bool = await _until(func() -> bool: return Engine.get_physics_frames() - watch.changes[-1] <= 1 and watch.frames[-1] == 1, FLICKER_GAP * 3)
+	_p().die()
+	check(await _await_respawn(lives) and just_changed, "(premise) under reduced motion: a death right after a change to the flicker frame, and a respawn at the earliest tick")
+	_p().set_physics_process(false)
+	_p().chain.add_hit()
+	await frames(FLICKER_GAP * 3)
+	Game.settings.set_value(&"reduced_motion", false)
+	check(watch.to.count(2) == 2 and watch.to.count(-1) == 0, "(premise) that death emptied the row too (%s)" % [watch.to])
+	check(watch.closest() >= FLICKER_GAP, "through all of it (hits, a bank, reduce flashing, two deaths, one under reduced motion, each with the earliest respawn) no two changes of the icon were under %d ticks apart (closest %d, %d changes)" % [FLICKER_GAP, watch.closest(), watch.changes.size()])
+	check(watch.most(60) <= 3, "...and never more than 3 inside one second (DESIGN, Ember counter; NFR8; most %d)" % watch.most(60))
 	watch.queue_free()
 	await _free_world()
 

@@ -1582,6 +1582,7 @@ func test_no_bank() -> void:
 			"a death":
 				want = 0  # Normal: the carried embers drop as a cache, the held ones are lost
 				row_want = _carried_text()
+				check(row_want != str(want), "(premise) the carried row read %s before the death, not the %d it counts down to" % [row_want, want])
 				p.die()
 		var row := _carried_text()
 		var air := _embers().in_flight()

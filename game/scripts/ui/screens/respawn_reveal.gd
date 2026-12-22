@@ -2,9 +2,11 @@ class_name RespawnReveal
 extends Control
 ## The next life opens as a circle of light from the diver (Story 1.29; sonlm's look, 2026-12-22: the
 ## cut from the death card to the new room was "too sudden", and "I did not know where I was"). The
-## play area stays as dark as the card left it and the circle, first just round the diver, grows over
-## all of it. It follows the diver, who can act from the first tick; the side bars are never covered.
-## ScreenRouter opens it in place of the death card and closes it on `finished`.
+## play area stays dark (at DARK, a step darker than the card's dim) and the circle, first just round
+## the diver, grows over all of it. It follows the diver, who can act from the first tick: behind a
+## diver who jumps away at once the dark comes back for a few ticks, until the circle has grown
+## past it (measured in the code review of 1.29: 536 of the 97,200 pixels). The side bars are never
+## covered. ScreenRouter opens it in place of the death card and closes it on `finished`.
 
 signal finished
 
@@ -14,10 +16,15 @@ const DARK := 0.9  ## alpha of the zone surface outside the circle: darker than 
 
 var _world: World
 var _t := 0
+## Fx.reduced_motion() when it opened: the whole play area fades in and there is no circle. Read
+## once: a setting changed while it runs (a pause and Options, Stories 1.34 and 1.36) would swap the
+## two pictures mid-way, and pixels already clear would go dark again.
+var _fade := false
 
 
 func setup(world: World) -> void:
 	_world = world
+	_fade = Fx.reduced_motion()
 	set_anchors_and_offsets_preset(Control.PRESET_FULL_RECT)
 	mouse_filter = Control.MOUSE_FILTER_IGNORE
 
@@ -45,7 +52,7 @@ func shapes() -> Array[Dictionary]:
 		return out
 	var area := Rect2i(HudArt.PLAY_X, 0, HudArt.PLAY_END - HudArt.PLAY_X, HudArt.VIEW_H)
 	var surface := Game.palette.color(Palettes.Role.SURFACE)
-	if Fx.reduced_motion():
+	if _fade:
 		out.append({"rect": Rect2(area), "color": Color(surface, DARK * (1.0 - part))})
 		return out
 	var dark := Color(surface, DARK)

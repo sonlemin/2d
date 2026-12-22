@@ -232,8 +232,9 @@ func meta() -> Dictionary:
 
 
 ## JSON-ready (D4). Flags and visited rooms are the ids, sorted as Strings (see _sorted_ids()).
-## The fraction of a second of play time is not saved. The death log is a deep copy: Game keeps this
-## dictionary as its resume snapshot, and a later death must not reach it (Story 1.29).
+## The fraction of a second of play time is not saved. The death log is a deep copy (Story 1.29):
+## nothing a caller does with this dictionary reaches the slot's own log, and no later death
+## reaches the dictionary. (`Game` keeps only the resume keys' part of it, and the log is not one.)
 func to_dict() -> Dictionary:
 	return {"best_chain": best_chain, "deaths": deaths, "difficulty": String(difficulty),
 			"flags": _sorted_ids(_flags), "visited": _sorted_ids(_visited),
@@ -273,6 +274,11 @@ func from_dict(d: Dictionary) -> bool:
 	clean = _read_ids(d.get("visited"), visited) and clean
 	clean = d.has("cache") and _read_cache(d.get("cache"), cache) and clean
 	clean = _read_deaths(d.get("death_log"), fallen) and clean
+	# record_death() counts every death it logs, so a log longer than the count is a damaged or
+	# hand-edited file: the count is raised to the log, never an entry dropped (code review of 1.29).
+	if fallen.size() > maxi(died, 0):
+		died = fallen.size()
+		clean = false
 	_assign(maxi(best, 0), maxi(died, 0), StringName(tier) if tier_ok else DEFAULT_DIFFICULTY, flags, visited,
 			maxi(played, 0), maxi(deep, 0), StringName(room) if point_ok else &"", StringName(entry) if point_ok else &"",
 			maxi(safe, 0), cache.get("room", &""), cache.get("pos", Vector2.ZERO), cache.get("amount", 0), fallen)

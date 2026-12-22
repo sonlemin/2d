@@ -487,8 +487,8 @@ func _on_chain_banked(_links: int, embers: int, at: Vector2) -> void:
 
 func _on_player_died() -> void:
 	# D3: the tier turns the held embers and the carried ones into carried, a cache or nothing.
-	# What it cost is kept for last_death_cost(): the gutter's rows show it at once (Story 1.25)
-	# and the death card names it (Story 1.29). No popup since Story 1.26.
+	# What it cost is kept for last_death_cost(): the gutter's rows count down to it and the death
+	# card names it (Story 1.29, through player_died below). No popup since Story 1.26.
 	_last_death = Game.slot.apply_death(Game.dive, _player.held_at_death, _room.id, _room.floor_spot(_safe_pos))
 	Game.slot.record_death(_player.death_cause, _room.id)
 	_death_ticks = 0
@@ -502,9 +502,11 @@ func death_ticks() -> int:
 
 
 ## The death card's command: the respawn now. False, and nothing happens, before the lock is over,
-## while the player lives, and once the respawn is on its way (the wait's last tick included).
+## while the player lives, once the respawn is on its way (the wait's last tick included), and in a
+## paused tree: the count stands still there, so the wait is not over (D1: World owns the wait; the
+## UI layer runs on in a pause and could ask).
 func skip_death() -> bool:
-	if _death_ticks < DEATH_LOCK_TICKS:
+	if _death_ticks < DEATH_LOCK_TICKS or get_tree().paused:
 		return false
 	_respawn()
 	return true

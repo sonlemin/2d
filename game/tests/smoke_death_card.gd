@@ -32,7 +32,10 @@ const CLOSERS: Array[StringName] = [&"jump", &"attack"]  ## the only two that cl
 const QUIET_TICKS := 24  ## 0.4 s with every gameplay button up before a press may close it
 const REVEAL_TICKS := 30  ## 0.5 s: the circle of light that opens from the diver in the new life
 const REVEAL_R0 := 24  ## px, its radius on the first tick
+const REVEAL_DARK := 0.9  ## the dark outside it: the zone's surface at 90% (decision log, 2026-12-22)
 const COUNT_TICKS := 30  ## UX-DR84: 500 ms
+const ICON_GAP := 20  ## DESIGN, Ember counter: an icon's picture changes at most once per 20 ticks, 3 a second
+const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]  ## the arrows: they never close the card (sonlm, 2026-12-22)
 const AMBER := "#ffd27a"
 ## The ember icons as the mock draws them, and where: [x, held y, carried y, cell] side by side and stacked.
 const EMBER := [".XXX.", "XXXXX", "XXXXX", "XXXXX", ".XXX."]
@@ -59,12 +62,14 @@ func run() -> void:
 	await test_held_buttons()
 	await test_fresh_press()
 	await test_leftover_presses()
+	await test_arrow_keys()
 	await test_reveal()
 	await test_reveal_rules()
 	await test_pause_and_backstop()
 	await test_ember_count()
 	await test_ember_count_starts()
 	await test_ember_count_ends()
+	await test_icon_clock()
 	Game.reset_for_tests()
 	print("SMOKE PASS" if _failures == 0 else "SMOKE FAILED (%d)" % _failures)
 
@@ -150,6 +155,10 @@ func test_skip_command() -> void:
 		await get_tree().physics_frame
 	check(refused == LOCK_TICKS and _spawned.size() == 1, "...and on every tick of the %d-tick lock (refused %d)" % [LOCK_TICKS, refused])
 	check(_world.death_ticks() == LOCK_TICKS, "(premise) the count stands at %d" % _world.death_ticks())
+	get_tree().paused = true
+	var in_pause := _world.skip_death()
+	get_tree().paused = false
+	check(not in_pause and _world.death_ticks() == LOCK_TICKS, "in a paused tree it is refused though the lock is over: the wait stands still there (D1)")
 	var first := _world.skip_death()
 	var second := _world.skip_death()
 	check(first and not second, "at tick %d it is taken, and a second call in the same frame is refused (got %s, %s)" % [LOCK_TICKS, first, second])
@@ -401,6 +410,85 @@ func test_fresh_press() -> void:
 	await _free_world()
 
 
+## A key event of `action`, as the InputMap binds it: the one a move action shares (`arrow` true) or
+## one no other move action has. Null when the action has none.
+func _key_of(action: StringName, arrow: bool) -> InputEventKey:
+	for ev: InputEvent in InputMap.action_get_events(action):
+		var key := ev as InputEventKey
+		if key == null:
+			continue
+		var shared := MOVES.any(func(m: StringName) -> bool: return m != action and InputMap.action_get_events(m).any(
+				func(o: InputEvent) -> bool: return o is InputEventKey and (o as InputEventKey).physical_keycode == key.physical_keycode))
+		if shared == arrow:
+			return key
+	return null
+
+
+func _send_key(key: InputEventKey, down: bool) -> void:
+	var ev := key.duplicate() as InputEventKey
+	ev.pressed = down
+	Input.parse_input_event(ev)
+
+
+## Waits until a key event sent with _send_key() has reached the game and one whole physics tick has
+## run after it. The engine hands such an event over between two iterations of its main loop, and
+## after a slow frame one iteration runs several physics ticks: probed on 4.7.2, a press arrives 1
+## tick after it is sent, 3 after a 60 ms frame and 7 after 120 ms. A wait counted in ticks alone can
+## end before the card saw the key (it did once, under load, at the code review of 1.29).
+func _keys_seen() -> void:
+	await get_tree().process_frame  # the rest of this iteration
+	await get_tree().process_frame  # the next one: the event was handed over before it began
+	await frames(2)  # a whole tick after that, with its deferred respawn
+
+
+## "The arrows never close it. Z or X closes it" (sonlm, 2026-12-22), with real key events: the Up
+## arrow is bound to Jump as well as to move_up, which no action press can show (code review of
+## 1.29: Up closed the card).
+func test_arrow_keys() -> void:
+	var up := _key_of(&"jump", true)
+	var jump := _key_of(&"jump", false)
+	var attack := _key_of(&"attack", false)
+	var left := _key_of(&"move_left", false)
+	check(up != null and jump != null and attack != null and left != null, "(premise) Jump has a key it shares with a move action (the Up arrow) and one of its own, Attack and move_left have their own")
+	if up == null or jump == null or attack == null or left == null:
+		return
+	for c: Array in [[up, false, "the arrow that is also bound to Jump"], [left, false, "an arrow"], [jump, true, "Jump's own key"], [attack, true, "Attack's key"]]:
+		var key: InputEventKey = c[0]
+		await _boot()
+		_p().die(&"spikes")
+		await frames(60)  # past the lock, with the hands off for more than 0.4 s
+		_send_key(key, true)
+		await _keys_seen()
+		var held_down := Input.is_action_pressed(&"jump") or Input.is_action_pressed(&"attack") or Input.is_action_pressed(&"move_left")
+		_send_key(key, false)
+		await _keys_seen()
+		check(held_down, "(premise) the key event reached the game: its action was down")
+		check((_spawned.size() == 2) == c[1], "%s (%s), pressed with quiet hands after the lock: %s (lives %d)" % [c[2], key.as_text_physical_keycode(), "closes the card" if c[1] else "the card stays", _spawned.size()])
+		if not c[1]:
+			_send_key(jump, true)
+			await _keys_seen()
+			_send_key(jump, false)
+			await _keys_seen()
+			check(_spawned.size() == 2, "...and Jump's own key still closes it afterwards")
+		check(not ACTIONS.any(func(a: StringName) -> bool: return Input.is_action_pressed(a)), "(premise) every key is up again before the next case")
+		await _free_world()
+	# By action: a close press on the tick a move action goes down too is the arrow's, not a close.
+	await _boot()
+	_p().die(&"spikes")
+	await frames(60)
+	Input.action_press(&"move_up")
+	Input.action_press(&"jump")
+	await frames(3)
+	check(_spawned.size() == 1, "Jump and a move action pressed on one tick: the card stays")
+	_release_all()
+	await frames(2)
+	Input.action_press(&"jump")
+	await frames(3)
+	check(_spawned.size() == 2, "...and Jump alone closes it")
+	_release_all()
+	await _free_world()
+
+
 ## sonlm's look (2026-12-22): "It closed by accident". Presses left over from play never close it,
 ## whatever they are, until every button has been up together for 0.4 s.
 func test_leftover_presses() -> void:
@@ -487,15 +575,16 @@ func test_reveal() -> void:
 	check(_card() != null and not _card() is DeathCard and _card().get_child_count() == 0, "the new life opens under a screen with no text")
 	var open := []  # how many of the 97200 play-area pixels are clear, tick by tick
 	var round_ok := true
-	# open[i] is read at the start of a physics frame, before its tick: i - 1 ticks are over.
-	for i in REVEAL_TICKS + 2:
+	# open[i] is read at the start of a physics frame, before its tick: i ticks are over.
+	for i in REVEAL_TICKS + 1:
 		var dark := _dark()
 		check(not dark.has(&"bad"), "tick %d: whole pixels, none drawn twice, none over the side bars" % i) if i in [0, 10, 29] else null
 		if i == 0:
-			var alphas := {}
-			for px: Variant in dark:
-				alphas[dark[px]] = true
-			check(alphas.size() == 1, "one even dark (alphas %s)" % [alphas.keys()])
+			var want := Color(Color(ZONES[&"violet"][1] as String), REVEAL_DARK)
+			var colours := {}
+			for s: Dictionary in _card().shapes():
+				colours[(s.color as Color).to_html()] = true
+			check(colours.keys() == [want.to_html()], "one even dark, the zone's surface at %d%% (colours %s)" % [roundi(REVEAL_DARK * 100), colours.keys()])
 			for x in range(60, 420):
 				for y in 270:
 					var d := Vector2(x + 0.5, y + 0.5).distance_to(Vector2(at))
@@ -505,16 +594,19 @@ func test_reveal() -> void:
 		await get_tree().physics_frame
 	check(round_ok, "on the first tick a circle of %d px around the diver is clear and the rest is dark" % REVEAL_R0)
 	var grows := range(1, open.size()).all(func(i: int) -> bool: return open[i] >= open[i - 1])
-	check(grows and open[0] < 3000 and open[REVEAL_TICKS / 2 + 1] < 97200 / 2 and open[REVEAL_TICKS] < 97200 and open[REVEAL_TICKS + 1] == 97200, "it only grows, slow then fast, and the whole play area is clear on tick %d (clear px %d, %d, %d, %d)" % [REVEAL_TICKS, open[0], open[REVEAL_TICKS / 2 + 1], open[REVEAL_TICKS], open[REVEAL_TICKS + 1]])
+	check(grows and open[0] < 3000 and open[REVEAL_TICKS / 2] < 97200 / 2 and open[REVEAL_TICKS - 1] < 97200 and open[REVEAL_TICKS] == 97200, "it only grows, slow then fast, and the whole play area is clear after tick %d and not one sooner (clear px %d, %d, %d, %d)" % [REVEAL_TICKS, open[0], open[REVEAL_TICKS / 2], open[REVEAL_TICKS - 1], open[REVEAL_TICKS]])
 	await frames(2)
 	check(_card() == null, "...and nothing of it is left")
 	await _free_world()
 
 
-## Until the deferred rebuild has run: the reveal's first picture, before any tick of the new life.
+## Until the deferred rebuild has run: the reveal's first picture, at the start of the new life's
+## first physics frame, before any tick of it. On physics_frame, never process_frame: after a slow
+## frame one loop iteration runs several physics steps, and the reveal has ticked before the next
+## process frame comes (probed in the code review of 1.29: 2 ticks after a 60 ms frame, 6 after 120).
 func _new_life_built() -> void:
 	while _spawned.size() < 2:
-		await get_tree().process_frame
+		await get_tree().physics_frame
 
 
 func test_reveal_rules() -> void:
@@ -526,13 +618,14 @@ func test_reveal_rules() -> void:
 	_world.skip_death()
 	await _new_life_built()
 	var from := _p().global_position.x
-	await frames(14)
+	await frames(8)  # early: the circle has not reached the play area's edge, which would cut one side
 	var at := Vector2i(_world.view_position(_p().global_position).round())
 	var dark := _dark()
 	check(_p().global_position.x > from + 5.0 and not dark.is_empty(), "the diver walks while it opens (%.1f px)" % (_p().global_position.x - from))
 	var left := range(60, at.x).filter(func(x: int) -> bool: return not dark.has(Vector2i(x, at.y))).size()
 	var right := range(at.x, 420).filter(func(x: int) -> bool: return not dark.has(Vector2i(x, at.y))).size()
-	check(absi(left - right) <= 8 or left == at.x - 60, "...and stays in its middle (%d px clear to the left, %d to the right)" % [left, right])
+	check(left < at.x - 60 and right < 420 - at.x, "(premise) the play area's edge cuts neither side of the circle (%d and %d px clear)" % [left, right])
+	check(absi(left - right) <= 2, "...and stays in its middle (%d px clear to the left, %d to the right)" % [left, right])
 	_release_all()
 	# A death while it opens: the card, at once.
 	_p().die(&"lurker")
@@ -565,11 +658,29 @@ func test_reveal_rules() -> void:
 		whole = whole and px.size() == 360 * 270
 		alphas.append(px.get(Vector2i(100, 100), 0.0))
 		await get_tree().physics_frame
-	var falls := range(1, alphas.size()).all(func(i: int) -> bool: return alphas[i] < alphas[i - 1] or i == 1)
-	check(whole and falls and alphas[0] > 0.5 and alphas[-1] < 0.1, "reduced motion: the whole play area fades in, no circle (alpha %.2f to %.2f)" % [alphas[0], alphas[-1]])
+	var falls := range(1, alphas.size()).all(func(i: int) -> bool: return alphas[i] < alphas[i - 1])
+	check(whole and falls and is_equal_approx(alphas[0], REVEAL_DARK) and alphas[-1] < 0.1, "reduced motion: the whole play area fades in from the same dark, no circle (alpha %.2f to %.2f)" % [alphas[0], alphas[-1]])
 	await frames(3)
 	check(_card() == null, "...and ends too")
 	await _free_world()
+	# The picture is chosen when it opens: a setting changed while it runs swaps nothing (a pause and
+	# Options, Stories 1.34 and 1.36; pixels already clear would go dark again).
+	for fade: bool in [false, true]:
+		await _boot()
+		Game.settings.set_value(&"reduced_motion", fade)
+		_p().die(&"spikes")
+		await frames(LOCK_TICKS)
+		_world.skip_death()
+		await _new_life_built()
+		await frames(8)
+		var dark_before := _dark().size()
+		Game.settings.set_value(&"reduced_motion", not fade)
+		await frames(4)
+		var dark_after := _dark().size()
+		var all_px := 360 * 270
+		check((dark_before == all_px and dark_after == all_px) if fade else (dark_before < all_px and dark_after < dark_before),
+				"reduced motion switched %s while it opens: it stays %s (%d dark px, then %d)" % ["off" if fade else "on", "the whole-area fade" if fade else "a circle that grows", dark_before, dark_after])
+		await _free_world()
 	# The first life of a session has no card before it and no reveal.
 	await _boot()
 	check(_card() == null, "the first life opens with no reveal")
@@ -728,12 +839,82 @@ func test_ember_count_starts() -> void:
 	await frames(COUNT_TICKS + 2)
 	check(_counts() == ["+0", "0"] and _icons() == ["solid", "solid"], "a death with nothing to lose: +0 and 0, both icons solid (got %s, %s)" % [_counts(), _icons()])
 	await _free_world()
-	# UX-DR127: no count under reduced motion.
+	# UX-DR127: no count under reduced motion. The outlines come with the numbers when the icons'
+	# clock allows: here the flicker never ran (reduce flashing), and below nothing was held.
 	await _boot()
 	Game.settings.set_value(&"reduced_motion", true)
+	Game.settings.set_value(&"reduce_flashing", true)
 	await _die_holding(&"normal")
 	await frames(1)
-	check(_counts() == ["+0", "0"] and _icons()[1] == "outline", "reduced motion: the new values and the outlines on the death's own tick (got %s, %s)" % [_counts(), _icons()])
+	check(_counts() == ["+0", "0"] and _icons() == ["outline", "outline"], "reduced motion, the ember still: the new values and both outlines on the death's own tick (got %s, %s)" % [_counts(), _icons()])
+	await _free_world()
+	await _boot()
+	Game.settings.set_value(&"reduced_motion", true)
+	await _die_holding(&"normal", 0, 30)
+	await frames(1)
+	check(_counts() == ["+0", "0"] and _icons() == ["solid", "outline"], "reduced motion, nothing held: the carried row is empty and outlined on the death's own tick (got %s, %s)" % [_counts(), _icons()])
+	await _free_world()
+
+
+## The two icons keep the ember counter's own rule whatever asks for the change: one change of
+## picture per 20 ticks (DESIGN; NFR8). Code review of 1.29 measured four changes of the held icon
+## inside a second around the earliest restart, and under reduced motion.
+func test_icon_clock() -> void:
+	# The restart at four moments, counted from the outlines: the earliest (6 ticks after them), one
+	# tick before the icons' clock allows a change, on that tick, and long after.
+	var icons := []  # the two icons, tick by tick from the death
+	var together := true
+	for c: Array in [[0, 6, "the earliest restart"], [49, 19, "a restart one tick before the icons may change"],
+			[50, 20, "a restart on the tick the icons may change"], [70, 40, "a late restart"]]:
+		var first: int = c[0]  # the first tick the restart is asked on; World takes none before tick 36
+		await _boot()
+		await _die_holding(&"normal")
+		icons.clear()
+		var spawn_at := -1
+		var spawn_rows := []
+		var spawn_icons := []
+		for i in 95:
+			if i >= first:
+				_world.skip_death()
+			await get_tree().physics_frame
+			icons.append(_icons())
+			if spawn_at < 0 and _spawned.size() == 2:
+				spawn_at = i
+				Game.dive.add_carried(5)  # the new life's own number, at once
+				spawn_rows = _counts()
+				spawn_icons = _icons()
+		var out_at := icons.find(["outline", "outline"])
+		var solid_at := icons.find(["solid", "solid"], maxi(out_at, 0))
+		together = icons.all(func(pair: Array) -> bool: return (pair[0] == "outline") == (pair[1] == "outline"))
+		var gap := spawn_at - out_at
+		check(out_at >= 0 and gap == c[1], "(premise) %s: the next life came %d ticks after the outlines (the icons' gap is %d)" % [c[2], gap, ICON_GAP])
+		# A change is made on a tick, so the embers are back on the new life's first tick at the soonest.
+		check(solid_at - out_at == maxi(ICON_GAP, gap + 1) and together, "...both outlines stay until %d ticks after they came, then both embers are back together (outlines at %d, embers at %d)" % [maxi(ICON_GAP, gap + 1), out_at, solid_at])
+		check(spawn_rows == ["+0", "5"] and spawn_icons == ["outline", "outline"], "...and no number waits for them: the new life's rows read +0 and 5 on its first tick (got %s, icons %s)" % [spawn_rows, spawn_icons])
+		await _free_world()
+	# Reduced motion, a death 3 ticks after a flicker change: no count, so the outlines are due at
+	# once, and they wait for the icon's clock.
+	await _boot()
+	Game.settings.set_value(&"reduced_motion", true)
+	Game.slot.set_difficulty(&"normal")
+	_p().set_physics_process(false)
+	Game.dive.add_carried(30)
+	for i in 3:
+		_p().chain.add_hit()
+	icons.clear()
+	for i in 3:
+		await get_tree().physics_frame
+		icons.append(_icons())
+	_p().die(&"spikes")
+	var rows := _counts()
+	for i in 30:
+		await get_tree().physics_frame
+		icons.append(_icons())
+	var flick_at := icons.find(["?", "solid"])  # the flicker frame is neither grid of this test
+	var out_at := icons.find(["outline", "outline"])
+	together = icons.all(func(pair: Array) -> bool: return (pair[0] == "outline") == (pair[1] == "outline"))
+	check(flick_at == 0 and rows == ["+0", "0"], "(premise) reduced motion: the ember flickered 3 ticks before the death, and the rows read +0 and 0 on the death's own tick (got %s)" % [rows])
+	check(out_at - flick_at == ICON_GAP and together, "...and both outlines come %d ticks after that flicker change, together, not on the death's tick (flicker at %d, outlines at %d)" % [ICON_GAP, flick_at, out_at])
 	await _free_world()
 
 

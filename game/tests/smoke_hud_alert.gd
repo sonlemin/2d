@@ -15,7 +15,6 @@ extends Node
 ## (the room ticks before the camera rig, and the rig before the UI layer); what it reads after
 ## the next await is that tick's picture, drawn with `now` = Engine.get_physics_frames() - 1.
 
-const Respawn := preload("res://tests/respawn.gd")
 const WorldScene := preload("res://scenes/world/world.tscn")
 const LurkerScene := preload("res://scenes/actors/lurker.tscn")
 const Spec := preload("res://tests/spec.gd")

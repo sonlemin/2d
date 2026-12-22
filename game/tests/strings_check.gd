@@ -35,6 +35,26 @@ const FORMATS := {"POPUP_BANK": ["%d", "%d"]}
 ## UX-DR81, NR8 (Story 1.29): px one row of the death card has, 16 px inside the 360 px play area on
 ## each side. This check's own number: it never reads DeathCard.TEXT_W.
 const DEATH_ROW_W := 328
+## The death card's words as sonlm approved or kept them (2026-12-22; `narrative-design.md`, Voice
+## Anchors), this check's own copy: the card's test reads the same table the card does, so nothing
+## else would see two rows swapped or a line reworded (code review of 1.29). A line changes here
+## and in the CSV together, with sonlm's new words: the three first rows of the Crawler, the Hoverer
+## and the Spikes are "kept for now" and may change (sonlm at the review). A new DEATH_ row is added
+## here once sonlm has approved it.
+const DEATH_TEXTS := {
+	"DEATH_CRAWLER_WALKER_LINE": "Crawler. It walks its shift and sees no one.",
+	"DEATH_CRAWLER_WALKER_TIP": "Strike twice, or leave its ledge.",
+	"DEATH_CRAWLER_HOVERER_LINE": "Hoverer. It swings like a loose hook.",
+	"DEATH_CRAWLER_HOVERER_TIP": "Stay above it, and strike down.",
+	"DEATH_LURKER_LINE": "Lurker. A bright lamp wakes the wall.",
+	"DEATH_LURKER_TIP": "When its eyes open, land or go dark.",
+	"DEATH_SPIKES_LINE": "Spikes. Old iron keeps its edge.",
+	"DEATH_SPIKES_TIP": "Steer for a clear ledge.",
+	"DEATH_UNKNOWN_LINE": "The pit. It leaves no mark.",
+	"DEATH_TIER_NORMAL": "Embers left below. Once.",
+	"DEATH_TIER_HARD": "Nothing left below.",
+	"DEATH_CACHE_GONE": "The old cache went dark.",
+}
 ## One GDScript format conversion (%d, %s, %.1f, %02d …).
 const CONVERSION := "%[-+0-9.*]*[sdcfvxXo]"
 
@@ -230,6 +250,27 @@ static func check_death_rows(rows: Array, font: Font) -> Array[String]:
 		var w := ceili(font.get_string_size(text, HORIZONTAL_ALIGNMENT_LEFT, -1, TextStyle.SIZE).x)
 		if w > DEATH_ROW_W:
 			errors.append("row %d: %s is %d px wide, over the death card's %d (NR8)" % [i + 1, row[0], w, DEATH_ROW_W])
+	return errors
+
+
+## Every DEATH_ row says what `approved` says for its key, and every key of `approved` has a row:
+## the death card's words are sonlm's, and a row that is new, gone or reworded shows here.
+static func check_death_texts(rows: Array, approved: Dictionary) -> Array[String]:
+	var errors: Array[String] = []
+	var seen := {}
+	for i in range(1, rows.size()):
+		var row: PackedStringArray = rows[i]
+		if row.size() < 2 or not row[0].begins_with("DEATH_"):
+			continue
+		seen[row[0]] = true
+		var text := row[1].c_unescape()
+		if not approved.has(row[0]):
+			errors.append("row %d: %s is not in DEATH_TEXTS: a death row needs sonlm's approval first, then its entry there" % [i + 1, row[0]])
+		elif text != approved[row[0]]:
+			errors.append("row %d: %s reads '%s', not the approved '%s' (change both with sonlm's new words)" % [i + 1, row[0], text, approved[row[0]]])
+	for k: String in approved:
+		if not seen.has(k):
+			errors.append("DEATH_TEXTS lists %s, which text/strings.csv lacks" % k)
 	return errors
 
 

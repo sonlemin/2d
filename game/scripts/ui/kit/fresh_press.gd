@@ -5,6 +5,10 @@ extends RefCounted
 ## At sonlm's look (2026-12-22) any button closed the card, and it "closed by accident": the hands
 ## were still playing. So only CLOSE counts, and only once every gameplay button has been up together
 ## for QUIET_TICKS since the screen opened. After that a held move key no longer matters.
+## "The arrows never close it" (sonlm's rule, same look) is held per press, not per binding: the Up
+## arrow is bound to Jump as well as to move_up, and one key event makes both "just pressed" on the
+## same tick (probed on 4.7.2 in the code review of 1.29, where Up closed the card). So a close
+## press does not count on a tick a move action goes down too.
 ## Make one per screen; call poll() once per physics tick. Story 1.31 replaces CLOSE with
 ## `menu_confirm`; the wait for quiet hands stays.
 
@@ -12,6 +16,9 @@ extends RefCounted
 const PLAY: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"attack", &"dash", &"light"]
 ## The two that close it. Never a move key: it is held or tapped all the time.
 const CLOSE: Array[StringName] = [&"jump", &"attack"]
+## The four that steer: a press that comes with one of them is an arrow's, whatever else the key is
+## bound to.
+const MOVES: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down"]
 ## Ticks (0.4 s) with everything up: longer than the gap between two taps in a fight, and under the
 ## 0.6 s lock, so whoever lets go at the death can close the card as soon as World allows.
 const QUIET_TICKS := 24
@@ -22,8 +29,9 @@ var _ready_to_close := false  # the hands were off once: it stays so
 
 ## True on the physics tick a press may close the screen.
 func poll() -> bool:
+	var steered := MOVES.any(func(a: StringName) -> bool: return Input.is_action_just_pressed(a))
+	var hit := _ready_to_close and not steered and CLOSE.any(func(a: StringName) -> bool: return Input.is_action_just_pressed(a))
 	# just_pressed too: a tap that goes down and up inside one tick is no longer "pressed".
-	var hit := _ready_to_close and CLOSE.any(func(a: StringName) -> bool: return Input.is_action_just_pressed(a))
 	if PLAY.any(func(a: StringName) -> bool: return Input.is_action_pressed(a) or Input.is_action_just_pressed(a)):
 		_quiet = 0
 	else:
