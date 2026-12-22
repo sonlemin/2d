@@ -482,5 +482,19 @@ Source: sonlm, starting on the game's art. Not part of a story: a branch of its 
 - **The zone ids keep their names** (`dusk`, `umber`, `violet`) and now mean top, middle and deep. They are in room files and tests, in no save. Renaming them is Story 4.5's, with the zone palettes on world art (ledger).
 - **The world is drawn in the deep zone's blue everywhere** until Story 4.5: one sprite palette (`tools/sprites/palette_edge.txt`), one backdrop, one ledge rim, one tint of the dark, as before with violet. The only playable room, `m1_shaft`, is in the deep zone. The teal is seen only in the HUD of a top-zone room until then.
 - **The dark's tint** (`World.AMBIENT_TINT`) goes from a violet cast to a blue one with the same weight on brightness, so brightness level 3 (sonlm, 2026-12-17) is not darker.
-- **Open:** how it looks in play and at Deck size is sonlm's look; Story 1.18's Deck-size check was made on the old colours.
+- **Open:** how it looks in play and at Deck size is sonlm's look; Story 1.18's Deck-size check was made on the old colours. **Closed in part on 2026-12-22 (next entry):** kept in play and merged; the Deck-size look stays open.
+
+## 2026-12-22 — The Layer 1 palettes kept and merged
+
+Source: sonlm's laptop look at build `20261221-15de276` (the branch `exp/palette-sea`; which target was opened, the web page or the Windows build, is not known).
+
+- **The questions, as asked, and sonlm's answers, as written:**
+  - A, the blue walls and background (1: good, keep; 2: too bright; 3: too dark; 4: don't like it): "ok".
+  - B, the lantern's light, which on blue walls makes a blue-green lit circle, not a golden one (1: fine; 2: I want the light to look warmer): "ok".
+  - C, the wall creature's red eyes on blue (1: easy to see; 2: hard to see): "ok".
+  - D, the side bars, the two dark strips with hearts and numbers (1: easy to read; 2: hard to read): "1".
+  - E, left over from Story 1.27, the same build (is the small eye under the big chain number gone, and does the game open bright by itself? 1: yes to both; 2: no): "Yes".
+- **Read as the verdict to keep it:** no change was asked for. `exp/palette-sea` is merged into `feat/m2-e1` (local, not pushed); no game code changed after the build sonlm looked at.
+- **What the look did not cover:** the teal and the blend, which no playable room shows (Story 4.5); and the Deck size, since the look was on the laptop at its own scale and nothing says a ×2 screen was looked at (Story 1.30, ledger).
+- **Story 1.27's open look is closed by answer E:** the alert is the frame alone and the game opens at brightness 3, both seen by sonlm in a build that holds `5e3ca28`'s code.
 
