@@ -307,7 +307,7 @@ Taken in dependency order in step 4:
 |---|---|---|---|
 | Per-life | `Player` instance → `ChainState`, `Health`, `PlayerInput` | links, held embers, HP, invulnerability, input buffers | death (player re-instanced) |
 | Per-dive | `Game.dive : DiveState` | carried embers, killed enemies per room, current respawn point | rest at a Lift Station, arriving home, leaving the layer |
-| Per-slot | `Game.slot : SlotState` | world flags (gates, stations, anchors, hoards, secrets), Ember Cache (room, position, amount; survives rests and saves until recovered or the next death), deposited embers, abilities, gear owned, map visits, journal, records, death log (cause id + room id per death), difficulty, play time, resume point | New Game / Load |
+| Per-slot | `Game.slot : SlotState` | world flags (gates, stations, anchors, hoards, secrets), Ember Cache (room, position, amount; survives rests and saves until recovered or the next death), deposited embers, abilities, gear owned, map visits, journal, records, death log (cause id + room id per death with a known cause), difficulty, play time, resume point | New Game / Load |
 | Global | `Game.settings : Settings` | accessibility, tap window, toggles, volumes, video, bindings (E7), last-used slot | never (per machine) |
 
 - All four classes are `RefCounted`, node-free, with typed signals and `to_dict()` / `from_dict()`. Rules on them are unit-tested in `tests/test_<subject>.gd`, like `ChainState` (`tests/test_chain_state.gd`).
@@ -412,7 +412,7 @@ user://
   - **Signals:** `save_succeeded(n)`, `save_failed(n, err)`, `settings_save_failed(err)`. `boot()` loads `active_slot` (1 until the slot picker, Story 1.38).
   - **Play time** is counted by World from the wall clock between frames (capped at 0.25 s a frame, not while paused), never from `delta / Engine.time_scale`: that formula over-counts on every frame a hitstop starts (see Time Control).
   - **A saved respawn point World can't use** (an unknown or invalid room, an entry the room doesn't list) is cleared with one warning before the first room is built.
-- Each death appends `{cause, room}` (a cause id, not text) to `SlotState.death_log` from E1, for the E7 Journal; the death card renders `DEATH_<CAUSE>_LINE` / `_TIP` from the cause id.
+- Each death with a known cause appends `{cause, room}` (a cause id, not text) to `SlotState.death_log` from E1, through `SlotState.record_death()`, for the E7 Journal (a death with no cause, a backstop's, is counted in `deaths` and not listed; a loaded log longer than the count raises the count, code review of 1.29); the death card renders `DEATH_<CAUSE>_LINE` / `_TIP` from the cause id.
 
 ### Time Control
 
@@ -807,7 +807,7 @@ pixel_art_game/
 │   │   │   ├── kit/                   # E1: fresh_press (as built, 1.29), menu_list, tab_bar, ember_cursor, confirm_step,
 │   │   │   │                          #     toggle, slider, glyph_prompt
 │   │   │   └── screens/               # web_gate, title, slot_picker, difficulty_step, pause,
-│   │   │                              # options, death_card, station_menu, credits (E1–E7);
+│   │   │                              # options, death_card, respawn_reveal (1.29), station_menu, credits (E1–E7);
 │   │   │                              # map_tab (E4); speech_box, shop_list, journal_tab (E5)
 │   │   ├── audio/
 │   │   │   ├── audio.gd               # autoload Audio (E3): SFX pool, positional cues

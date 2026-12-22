@@ -597,7 +597,14 @@ What they share (the agent's reading, not sonlm's words):
   card moves on by itself after 5 s (sonlm, 2026-12-22; about 3 s when these
   were written). Each row fits 328 px.
 
-**Final (sonlm, 2026-12-22, Story 1.29).** Three tips missed a way to die and
+**As built (sonlm, 2026-12-22, Story 1.29).** The four tips, the Lurker's LINE
+and the card's other lines below are final. The Crawler's, the Hoverer's and the
+Spikes' LINEs stay in the build as they are and are not final: asked at the code
+review of 1.29 whether those three are final, sonlm answered "Definitely might
+change later but keep them for now" (2026-12-22; the reading that this covers
+those three first rows and nothing else is the agent's). A new wording for one
+of them goes into `text/strings.csv` and `DEATH_TEXTS` in
+`tests/strings_check.gd` together. Three tips missed a way to die and
 were changed: the Crawler's was "Strike first, or leave its ledge." (it takes
 two hits), the Hoverer's "Strike before your feet touch it." (its side and its
 underside hurt too), the Spikes' "Steer for a clear ledge, or hold the wall." (a
@@ -691,7 +698,8 @@ clues start at Layer 2).
 #### Death card lines
 **Participants:** none (narration).
 **When:** each death (UX: death line = cause + how to avoid; auto-advances
-5 s; kept for the Journal death log).
+5 s; kept for the Journal death log when the cause is known: a death with no
+cause shows "The pit. It leaves no mark." and is counted, not listed).
 **Format:** two rows, the cause then the tip, each within 328 px, readable in
 5 s. Island idiom may colour the *cause*; the *how to avoid* is always plain
 words (Pillar 2: every death teaches; that beats voice). The approved samples
