@@ -214,8 +214,12 @@ func _shoot_alert(out: String, zone: StringName) -> bool:
 	var near := room.spawn(LurkerScene, Vector2(8.0, player.global_position.y - 16.0)) as Lurker
 	near.set_physics_process(false)
 	near.force(Lurker.State.TELEGRAPH, player.light_source)
-	(near.get_node("Eyes") as Sprite2D).modulate.a = 1.0
-	near.call(&"_update_look")
+	var eyes := near.get_node("Eyes") as Sprite2D
+	eyes.modulate.a = 1.0
+	near.call(&"_update_look")  # the glow's energy, from the eyes' alpha
+	# force() leaves the telegraph's timer full, so _update_look() draws its first tick, a slit:
+	# the picture wants the eyes open (code review, 2026-12-22).
+	eyes.scale.y = 1.0
 	for i in 10:
 		await get_tree().physics_frame
 		if alert.shown():
@@ -330,10 +334,14 @@ func _shoot_shaft_backdrop() -> Image:
 	await RenderingServer.frame_post_draw
 	var img := get_viewport().get_texture().get_image()
 	_lit_row = int(world.view_position(player.global_position).y)
+	var quiet := _no_warning(world)  # the sheet draws its own frame, cues and hatch over this picture
 	world.queue_free()
 	await _frames(1)  # World's CanvasModulate is gone before a page draws
 	if img.get_size() != Vector2i(480, 270):
 		print("FAILED alert_sheet: the shaft rendered %s, not 480x270" % img.get_size())
+		return null
+	if not quiet:
+		print("FAILED alert_sheet: the shaft's backdrop shows a warning of its own (a frame, a cue or a hatch)")
 		return null
 	img.convert(Image.FORMAT_RGBA8)
 	return img

@@ -15,7 +15,7 @@ const INVULN_BLINK_HZ := 2.5  ## Hz the player blinks while invulnerable (GDD Co
 const INVULN_LIT := 0.625  ## fraction of each blink period drawn lit (M1: 0.25 s of 0.4 s), so the player is visible more than not.
 const EYE_PULSE_HZ := 2.0  ## Hz of the lurker's telegraph eye pulse, a smooth sine (GDD Predators "pulse at 2 Hz"; the pulse cap is 2 Hz, so nothing may raise it; was lurker.EYE_PULSE_HZ).
 const ALERT_PULSE_HZ := 2.0  ## Hz of the gutter alert frame's pulse, a smooth sine in real time (GDD Predators: Lurker "a pulsing red frame (≤ 2 Hz)"; the pulse cap is 2 Hz, so nothing may raise it; Story 1.27).
-const ALERT_DIM := 0.4  ## alpha of the alert frame at the bottom of its pulse: still a clear red line, since the frame must never read as gone (Story 1.27 D5; the spines give no depth: default, reviewed at 1.30).
+const ALERT_DIM := 0.4  ## alpha of the alert frame at the bottom of its pulse: still a clear red line, since the frame must never read as gone (DESIGN Components, Alert frame: "its alpha moves between 1.0 and 0.4"; Story 1.27 D5; kept by sonlm at the laptop look, 2026-12-17: "A. Ok"; reviewed with the frame on screen at Story 1.30).
 const EDGE_GLOW_HZ := 2.0  ## Hz of the edge cue's glow, between its floor and full predator red (EXPERIENCE A12: "the glow pulses at 2 Hz, matching the lurker eye pulse"; within the pulse cap; Story 1.27).
 const STEADY_ALPHA := 0.5  ## alpha a blink holds instead under reduce flashing (UX-DR126 "steady transparency"): still clearly visible.
 const POPUP_RISE := 14.0  ## px a popup rises over its life; presentation (M1 value, was inline).
@@ -115,7 +115,7 @@ const EFFECTS := {
 	&"edge_cue": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
 			why = "the eye at the play-area edge for a lurker stirring off screen (hud_edge_cue.gd): its picture (none, half, open) changes at most once per 21 ticks (HudEdgeCue.STEP_TICKS), under 3 changes a second however the lurker flips across the edge; its height follows the lurker, which is motion"},
 	&"cost_hatch": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",
-			why = "diagonal lines in the gutter colour over the lit meter segments a Flare Toss would spend (hud_meter.gd, Story 1.27): a change of shape, not of brightness; it follows the alert frame's hold, a lurker's stir step (0.35 s) and a hunt, and the player's own hits and tosses"},
+			why = "diagonal lines in the gutter colour over the lit meter segments a Flare Toss would spend (hud_meter.gd, Story 1.27): a change of shape, not of brightness; it shows while a lurker stirs, telegraphs or hunts and for 24 ticks from the last such tick (HudMeter.COST_HOLD: sonlm, 2026-12-22), so it appears at most 3 times a second whatever a predator's readers do; it also follows the player's own hits and tosses"},
 	&"camera_shake": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "shake off: none (CameraRig asks shake_on())",
 			why = "part of the hit burst: World kicks the rig on Player.hit_burst, never on pogo_hit (burst_allowed())"},
 	&"light_kick": {kind = Kind.ONCE, hz = 0.0, fn = "", reduced = "",

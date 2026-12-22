@@ -24,9 +24,10 @@ extends Area2D
 ## is true only while it hunts a player light it senses (_harmful(), D7).
 ##
 ## What the HUD may draw of a predator (Story 1.27 D1) is three readers, its whole contract:
-## telegraphing() (the alert frame and eye), hunting() and stir_level() (the edge cue, the flare
-## cost hatch). The HUD finds predators by group and asks has_method() for each one on its own, so
-## a predator without them (E2's Weaver, until E2 answers UX O10) draws no warning and is no error.
+## telegraphing() (the alert frame), stir_level() (the edge cue, for one off screen) and
+## hunting(); each of the three also raises the flare cost hatch. The HUD finds predators by group
+## and asks has_method() for each one on its own, so a predator without them (E2's Weaver, until
+## E2 answers UX O10) draws no warning and is no error.
 ## The stirring sound (E3) reads stir_level() too. `state`, `stir` and `stirring` stay public for
 ## tests and overlay 2; nothing under ui/ reads them.
 
@@ -87,7 +88,8 @@ func contact_cause() -> StringName:
 	return &"lurker"
 
 
-## The HUD's contract (Story 1.27 D1): the alert frame and eye show while any predator telegraphs.
+## The HUD's contract (Story 1.27 D1): the alert frame shows while any predator telegraphs, and
+## the flare cost hatch with it.
 func telegraphing() -> bool:
 	return state == State.TELEGRAPH
 

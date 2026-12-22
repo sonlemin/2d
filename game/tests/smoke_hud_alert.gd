@@ -53,6 +53,9 @@ const ZONES := {
 }
 const GLOW_CONTRAST := 3.0  ## DESIGN Colors: "the glow must reach 3:1 against zone index 0" (UX-DR9)
 const MIN_TICKS := 24  ## EXPERIENCE State Patterns, Alert: "Lasts the telegraph, at least 400 ms"
+## DESIGN Components, Flare cost hatch: "it stays for 400 ms from the last tick a lurker was a threat
+## (24 ticks, that tick included)" (sonlm at the code review, 2026-12-22).
+const COST_HOLD := 24
 const ALERT_DIM := 0.4  ## DESIGN Components, Alert frame: "its alpha moves between 1.0 and 0.4"
 const PULSE_TICKS := 30.0  ## GDD Lurker: the frame pulses at 2 Hz: one period is 30 ticks
 ## Where the alert eye stood, x 447-453, y 68-72, until sonlm's laptop look (2026-12-17: "I don't
@@ -102,6 +105,17 @@ class Pred extends Node2D:
 class Bare extends Node2D:
 	func _ready() -> void:
 		add_to_group(&"predator")
+
+
+## A predator with a stir and no place: not a Node2D, so it can raise the hatch and never a cue.
+class Flat extends Node:
+	var level := 0
+
+	func _ready() -> void:
+		add_to_group(&"predator")
+
+	func stir_level() -> int:
+		return level
 
 
 ## A predator that only says when it telegraphs.
@@ -182,9 +196,12 @@ func run() -> void:
 	await test_cue_pacing()
 	await test_glow()
 	await test_two_cues()
+	await test_cue_freed()
 	await test_hatch()
 	await test_hatch_states()
 	await test_hatch_flash_cap()
+	await test_hatch_hold()
+	await test_hatch_no_gap()
 	await test_stir_to_hunt_drawn()
 	await test_lifetimes()
 	await test_pause_and_zone()
@@ -248,7 +265,7 @@ func _on_spawned(player: Player) -> void:
 
 
 func _on_room_entered(room_id: StringName) -> void:
-	_entered.append({room = room_id, alert = _alert().shown(), frame = _alert().shapes().size(), cue = _cue().shapes().size(), hatched = _meter().hatched()})
+	_entered.append({room = room_id, alert = _alert().shown(), frame = _alert().shapes().size(), cue = _cue().shapes().size(), hatched = _meter().hatched(), chain = _p().chain.count})
 
 
 func _count_draw(part: String) -> void:
@@ -459,6 +476,14 @@ func _want_frame() -> Dictionary:
 ## ALERT_DIM and back.
 func _want_alpha(t: int) -> float:
 	return ALERT_DIM + (1.0 - ALERT_DIM) * (0.5 + 0.5 * cos(TAU * t / PULSE_TICKS))
+
+
+## True when the alert part draws exactly the frame, in predator red at some alpha of the pulse's
+## range, and nothing else. (_alert_read() answers -1 for a frame that is not predator red, so
+## its alpha is never handed back to _alert_is(): the code review, 2026-12-22.)
+func _alert_drawn() -> bool:
+	var got := _alert_read()
+	return got.shown and got.alpha >= ALERT_DIM - 0.0005 and got.alpha <= 1.0005 and got.frame == _want_frame() and got.eye.is_empty() and got.rects.size() == 8
 
 
 ## True when the alert part draws exactly the frame at `alpha` and nothing else.
@@ -904,7 +929,7 @@ func test_cue_only_off_screen() -> void:
 			last_cue = i
 	var tele_up := rows.filter(func(r: Array) -> bool: return r[1] == Lurker.State.TELEGRAPH and r[2] > 0 and r[0] == 0).size()
 	check(rows.all(func(r: Array) -> bool: return r[3]) and rows[0][1] == Lurker.State.TELEGRAPH, "(premise) on screen on every tick from the placing, telegraphing from its first")
-	check(last_cue < HudEdgeCue.STEP_TICKS, "a telegraphing lurker on screen has no cue from 21 ticks after it came on screen at the latest, and never again while it stays (the cue's last tick: %d after)" % last_cue)
+	check(last_cue < int(ceil(Spec.STIR_STEP * TICKS)), "a telegraphing lurker on screen has no cue from 21 ticks after it came on screen at the latest, and never again while it stays (the cue's last tick: %d after)" % last_cue)
 	check(tele_up > 0, "...with ticks of TELEGRAPH at stir above 0 and no cue (%d): on screen beats stir" % tele_up)
 	await _free_world()
 
@@ -1011,6 +1036,30 @@ func test_two_cues() -> void:
 	await _free_world()
 
 
+## AC7: "a lurker that is no longer listed loses its entry at once". A predator freed, or taken
+## out of the tree, in a room that stays (code review, 2026-12-22: no case held the pruning).
+func test_cue_freed() -> void:
+	await _boot()
+	_hold(_l)
+	place(BESIDE)
+	var play := _play()
+	var above := Vector2(play.position.x + 40.0, play.position.y - 40.0)
+	var a := _pred(above, 2)
+	await frames(1)
+	check(_cue_kind() == 2, "(premise) a stand-in predator stirring above the view: the open edge eye")
+	a.queue_free()
+	await frames(2)
+	check(_cue().shapes().is_empty(), "the predator is freed in a room that stays: its cue is gone, eye and glow (%d shapes left)" % _cue().shapes().size())
+	var b := _pred(above, 2)
+	await frames(1)
+	check(_cue_kind() == 2, "(premise) another one: the open edge eye again, at once")
+	_room().remove_child(b)
+	await frames(1)
+	check(_cue().shapes().is_empty(), "the predator is taken out of the tree: its cue is gone on the next tick (%d shapes left)" % _cue().shapes().size())
+	b.queue_free()
+	await _free_world()
+
+
 # --- AC8: the flare cost hatch ----------------------------------------------------------------------
 
 func test_hatch() -> void:
@@ -1041,23 +1090,33 @@ func test_hatch() -> void:
 	check(_meter_is(8, 4), "(premise) 8 links: segments 5 to 8 hatched")
 	_p().chain.toss_flare()
 	check(_p().chain.count == 4 and _meter().hatched() == 2 and _meter_is(4, 2), "a toss from 8 leaves 4 lit with segments 3 and 4 hatched, in the same call")
-	# It goes on the tick the stir does.
+	# The threat ends: the hatch stays its own hold, then goes (sonlm, 2026-12-22).
 	pred.level = 0
+	var after := 0
+	for i in 40:
+		await frames(1)
+		if _meter().hatched() > 0:
+			after += 1
+	check(after == COST_HOLD - 1 and _meter_is(4, 0), "the stir at 0 with nothing else left: the hatch stays the other %d ticks of its hold, then it is gone (got %d)" % [COST_HOLD - 1, after])
+	# A hunt alone, off screen at stir 0: the hatch, and neither a cue nor a frame.
+	var hunter := _pred(Vector2(play.position.x + 40.0, play.position.y - 40.0), 0, false, true)
 	await frames(1)
-	check(_meter().hatched() == 0 and _meter_is(4, 0), "the stir at 0 with nothing else left: the hatch is gone on that tick")
-	pred.hunt = true
-	await frames(1)
-	check(_meter_is(4, 2), "a hunt alone (off screen too: no cue, no frame) shows it")
-	pred.hunt = false
+	check(not play.has_point(hunter.global_position) and _meter_is(4, 2) and _cue().shapes().is_empty() and not _alert_read().shown, "a hunt alone, off screen at stir 0, shows the hatch, with no cue and no frame")
+	hunter.hunt = false
+	await frames(COST_HOLD + 1)
+	check(_meter().hatched() == 0, "(premise) the hold after that hunt is over")
 	pred.tele = true
 	await frames(1)
 	pred.tele = false
 	var held := 0
+	var framed := 0
 	for i in 40:
 		await frames(1)
 		if _meter().hatched() > 0:
 			held += 1
-	check(held == MIN_TICKS - 1, "after a telegraph of one tick it stays with the frame, the minimum's other %d ticks, and no longer (got %d)" % [MIN_TICKS - 1, held])
+		if _alert_read().shown:
+			framed += 1
+	check(held == COST_HOLD - 1 and framed == MIN_TICKS - 1, "after a telegraph of one tick the hatch stays the other %d ticks of its own hold and the frame the other %d of its minimum: both end on the same tick (got %d and %d)" % [COST_HOLD - 1, MIN_TICKS - 1, held, framed])
 	# The falling segments of a broken chain are never hatched.
 	pred.level = 2
 	_chain(8)
@@ -1065,7 +1124,8 @@ func test_hatch() -> void:
 	_p().chain.break_by_hit()
 	await frames(2)
 	var px := _px(_meter().shapes().filter(func(s: Dictionary) -> bool: return s.color.a < 1.0))
-	check(_meter().hatched() == 0 and px.size() == 8 * SEG.x * SEG.y, "a hit's break: 8 falling segments, whole and unhatched (%d px falling, hatched %d)" % [px.size(), _meter().hatched()])
+	var amber_only: bool = px.values().all(func(c: String) -> bool: return c.begins_with(AMBER))
+	check(_meter().hatched() == 0 and px.size() == 8 * SEG.x * SEG.y and amber_only, "a hit's break: 8 falling segments, whole and unhatched, every falling pixel amber (%d px falling, hatched %d)" % [px.size(), _meter().hatched()])
 	await _free_world()
 
 
@@ -1099,11 +1159,13 @@ func test_hatch_states() -> void:
 	check(_l.stir == 2 and _meter().hatched() == 10, "(premise) stirring off screen at stir 2, hatched")
 	place(FAR)
 	var pairs := []
-	for i in 60:
+	for i in 100:
 		await frames(1)
 		pairs.append([_l.stir, _meter().hatched()])
-	check(pairs[-1] == [0, 0] and pairs.all(func(r: Array) -> bool: return (r[0] > 0) == (r[1] == 10)),
-			"out of reach the stir closes and the hatch is gone on the tick it reaches 0 (the last ticks: %s)" % [pairs.slice(-3)])
+	var closed: int = pairs.map(func(r: Array) -> int: return r[0]).find(0)
+	var off: int = pairs.map(func(r: Array) -> int: return r[1]).find(0)
+	check(closed > 0 and pairs[-1] == [0, 0] and off == closed + COST_HOLD - 1 and pairs.slice(0, off).all(func(r: Array) -> bool: return r[1] == 10),
+			"out of reach the stir closes, the hatch stays the other %d ticks of its hold and then it is gone (stir 0 at tick %d, the hatch off at tick %d)" % [COST_HOLD - 1, closed, off])
 	await _free_world()
 
 
@@ -1116,15 +1178,19 @@ func test_hatch_flash_cap() -> void:
 	var flare := _light(Sensing.KIND_FLARE, 100.0, LURKER_AT + Vector2(30, 0))
 	var shown: Array = []
 	var flips: Array = []
+	var stir_series: Array = []
 	for i in 180:
 		flare.fixed_radius = 100.0 if i % 2 == 0 else 60.0
 		await frames(1)
 		shown.append(_meter().hatched() > 0)
 		flips.append(_l.stirring)
+		stir_series.append(_l.stir)
 	var most := _max_appearances_per_second(shown)
-	check(_l.state == Lurker.State.IDLE and flips.has(true) and flips.has(false) and shown.has(true),
-			"(premise) the light flipped every tick for 3 s: the lurker stirring on and off, IDLE throughout, the hatch seen")
+	var stirs: Array = stir_series.duplicate()
+	check(_l.state == Lurker.State.IDLE and flips.has(true) and flips.has(false) and stirs.has(0) and stirs.has(1) and shown.has(true),
+			"(premise) the light flipped every tick for 3 s: the lurker stirring on and off, IDLE throughout, its stir stepping between 0 and 1, the hatch seen")
 	check(most <= Spec.FLASH_HZ_MAX, "by the light: the hatch appears at most Spec.FLASH_HZ_MAX %d times in any 60 ticks (got %d)" % [Spec.FLASH_HZ_MAX, most])
+	check(not shown.slice(shown.find(true)).has(false), "...and once seen it never leaves while the stir steps down and up again: the hold outlasts the stir's step (off on %d ticks after it appeared)" % shown.slice(shown.find(true)).count(false))
 	await _free_world()
 	await _boot()
 	_chain(20)
@@ -1138,8 +1204,114 @@ func test_hatch_flash_cap() -> void:
 		shown.append(_meter().hatched() > 0)
 		states[_l.state] = true
 	most = _max_appearances_per_second(shown)
-	check(states.has(Lurker.State.TELEGRAPH) and shown.has(true), "(premise) the lurker flipped across the notice edge every two ticks for 3 s: it telegraphed, the hatch was seen")
+	check(states.has(Lurker.State.TELEGRAPH) and states.size() >= 2 and shown.has(true), "(premise) the lurker flipped across the notice edge every two ticks for 3 s: it telegraphed and left the telegraph, the hatch was seen")
 	check(most <= Spec.FLASH_HZ_MAX, "across the edge: the hatch appears at most Spec.FLASH_HZ_MAX %d times in any 60 ticks (got %d)" % [Spec.FLASH_HZ_MAX, most])
+	await _free_world()
+
+
+## The hatch's own hold (sonlm at the code review, 2026-12-22): it stays 24 ticks from the last
+## tick a predator was a threat, whatever the predator's readers do. hunting() is read as it is,
+## every tick, so this is the hold's work alone.
+func test_hatch_hold() -> void:
+	await _boot()
+	_hold(_l)
+	place(BESIDE)
+	_chain(8)
+	var play := _play()
+	var pred := _pred(Vector2(play.position.x + 40.0, play.position.y + 40.0))
+	await frames(2)
+	check(_meter().hatched() == 0, "(premise) a stand-in predator at rest: no hatch")
+	# A hunt flipped every tick.
+	var shown: Array = []
+	for i in 180:
+		pred.hunt = i % 2 == 0
+		await frames(1)
+		shown.append(_meter().hatched() > 0)
+	pred.hunt = false
+	check(not shown.has(false), "a predator whose hunting() flips every tick for 3 s: the hatch never leaves (off on %d ticks)" % shown.count(false))
+	await frames(COST_HOLD + 1)
+	# One threat tick in every 25: the hold runs out one tick before the next one.
+	shown = []
+	for i in 180:
+		pred.hunt = i % (COST_HOLD + 1) == 0
+		await frames(1)
+		shown.append(_meter().hatched() > 0)
+	pred.hunt = false
+	var most := _max_appearances_per_second(shown)
+	check(shown.has(false) and most >= 2, "(premise) one hunting tick in every %d: the hatch came and went (%d appearances in the busiest second)" % [COST_HOLD + 1, most])
+	check(most <= Spec.FLASH_HZ_MAX, "...at most Spec.FLASH_HZ_MAX %d times in any 60 ticks, the fastest the hold lets it appear (got %d)" % [Spec.FLASH_HZ_MAX, most])
+	check(shown.count(false) == 7, "...off for exactly one tick before each new one (off on %d of 180 ticks, 7 wanted)" % shown.count(false))
+	await frames(COST_HOLD + 1)
+	# One threat tick in every 24: the next one comes on the tick the hold would end.
+	shown = []
+	for i in 180:
+		pred.hunt = i % COST_HOLD == 0
+		await frames(1)
+		shown.append(_meter().hatched() > 0)
+	pred.hunt = false
+	check(not shown.has(false), "one hunting tick in every %d: the hatch never leaves (off on %d ticks)" % [COST_HOLD, shown.count(false)])
+	# The chain's end is not held: at once.
+	pred.hunt = true
+	await frames(1)
+	pred.hunt = false
+	await frames(1)
+	check(_meter_is(8, 4), "(premise) inside the hold, one tick after the last hunting tick: the hatch")
+	_p().chain.break_chain()
+	check(_meter().hatched() == 0 and _meter_is(0, 0), "the chain ends inside the hold: the hatch is gone in the same call, nothing is held")
+	await _free_world()
+
+
+## The gap the code review measured (2026-12-22), with the real lurker: `stir` falls to 0 through
+## a telegraph or a hunt and steps up again at most once per 0.35 s, so when a telegraph was cut
+## after its frame's minimum, or a hunt of a flare ended, the hatch was gone (14, 9 and 4 ticks
+## after cuts at 40, 45 and 50 ticks; 1 tick after the hunt) and came back, though the lurker
+## stirred all the while. With its hold it never leaves.
+func test_hatch_no_gap() -> void:
+	var gaps := {}
+	for cut_after: int in [40, 45, 50]:
+		await _boot()
+		_chain(20)
+		place(BELOW_40)
+		await frames(30)
+		var before := _l.stir == 2 and _meter().hatched() == 10
+		place(BESIDE)
+		await frames(cut_after)
+		var cut_at_zero := _l.state == Lurker.State.TELEGRAPH and _l.stir == 0
+		place(BELOW_40)
+		var off := 0
+		var stirred := true
+		for i in 50:
+			await frames(1)
+			if _meter().hatched() == 0:
+				off += 1
+			if i > 0:
+				stirred = stirred and _l.stirring
+		check(before and cut_at_zero and stirred and _l.stir > 0, "(premise) a telegraph cut after %d ticks with stir at 0, the lurker off screen and stirring from the next tick on, its stir back up (stir %d)" % [cut_after, _l.stir])
+		gaps[cut_after] = off
+		await _free_world()
+	check(gaps.values().all(func(n: int) -> bool: return n == 0), "after a telegraph cut at 40, 45 and 50 ticks the hatch never leaves while the lurker stirs on (ticks without it: %s)" % [gaps])
+	# A hunt of a flare that ends while the player's own light still stirs the lurker.
+	await _boot()
+	_chain(8)
+	place(BESIDE)
+	var flare := _light(Sensing.KIND_FLARE, 120.0, DECOY_AT)
+	var hunted := false
+	for i in 120:
+		await frames(1)
+		if _l.state == Lurker.State.HUNT:
+			hunted = true
+			break
+	await frames(10)
+	check(hunted and _l.state == Lurker.State.HUNT and _l.target == flare and _meter().hatched() == 4, "(premise) the lurker hunts the flare stand-in, the hatch shown")
+	flare.queue_free()
+	_chain(20)
+	place(BELOW_40)
+	var off_after := 0
+	for i in 40:
+		await frames(1)
+		if _meter().hatched() == 0:
+			off_after += 1
+	check(_l.state != Lurker.State.HUNT and _l.stir > 0 and off_after == 0, "the flare goes out and the hunt ends with the player's light still stirring the lurker: the hatch never leaves (ticks without it: %d)" % off_after)
 	await _free_world()
 
 
@@ -1154,7 +1326,7 @@ func test_stir_to_hunt_drawn() -> void:
 	place(BELOW_40)
 	await frames(30)
 	check(_l.stirring and _l.stir == 2 and _cue_kind() == 2, "(premise) stirring off screen at stir 2, the open edge eye drawn, before the scroll")
-	var rows := []  # [state, in play rect, cue picture, alert drawn, stir]
+	var rows := []  # [state, in play rect, cue picture, alert drawn, stir, harmful]
 	var y := BELOW_40.y
 	var telegraphed := false
 	for i in 400:
@@ -1163,7 +1335,7 @@ func test_stir_to_hunt_drawn() -> void:
 			place(Vector2(BELOW_40.x, y))
 		await frames(1)
 		telegraphed = telegraphed or _l.state == Lurker.State.TELEGRAPH
-		rows.append([_l.state, _play().has_point(_l.global_position), _cue_kind(), _alert_is(_alert_read().alpha) and _alert_read().shown, _l.stir])
+		rows.append([_l.state, _play().has_point(_l.global_position), _cue_kind(), _alert_drawn(), _l.stir, _l.monitorable])
 		if _l.state == Lurker.State.HUNT:
 			break
 	var first_t := rows.map(func(r: Array) -> int: return r[0]).find(Lurker.State.TELEGRAPH)
@@ -1179,14 +1351,16 @@ func test_stir_to_hunt_drawn() -> void:
 	check(tele.all(func(r: Array) -> bool: return r[0] == Lurker.State.TELEGRAPH) and tele.size() >= floor_ticks,
 			"the hunt came after %d ticks of TELEGRAPH, at least Spec.TELEGRAPH_MIN (%d)" % [tele.size(), floor_ticks])
 	check(tele.all(func(r: Array) -> bool: return r[1] and r[3]), "...on every one the lurker inside play_rect(), with the alert frame drawn")
-	check(not rows.slice(0, first_t).any(func(r: Array) -> bool: return r[0] == Lurker.State.HUNT), "...and no tick has a hunting lurker that was not drawn telegraphing first")
+	check(not rows.slice(0, hunt).any(func(r: Array) -> bool: return r[5]), "...and it could not hurt on any tick before the hunt: harmless while it stirred and through every tick the frame was drawn")
 	await _free_world()
 
 
 # --- D13: lifetimes ---------------------------------------------------------------------------------
 
 ## A room swap, a respawn and a rest each leave no frame, no cue and no hatch of the room that
-## was freed: inside room_entered, and on the new room's first tick.
+## was freed: inside room_entered, and on the new room's first tick. Only the swap arrives with a
+## chain still held (a rest banks it and a death loses it before the rebuild), so only the swap
+## holds Gutters' clearing of the cost and of its hold (code review, 2026-12-22: red-checked).
 func test_lifetimes() -> void:
 	# A room swap.
 	await _boot()
@@ -1202,9 +1376,11 @@ func test_lifetimes() -> void:
 	_world.enter_room(SWAP_A, &"spawn")
 	await frames(2)
 	_p().set_physics_process(false)
-	check(_entered.size() == 1 and _entered[0].room == SWAP_A and not _entered[0].alert and _entered[0].frame == 0 and _entered[0].cue == 0 and _entered[0].hatched == 0,
-			"a room swap: inside room_entered the frame, the cue and the hatch are already gone (%s)" % [_entered])
-	check(not _alert_read().shown and _cue().shapes().is_empty() and _meter().hatched() == 0, "...and nothing is drawn on the new room's first ticks: no minimum is left over")
+	check(_entered.size() == 1 and _entered[0].room == SWAP_A and not _entered[0].alert and _entered[0].frame == 0 and _entered[0].cue == 0,
+			"a room swap: inside room_entered the frame and the cue are already gone (%s)" % [_entered])
+	check(_entered.size() == 1 and _entered[0].chain == 8 and _entered[0].hatched == 0,
+			"...and the hatch with them, though the chain is still held (8 links: a direct enter_room() banks nothing): this is the check that holds Gutters' clearing of the cost (%s)" % [_entered])
+	check(not _alert_read().shown and _cue().shapes().is_empty() and _meter().hatched() == 0 and _p().chain.count == 8, "...and nothing is drawn on the new room's first ticks, the chain still at 8: no minimum and no hold is left over")
 	await _free_world()
 	# A respawn.
 	await _boot()
@@ -1224,7 +1400,8 @@ func test_lifetimes() -> void:
 		shown_before = _alert_read().shown and _cue_kind() == 2
 		await frames(1)
 	check(_spawned.size() == lives + 1 and shown_before, "(premise) a death with the frame and the edge eye up: they stay until the respawn's rebuild")
-	check(_entered.size() == 1 and not _entered[0].alert and _entered[0].cue == 0, "a respawn: inside room_entered the frame and the cue are gone (%s)" % [_entered])
+	check(_entered.size() == 1 and not _entered[0].alert and _entered[0].cue == 0 and _entered[0].chain == 0 and _entered[0].hatched == 0,
+			"a respawn: inside room_entered the frame and the cue are gone (the new life holds no chain, so no hatch either way) (%s)" % [_entered])
 	_p().set_physics_process(false)
 	await frames(2)
 	check(not _alert_read().shown and _cue().shapes().is_empty(), "...and nothing is drawn on the rebuilt room's first ticks")
@@ -1239,8 +1416,8 @@ func test_lifetimes() -> void:
 	var lives_at_rest := _spawned.size()
 	_world.rest(STATION)
 	await frames(2)
-	check(_spawned.size() == lives_at_rest and _entered.size() == 1 and not _entered[0].alert and _entered[0].cue == 0 and _entered[0].hatched == 0,
-			"a rest: no new Player, and inside room_entered the frame, the cue and the hatch are gone (%s)" % [_entered])
+	check(_spawned.size() == lives_at_rest and _entered.size() == 1 and not _entered[0].alert and _entered[0].cue == 0 and _entered[0].chain == 0 and _entered[0].hatched == 0,
+			"a rest: no new Player, and inside room_entered the frame and the cue are gone (the rest banked the 8 links before the rebuild, so no hatch either way) (%s)" % [_entered])
 	check(not _alert_read().shown and _cue().shapes().is_empty(), "...and nothing is drawn on the rebuilt room's first ticks")
 	await _free_world()
 
@@ -1306,7 +1483,16 @@ func test_contract() -> void:
 	tele.tele = true
 	_room().add_child(tele)
 	await frames(2)
-	check(_alert_is(_alert_read().alpha) and _alert_read().shown and _cue().shapes().is_empty(), "one with only telegraphing() raises the frame, and no cue")
+	check(_alert_drawn() and _cue().shapes().is_empty(), "one with only telegraphing() raises the frame, in predator red, and no cue")
+	tele.tele = false
+	await frames(MIN_TICKS + COST_HOLD + 2)
+	check(not _alert_read().shown and _meter().hatched() == 0, "(premise) that telegraph over, the frame's minimum and the hatch's hold run out")
+	var flat := Flat.new()
+	flat.level = 2
+	_room().add_child(flat)
+	await frames(2)
+	check(flat.is_in_group(&"predator") and _meter_is(8, 4) and _cue().shapes().is_empty() and not _alert_read().shown,
+			"one with only stir_level() that is no Node2D raises the hatch, and no cue (it has no place) and no frame: each reader is asked on its own (AC1)")
 	var conns := _world.room_entered.get_connections().filter(func(c: Dictionary) -> bool: return (c.callable as Callable).get_object() == _gutters())
 	check(conns.size() == 1 and (conns[0].callable as Callable).is_standard() and (conns[0].callable as Callable).get_method() == &"_on_room_entered",
 			"Gutters is connected to World.room_entered exactly once, by a method (%s)" % [conns.map(func(c: Dictionary) -> StringName: return (c.callable as Callable).get_method())])

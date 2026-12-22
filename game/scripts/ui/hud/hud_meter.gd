@@ -14,11 +14,22 @@ extends Control
 ## The grace bar draws a value the Player counts on game time (ChainState.cling_fraction(), polled
 ## by Gutters every tick): it stands still in a pause and a hitstop because the Player's tick does,
 ## and this part keeps no clock for it. The fall counts physics ticks, 60 a real second.
-## The flare cost hatch (Story 1.27 AC8; UX-DR38): while Gutters says a lurker is a threat, the top
-## lit segments a Flare Toss would spend are drawn hatched, diagonal lines in the gutter colour
-## over the amber: a change of shape, so the cost reads without colour. Never on a falling segment.
+## The flare cost hatch (Story 1.27 AC8; UX-DR38): while Gutters says a lurker is a threat, and for
+## COST_HOLD ticks from the last tick it said so, the top lit segments a Flare Toss would spend are
+## drawn hatched, diagonal lines in the gutter colour over the amber: a change of shape, so the
+## cost reads without colour. Never on a falling segment.
 ## Nothing here writes `modulate`: a falling segment's alpha is its own colour's.
 
+## Ticks (400 ms) the hatch stays from the last tick a lurker was a threat, that tick included
+## (DESIGN Components, Flare cost hatch; sonlm at Story 1.27's code review, 2026-12-22). A lurker's
+## `stir` falls to 0 through a telegraph or a hunt and steps up again at most once per 0.35 s
+## (21 ticks), so without a hold the hatch dropped out and came back while a lurker that was still
+## stirring caught up: measured gone for 4 to 14 ticks after a cut telegraph, 1 after a hunt of a
+## flare. 24 covers the 21 and is the alert frame's minimum, so after a telegraph of one tick the
+## two end together. It is also the hatch's own cap: two appearances are at least 25 ticks apart,
+## 3 a second at most (NFR8), whatever a predator's readers do. Real time, as every HUD clock: a
+## hitstop inside the gap can stretch the lurker's 21 ticks past it.
+const COST_HOLD := 24
 ## Ticks (300 ms) a broken chain's segments fall and fade (EXPERIENCE Game Feel, "Chain break").
 ## Kept at Story 1.26's laptop look (sonlm, 2026-12-10).
 const FALL_TICKS := 18
@@ -36,7 +47,8 @@ var _under := Vector3i(-1, 0, 0)
 var _cling := false  # show_cling()'s last `on`
 var _fraction := 0.0  # show_cling()'s last fraction
 var _grace := 0  # the grace bar's height in px as last drawn; 0 none
-var _cost := false  # show_cost()'s last `on`
+var _cost := false  # the cost shows: a threat now, or inside COST_HOLD of the last one
+var _cost_seen := 0  # Engine.get_physics_frames() of the last tick show_cost() was handed a threat
 var _hatched := 0  # hatched segments as last drawn
 
 
@@ -103,10 +115,27 @@ func show_cling(on: bool, fraction: float) -> void:
 		queue_redraw()
 
 
-## Once per physics tick from Gutters: `on` while a lurker is a threat (it stirs, telegraphs or
-## hunts; Story 1.27 D3). Redraws only when the hatched set changes; a new count is show_count()'s.
-func show_cost(on: bool) -> void:
-	_cost = on
+## Once per physics tick from Gutters, on frame `now`: `on` while a lurker is a threat (it stirs,
+## telegraphs or hunts; Story 1.27 D3). The cost shows while `on` and until COST_HOLD ticks have
+## passed since the last such tick. Redraws only when the hatched set changes; a new count is
+## show_count()'s, and the chain's end is never held (hatched() is 0 under 2 links).
+func show_cost(on: bool, now: int) -> void:
+	if on:
+		_cost = true
+		_cost_seen = now
+	elif _cost and now - _cost_seen >= COST_HOLD:
+		_cost = false
+	_sync_hatch()
+
+
+## A new room (World.room_entered, through Gutters): the cost of the room that was freed goes at
+## once, with no hold left (Story 1.27 D13).
+func clear_cost() -> void:
+	_cost = false
+	_sync_hatch()
+
+
+func _sync_hatch() -> void:
 	var n := hatched()
 	if n != _hatched:
 		_hatched = n

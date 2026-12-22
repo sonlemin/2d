@@ -181,9 +181,9 @@ func _test_settings_round_trips() -> void:
 	v.from_dict(full)
 	check(got == Settings.SCHEMA.keys(), "from_dict() emits changed for every key, changed or not (D2; got %s)" % [got])
 	var old := Settings.new()
-	check(not old.from_dict({"brightness": 1, "light_tap_window": 0.2}), "a file from before Story 1.16 (no accessibility keys) is unclean, so Game rewrites it with the defaults (no version bump)")
+	check(not old.from_dict({"brightness": 1, "light_tap_window": 0.2}), "from_dict(): data without the three accessibility keys is unclean, so Game rewrites the file (a current-version file with keys missing; a real file from before Story 1.16 is version 1, and SaveStore replaces it whole before this is asked)")
 	check(old.brightness == 1 and is_equal_approx(old.light_tap_window, 0.2) and not old.reduce_flashing and old.shake and not old.reduced_motion,
-			"...and it keeps what the player had set: brightness 1 and the 0.2 s tap window survive, the three new keys take their defaults (got %s)" % [old.to_dict()])
+			"...and from_dict() keeps the keys it was given, brightness 1 and the 0.2 s tap window, with the three missing keys at their defaults (got %s)" % [old.to_dict()])
 	# Story 1.16: each bool key round-trips through JSON as a bool, both ways.
 	for key: StringName in [&"reduce_flashing", &"shake", &"reduced_motion"]:
 		for b: bool in [false, true]:
@@ -192,7 +192,7 @@ func _test_settings_round_trips() -> void:
 			var c := Settings.new()
 			var ok := c.from_dict(_through_json(a.to_dict()))
 			check(ok and c.get(key) == b and typeof(c.get(key)) == TYPE_BOOL, "%s %s survives JSON as a bool (got %s)" % [key, b, var_to_str(c.get(key))])
-	check(not Settings.new().from_dict({"brightness": 1}), "a file from before Story 1.8 (no light_tap_window) is unclean, so Game rewrites it with the default")
+	check(not Settings.new().from_dict({"brightness": 1}), "from_dict(): data without light_tap_window is unclean, so Game rewrites the file (a real file from before Story 1.8 is version 1 and is replaced whole)")
 	# Story 1.8 D5: a float setting survives JSON exactly, for every choice.
 	for w: float in Settings.SCHEMA[&"light_tap_window"].choices:
 		var a := Settings.new()
@@ -234,7 +234,7 @@ func _test_settings_fallbacks() -> void:
 func _test_settings_is_valid() -> void:
 	check(Settings.is_valid(&"brightness", 3) and Settings.is_valid(&"light_tap_window", 0.12), "is_valid: the defaults are valid")
 	check(not Settings.is_valid(&"brightness", 3.0) and not Settings.is_valid(&"brightness", true) and not Settings.is_valid(&"light_tap_window", 0),
-			"is_valid: a type mismatch is false (1.0 and true for an int, 0 for a float)")
+			"is_valid: a type mismatch is false (3.0 and true for an int, 0 for a float)")
 	check(not Settings.is_valid(&"brightness", 4) and not Settings.is_valid(&"light_tap_window", 0.25), "is_valid: a value outside the choices is false")
 	check(not Settings.is_valid(&"nope", 1), "is_valid: an unknown key is false")
 	check(Settings.is_valid(&"shake", false) and not Settings.is_valid(&"shake", 0) and not Settings.is_valid(&"reduce_flashing", "true"), "is_valid: a real bool key takes false, never 0 or \"true\" (Story 1.16)")

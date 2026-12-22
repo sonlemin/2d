@@ -201,7 +201,7 @@ func test_brightness() -> void:
 	check(choices.size() == World.AMBIENT_LEVELS.size(), "every brightness choice has an ambient level (%d choices, %d levels)" % [choices.size(), World.AMBIENT_LEVELS.size()])
 	var got := []
 	var want := []
-	for level: int in [3, 0, 2, 1, 3]:  # each differs from the one before, so each emits
+	for level: int in [0, 2, 1, 3]:  # each differs from the one before (the first from the default, 3), so each emits
 		Game.settings.set_value(&"brightness", level)
 		got.append(snappedf(darkness.color.r, 0.001))
 		want.append(snappedf(World.AMBIENT_LEVELS[level] * World.AMBIENT_TINT.r, 0.001))

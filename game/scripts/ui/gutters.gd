@@ -54,7 +54,7 @@ func _ready() -> void:
 	_save_icon = HudSaveIcon.new()
 	_number = HudChainNumber.new()
 	_meter = HudMeter.new()
-	# Last, so the alert frame is drawn over HudFrame's rules.
+	# After HudFrame, so the alert frame is drawn over its rules; the edge cue is last.
 	_alert = HudAlert.new()
 	_cue = HudEdgeCue.new()
 	for part: Control in [_frame, _pips, _embers, _save_icon, _number, _meter, _alert, _cue]:
@@ -134,14 +134,18 @@ func _physics_process(_delta: float) -> void:
 
 
 ## The three warnings of Story 1.27, from one pass over group `predator` (D1). This runs after the
-## room's lurkers and the camera rig in the same physics frame (the UI layer is World's last
-## child), so it reads this tick's states and this tick's play rect.
+## room's lurkers and the camera rig in the same physics frame (the UI layer comes after the room
+## holder, the Player and the rig in World's tree, at the same priority: probed, Story 1.27), so
+## it reads this tick's states and this tick's play rect.
 ## - The alert frame: some predator is telegraphing.
-## - The edge cue: one entry per predator that has stir_level(); HudEdgeCue.cue_for() says whether
-##   it is off screen, on which side and at which row.
+## - The edge cue: one entry per predator that has stir_level() and a place (a Node2D);
+##   HudEdgeCue.cue_for() says whether it is off screen, on which side and at which row.
 ## - The flare cost hatch (D3): a lurker is a threat while one stirs (on screen or off),
-##   telegraphs or hunts any light. The telegraph is read as the frame's shown(), which carries
-##   its minimum; `stir` is paced by the lurker. Nothing unpaced is read, so the hatch can't flicker.
+##   telegraphs or hunts any light. telegraphing() and hunting() are read as they are, every tick:
+##   the meter holds the hatch itself (HudMeter.COST_HOLD), as the frame and the cue each hold
+##   their own picture, so no reader has to be paced for it (code review, sonlm 2026-12-22).
+## Each reader is asked on its own through has_method() (AC1): a predator with only one of them
+## raises only that warning.
 func _read_predators(now: int) -> void:
 	var alert := false
 	var hunt := false
@@ -153,23 +157,26 @@ func _read_predators(now: int) -> void:
 			alert = true
 		if node.has_method(&"hunting") and node.call(&"hunting"):
 			hunt = true
-		if node.has_method(&"stir_level") and node is Node2D:
+		if node.has_method(&"stir_level"):
 			var level: int = node.call(&"stir_level")
 			stir = stir or level > 0
-			var entry := HudEdgeCue.cue_for(play, (node as Node2D).global_position, level)
-			entry.id = node.get_instance_id()
-			entries.append(entry)
+			if node is Node2D:  # a cue needs a place; the hatch does not
+				var entry := HudEdgeCue.cue_for(play, (node as Node2D).global_position, level)
+				entry.id = node.get_instance_id()
+				entries.append(entry)
 	_alert.show_alert(alert, now)
 	_cue.show_cues(entries, now)
-	_meter.show_cost(_alert.shown() or stir or hunt)
+	_meter.show_cost(alert or stir or hunt, now)
 
 
-## World.room_entered: no frame, cue or hatch of the last room is left. The next tick reads the
-## new room's predators.
+## World.room_entered: no frame, cue or hatch of the last room is left, and no minimum, step or
+## hold of theirs. The next tick reads the new room's predators. (The cost is cleared for a swap
+## that arrives with its chain still held: a scripted cut, once one is built, and a test's
+## direct enter_room(). An exit and a rest bank the chain first and a death loses it.)
 func _on_room_entered(_room_id: StringName) -> void:
 	_alert.reset()
 	_cue.reset()
-	_meter.show_cost(false)
+	_meter.clear_cost()
 
 
 ## ChainState.changed: a link, a toss, or the chain's end (0).

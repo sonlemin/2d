@@ -426,7 +426,7 @@ func _test_m1_red() -> void:
 	for f in files:
 		for h: String in m1_red_hits(FileAccess.get_file_as_string(f)):
 			hits.append("%s: %s" % [f, h])
-	check(files.size() > 40 and hits.is_empty(), "no M1 red in the %d .gd and .tscn files under res://scripts and res://scenes: predator red is Palettes.RED alone (found: %s)" % [files.size(), hits])
+	check(files.size() > 40 and hits.is_empty(), "no M1 red in the %d .gd and .tscn files under res://scripts and res://scenes: the three spellings of M1's two reds are gone (AC4; found: %s)" % [files.size(), hits])
 
 
 ## AC3 (D8): the spark is the reserved amber exactly, not M1's #ffd17a.

@@ -2,11 +2,15 @@ class_name HudEdgeCue
 extends Control
 ## The off-screen edge cue (Story 1.27 AC7; FR18, UX-DR9, UX-DR43, UX-DR129): for a lurker that
 ## stirs off screen, an eye at the edge of the play area on the lurker's side, level with it, and
-## a glow beside the eye. The eye is half-open at stir 1 and open at stir 2; nothing is drawn at
+## a glow beside the eye. The eye is half-open at stir 1 and open at stir 2; no cue is wanted at
 ## stir 0 (D10: a lurker that does not stir warns of nothing) or for a lurker on screen, which
 ## shows itself. One of the few things drawn over the play area (DESIGN Do's and Don'ts).
 ## - The picture of one cue (none, half, open) changes at most once per STEP_TICKS, however the
 ##   lurker flips across the play rect's edge (D4, NFR8). Its place follows the lurker every tick.
+##   The step has two prices, each under 21 ticks: a cue can stay beside a lurker that has just
+##   come on screen, and a cue can come back late for a lurker that was on screen only for a
+##   moment after its cue hid (code review, 2026-12-22; ledger, Story 1.30). Neither touches a
+##   damage rule: a stirring lurker never hunts, and every telegraph is on screen.
 ## - The glow is never drawn alone and the eye never without it (UX-DR129). The glow stands on the
 ##   two columns between the gutter and the eye, so the eye keeps the play area behind it: at its
 ##   floor the glow is about 1.2 : 1 from the eye's red and would swallow an eye drawn on it (D11).

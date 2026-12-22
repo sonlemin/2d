@@ -10,7 +10,8 @@ extends RefCounted
 ## digits, the link icon candidates and the chain at 0 in two roles, for sonlm's picks (all made
 ## 2026-12-10: the four sizes, icon A, the `0` in LABEL; the pages stay as the record).
 ## And Story 1.27's art sheet (cue_page(), alert_page(), cue_shapes()): the edge eye with three
-## glow variants, the alert frame and eye, and the cost hatch, one sheet per zone, for sonlm's
+## glow variants, the alert frame (with the gutter eye until sonlm's look of 2026-12-17, which
+## removed it) and the cost hatch, one sheet per zone, for sonlm's
 ## picks at that story's Task 3.
 ## A helper, not a test (no test_/smoke_ prefix), and no class_name:
 ##   const DeckMock := preload("res://tests/deck_mock.gd")
@@ -37,7 +38,7 @@ const LINK_B := [".......", ".XXXXX.", "X.....X", "X.....X", "X.....X", ".XXXXX.
 const EYE_OPEN := ["..XXX..", ".X...X.", "X..X..X", ".X...X.", "..XXX.."]
 const EYE_HALF := [".XXXXX.", "X..X..X", ".XXXXX."]
 const HATCH := ["X..X..X..X..", ".X..X..X..X.", "..X..X..X..X", "X..X..X..X..", ".X..X..X..X.", "..X..X..X..X"]
-const ALERT_DIM := 0.4  ## the alert frame's alpha at the bottom of its pulse (Story 1.27 AC3, a default)
+const ALERT_DIM := 0.4  ## the alert frame's alpha at the bottom of its pulse (DESIGN Components, Alert frame; kept by sonlm at the laptop look, 2026-12-17, and reviewed with the frame on screen at Story 1.30)
 ## The glow's three candidates (Story 1.27 D11): variant -> [core rows, tail rows at each end]. A
 ## 2 px strip between the gutter and the eye; the core is opaque, the tails predator red at
 ## GLOW_TAIL_ALPHA.
