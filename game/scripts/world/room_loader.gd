@@ -13,8 +13,8 @@ const ENTRY_NAMES: Array[String] = ["spawn", "up", "down"]
 ## stretch, 0-based grid rows, inclusive; Story 1.10 D6). The build ignores `cling`: only the room
 ## sweep reads it, to know where a long fall is meant to be clung through.
 const REPEAT_KEYS: Array[String] = ["obj", "cling"]
-const BACKDROP := Color(0.164706, 0.141176, 0.25098)  ## M1's violet index 1 in every zone until E4 applies the zone palettes to world art (ledger, Story 1.18 D10)
-const LEDGE_RIM := Color(0.66, 0.71, 0.76, 0.45)  ## violet index 3, dimmed: "you can stand here" (M1 finding 7); in every zone until E4, like BACKDROP (ledger, Story 1.18 D10)
+const BACKDROP := Color(0.058824, 0.172549, 0.360784)  ## #0f2c5c, the deep zone's index 1 (sonlm's blue, 2026-12-21; M1's violet until then), in every zone until E4 applies the zone palettes to world art (ledger, Story 1.18 D10)
+const LEDGE_RIM := Color(0.658824, 0.862745, 0.960784, 0.45)  ## #a8dcf5, the deep zone's index 3, dimmed: "you can stand here" (M1 finding 7); in every zone until E4, like BACKDROP (ledger, Story 1.18 D10)
 
 const NO_CELL := Vector2i(-1, -1)
 const SPIKE_TEXTURE := preload("res://art/spike.png")  ## 16 × 16, the spikes in the bottom 8 rows (tools/sprites/spike.txt)

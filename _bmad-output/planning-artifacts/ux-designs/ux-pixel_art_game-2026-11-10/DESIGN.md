@@ -18,35 +18,35 @@ colors:
   chain-amber: '#ffd27a'
   predator-red: '#d9473f'
   # Layer 1 palette zones (GDD Art Style), index 0 = darkest, 3 = lightest.
-  zone-dusk-0: '#2b1d14'
-  zone-dusk-1: '#6b4a2f'
-  zone-dusk-2: '#b08a5a'
-  zone-dusk-3: '#d8c3a0'
-  zone-umber-0: '#1e1714'
-  zone-umber-1: '#4a3a33'
-  zone-umber-2: '#7d6a5c'
-  zone-umber-3: '#a99a8c'
-  zone-violet-0: '#0d0b14'
-  zone-violet-1: '#2a2440'
-  zone-violet-2: '#4f5d75'
-  zone-violet-3: '#a9b4c2'
+  zone-dusk-0: '#081c22'
+  zone-dusk-1: '#0e363d'
+  zone-dusk-2: '#2a9087'
+  zone-dusk-3: '#a5e8cf'
+  zone-umber-0: '#081826'
+  zone-umber-1: '#0e314c'
+  zone-umber-2: '#2a88a6'
+  zone-umber-3: '#a6e2e2'
+  zone-violet-0: '#07142b'
+  zone-violet-1: '#0f2c5c'
+  zone-violet-2: '#2b7fc4'
+  zone-violet-3: '#a8dcf5'
   # Gutter fill: zone index 0 darkened to 55%. [ASSUMPTION] factor 0.55 (mock value).
-  gutter-dusk: '#18100b'
-  gutter-umber: '#110d0b'
-  gutter-violet: '#07060b'
+  gutter-dusk: '#040f13'
+  gutter-umber: '#040d15'
+  gutter-violet: '#040b18'
   # UI role colours per zone (UI only, never world art). Overrides are marked; see Colors > Contrast floors.
-  ui-hp-dusk: '#d8c3a0'      # zone index 3
-  ui-hp-umber: '#a99a8c'     # zone index 3
-  ui-hp-violet: '#a9b4c2'    # zone index 3
-  ui-label-dusk: '#b08a5a'   # zone index 2, passes as is
-  ui-label-umber: '#8f7e70'  # override: index 2 lightened 41% toward index 3
-  ui-label-violet: '#6e7b8f' # override: index 2 lightened 34% toward index 3
-  ui-empty-dusk: '#836548'   # override: index 1 lightened 22% toward index 3
-  ui-empty-umber: '#726258'  # override: index 1 lightened 42% toward index 3
-  ui-empty-violet: '#5c5c73' # override: index 1 lightened 39% toward index 3
-  ui-rule-dusk: '#6b4a2f'    # zone index 1, decorative
-  ui-rule-umber: '#4a3a33'   # zone index 1, decorative
-  ui-rule-violet: '#2a2440'  # zone index 1, decorative
+  ui-hp-dusk: '#a5e8cf'      # zone index 3
+  ui-hp-umber: '#a6e2e2'     # zone index 3
+  ui-hp-violet: '#a8dcf5'    # zone index 3
+  ui-label-dusk: '#2a9087'   # zone index 2, passes as is
+  ui-label-umber: '#2c8aa7'  # override: index 2 lightened 2% toward index 3
+  ui-label-violet: '#3083c6' # override: index 2 lightened 4% toward index 3
+  ui-empty-dusk: '#3e6f6c'   # override: index 1 lightened 32% toward index 3
+  ui-empty-umber: '#3f6a7c'  # override: index 1 lightened 32% toward index 3
+  ui-empty-violet: '#41668e' # override: index 1 lightened 33% toward index 3
+  ui-rule-dusk: '#0e363d'    # zone index 1, decorative
+  ui-rule-umber: '#0e314c'   # zone index 1, decorative
+  ui-rule-violet: '#0f2c5c'  # zone index 1, decorative
 typography:
   hud-value:
     fontFamily: 'Fusion Pixel Font 8px, proportional (latin build)'  # decided 2026-11-11 (O1); OFL 1.1; Godot size 8; cap 6 / x-height 4 / descender 2
@@ -508,9 +508,11 @@ In the world, amber also marks the player's own light out in the abyss (narrativ
 
 | Zone | Segments | 0 | 1 | 2 | 3 | Gutter |
 |---|---|---|---|---|---|---|
-| Dusk | S1, A | `#2b1d14` | `#6b4a2f` | `#b08a5a` | `#d8c3a0` | `#18100b` |
-| Umber | S2–S3 | `#1e1714` | `#4a3a33` | `#7d6a5c` | `#a99a8c` | `#110d0b` |
-| Cold violet | S4–S5, B, C | `#0d0b14` | `#2a2440` | `#4f5d75` | `#a9b4c2` | `#07060b` |
+| Dusk | S1, A | `#081c22` | `#0e363d` | `#2a9087` | `#a5e8cf` | `#040f13` |
+| Umber | S2–S3 | `#081826` | `#0e314c` | `#2a88a6` | `#a6e2e2` | `#040d15` |
+| Cold violet | S4–S5, B, C | `#07142b` | `#0f2c5c` | `#2b7fc4` | `#a8dcf5` | `#040b18` |
+
+The zone names and ids (`dusk`, `umber`, `violet`) are kept from the first palettes and now mean positions: the top, the middle and the deep part of the spine. Their colours are sonlm's picks of 2026-12-21 (sea-cave teal at the top, a blend in the middle, clear blue in the deep; decision log). Renaming the ids is Story 4.5's.
 
 The GDD leaves the hub and Layer 2 palettes open. Their UI tokens are added when the palettes exist, and must pass the same floors.
 
@@ -533,26 +535,26 @@ Floors (log 2026-11-11): **4.5:1 for text, 3:1 for UI shapes**. Each role is che
 
 | Zone | Role | Hex | On gutter | On play area | Floor | Note |
 |---|---|---|---|---|---|---|
-| Dusk | HP | `#d8c3a0` | 10.94 | 9.49 | 4.5 | index 3 |
-| Dusk | Label | `#b08a5a` | 5.93 | 5.14 | 4.5 | index 2, no override |
-| Dusk | Empty | `#836548` | 3.51 | 3.04 | 3.0 | override (index 1 was 2.37 / 2.05) |
-| Umber | HP | `#a99a8c` | 7.08 | 6.47 | 4.5 | index 3 |
-| Umber | Label | `#8f7e70` | 4.96 | 4.53 | 4.5 | override (index 2 was 3.76 / 3.44) |
-| Umber | Empty | `#726258` | 3.32 | 3.03 | 3.0 | override (index 1 was 1.79 / 1.64) |
-| Cold violet | HP | `#a9b4c2` | 9.61 | 9.30 | 4.5 | index 3 |
-| Cold violet | Label | `#6e7b8f` | 4.71 | 4.55 | 4.5 | override (index 2 was 3.03 / 2.93) |
-| Cold violet | Empty | `#5c5c73` | 3.11 | 3.01 | 3.0 | override (index 1 was 1.37 / 1.33) |
+| Dusk | HP | `#a5e8cf` | 13.89 | 12.54 | 4.5 | index 3 |
+| Dusk | Label | `#2a9087` | 5.02 | 4.53 | 4.5 | index 2, no override |
+| Dusk | Empty | `#3e6f6c` | 3.41 | 3.08 | 3.0 | override (index 1 was 1.49 / 1.35) |
+| Umber | HP | `#a6e2e2` | 13.60 | 12.49 | 4.5 | index 3 |
+| Umber | Label | `#2c8aa7` | 4.94 | 4.53 | 4.5 | override (index 2 was 4.82 / 4.42) |
+| Umber | Empty | `#3f6a7c` | 3.32 | 3.05 | 3.0 | override (index 1 was 1.46 / 1.34) |
+| Cold violet | HP | `#a8dcf5` | 13.34 | 12.43 | 4.5 | index 3 |
+| Cold violet | Label | `#3083c6` | 4.87 | 4.53 | 4.5 | override (index 2 was 4.63 / 4.31) |
+| Cold violet | Empty | `#41668e` | 3.30 | 3.07 | 3.0 | override (index 1 was 1.44 / 1.34) |
 
 Label carries the text floor because it also colours idle menu text. Empty carries the shape floor. The chain number at 0 uses Label (sonlm's pick, 2026-12-10; in the empty colour it was hard to see at Deck size, Story 1.18), so it meets the text floor in every zone.
 
 | Constant colour | Dusk gutter / play | Umber gutter / play | Violet gutter / play | Use |
 |---|---|---|---|---|
-| `chain-amber` | 13.20 / 11.45 | 13.58 / 12.42 | 14.19 / 13.72 | text and shapes |
-| `predator-red` | 4.40 / 3.82 | 4.53 / 4.14 | 4.73 / 4.58 | shapes only (frame, eye, edge cue) |
+| `chain-amber` | 13.62 / 12.30 | 13.74 / 12.62 | 13.84 / 12.90 | text and shapes |
+| `predator-red` | 4.55 / 4.10 | 4.59 / 4.21 | 4.62 / 4.30 | shapes only (frame, eye, edge cue) |
 
-Edge cue glow floor: at its peak, the glow must reach 3:1 against zone index 0. Over a flat zone 0 that takes about 83% predator red in Dusk (`#bb4038`, 3.03:1), 79% in Umber (`#b23d36`, 3.04:1) and 75% in Cold violet (`#a63834`, 3.01:1). The eye itself is solid predator red. The glow's core is opaque, so the floor holds over any wall or backdrop behind it, and it stands beside the eye, never under it: at the floor the glow and the eye are about 1.2 : 1 apart, and a glow around the eye would swallow it (Story 1.27).
+Edge cue glow floor: at its peak, the glow must reach 3:1 against zone index 0. Over a flat zone 0 that takes about 81% predator red in Dusk (`#b13f39`, 3.03:1), 80% in Umber (`#af3e3a`, 3.06:1) and 78% in Cold violet (`#ab3c3b`, 3.01:1). The eye itself is solid predator red. The glow's core is opaque, so the floor holds over any wall or backdrop behind it, and it stands beside the eye, never under it: at the floor the glow and the eye are about 1.4 : 1 apart, and a glow around the eye would swallow it (Story 1.27).
 
-Rules and dividers stay at index 1 (1.3–2.4:1). [ASSUMPTION] They are decorative, so the shape floor does not apply.
+Rules and dividers stay at index 1 (1.3–1.5:1). [ASSUMPTION] They are decorative, so the shape floor does not apply.
 
 ## Typography
 

@@ -1,9 +1,10 @@
-# Edge of the Abyss palette (layer 1). One "char #hex" per line.
+# Edge of the Abyss palette (layer 1): the deep zone's clear blue (sonlm, 2026-12-21; GDD Art Style).
+# One "char #hex" per line.
 # '.' is always transparent. 'L' is the chain-light colour: constant across every layer.
-0 #0d0b14
-1 #2a2440
-2 #4f5d75
-3 #a9b4c2
+0 #07142b
+1 #0f2c5c
+2 #2b7fc4
+3 #a8dcf5
 L #ffd27a
 E #d9473f
 # e: hot core of lurker eyes

@@ -50,7 +50,10 @@ const RESPAWN_DELAY := 0.6
 ## until Options (1.36) it changes only through DevTools' `--set=brightness:N`, for one session.
 ## Lower = more tension; too low and darkness turns into confusion (Pillar 2).
 const AMBIENT_LEVELS: Array[float] = [0.07, 0.16, 0.28, 0.45]
-const AMBIENT_TINT := Color(1.0, 0.86, 1.57)  # the violet cast of the Edge palette in every zone until E4 applies the zone palettes to world art (ledger, Story 1.18 D10)
+## A blue cast, the deep zone's, since the palettes of 2026-12-21 (sonlm; GDD Art Style): M1's violet
+## cast was (1.0, 0.86, 1.57). Its weight on brightness is the same (0.94 of a white's), so no
+## brightness level is darker than the one sonlm looked at (level 3, 2026-12-17).
+const AMBIENT_TINT := Color(0.82, 0.93, 1.4)  # in every zone until E4 applies the zone palettes to world art (ledger, Story 1.18 D10)
 
 ## Where a dive with no respawn point starts, and at which entry. Tests set them before add_child;
 ## DevTools' --room= sets them from inside _ready, before the first room is built (Story 1.11 D5).

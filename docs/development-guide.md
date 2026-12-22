@@ -203,7 +203,7 @@ Incoming files from the laptop go in `art_in/` at the repo root (git-ignored, ou
 4. `python3 tools/import_sprite.py <png> <name>` for one frame, or add `--cell 16x24` (or `--frames N`) for a strip. `<name>` is lower snake case (`a-z`, `0-9`, `_`), never `light` or `palette_*`. It writes `tools/sprites/<name>.txt` with LF line endings, through a temp file, and refuses to overwrite an existing grid without `--force`.
 5. Steps 2–4 of Edit Art above: build, re-import, commit the grid, the PNG and the `.import` together.
 
-The importer matches every pixel to a palette colour exactly. Alpha 0 is `.` (even when its RGB is slot 0's `#0d0b14`), and alpha 255 is the colour's key. An unknown colour or a partly transparent pixel stops it, naming the frame and pixel, and nothing is written. Free art (CC0 packs) comes in the same way, after it is recoloured to the palette.
+The importer matches every pixel to a palette colour exactly. Alpha 0 is `.` (even when its RGB is slot 0's `#07142b`), and alpha 255 is the colour's key. An unknown colour or a partly transparent pixel stops it, naming the frame and pixel, and nothing is written. Free art (CC0 packs) comes in the same way, after it is recoloured to the palette.
 
 Test the pipeline: `python3 -m unittest discover -s tools -p 'test_*.py' -v` (it works in temporary folders and also checks that every committed grid rebuilds its committed PNG pixel for pixel).
 

@@ -31,9 +31,9 @@ const ROOM_ZONE := {ZONE_A: &"dusk", ZONE_B: &"umber", SWAP_A: &"dusk", SWAP_B: 
 
 ## DESIGN Colors: ui-hp-*, ui-label-*, ui-empty-*, ui-rule-* per zone (UX-DR5, UX-DR6, UX-DR7).
 const ROLES := {
-	&"dusk": {hp = "d8c3a0", label = "b08a5a", empty = "836548", rule = "6b4a2f"},
-	&"umber": {hp = "a99a8c", label = "8f7e70", empty = "726258", rule = "4a3a33"},
-	&"violet": {hp = "a9b4c2", label = "6e7b8f", empty = "5c5c73", rule = "2a2440"},
+	&"dusk": {hp = "a5e8cf", label = "2a9087", empty = "3e6f6c", rule = "0e363d"},
+	&"umber": {hp = "a6e2e2", label = "2c8aa7", empty = "3f6a7c", rule = "0e314c"},
+	&"violet": {hp = "a8dcf5", label = "3083c6", empty = "41668e", rule = "0f2c5c"},
 }
 const AMBER := "ffd27a"  ## DESIGN chain-amber (UX-DR1): the same in every zone
 

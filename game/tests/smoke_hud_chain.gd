@@ -28,9 +28,9 @@ const STATION := &"station_t_anchors_top"
 const ROOM_ZONE := {FALL: &"violet", ZONE_A: &"dusk", ZONE_B: &"umber", SWAP_A: &"dusk", SWAP_B: &"dusk", ANCHORS: &"violet"}
 ## DESIGN Colors: ui-hp-*, ui-label-*, ui-empty-* and zone-*-0 (the surface) per zone.
 const ROLES := {
-	&"dusk": {hp = "d8c3a0", label = "b08a5a", empty = "836548", surface = "2b1d14"},
-	&"umber": {hp = "a99a8c", label = "8f7e70", empty = "726258", surface = "1e1714"},
-	&"violet": {hp = "a9b4c2", label = "6e7b8f", empty = "5c5c73", surface = "0d0b14"},
+	&"dusk": {hp = "a5e8cf", label = "2a9087", empty = "3e6f6c", surface = "081c22"},
+	&"umber": {hp = "a6e2e2", label = "2c8aa7", empty = "3f6a7c", surface = "081826"},
+	&"violet": {hp = "a8dcf5", label = "3083c6", empty = "41668e", surface = "07142b"},
 }
 const AMBER := "ffd27a"  ## DESIGN chain-amber: the same in every zone
 ## DESIGN Components, Chain number: "the label colour at 0" (sonlm's pick, 2026-12-10; EMPTY

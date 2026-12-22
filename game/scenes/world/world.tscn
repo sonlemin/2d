@@ -9,7 +9,7 @@
 script = ExtResource("1_world")
 
 [node name="Darkness" type="CanvasModulate" parent="."]
-color = Color(0.16, 0.1376, 0.2512, 1)
+color = Color(0.369, 0.4185, 0.63, 1)
 
 [node name="RoomHolder" type="Node2D" parent="."]
 

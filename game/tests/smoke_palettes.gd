@@ -12,10 +12,10 @@ const A := &"t_zone_a"
 const B := &"t_zone_b"
 ## DESIGN colors: gutter-dusk, gutter-umber, zone-dusk-0 and zone-umber-0 (the two surfaces),
 ## chain-amber (the warm-up label's glyph colour, Fx.SPARK).
-const GUTTER_DUSK := "18100b"
-const GUTTER_UMBER := "110d0b"
-const SURFACE_DUSK := Color("#2b1d14")
-const SURFACE_UMBER := Color("#1e1714")
+const GUTTER_DUSK := "040f13"
+const GUTTER_UMBER := "040d15"
+const SURFACE_DUSK := Color("#081c22")
+const SURFACE_UMBER := Color("#081826")
 const AMBER := Color("#ffd27a")
 
 var _fail := 0
@@ -103,8 +103,8 @@ func _gutter_colours() -> Array[String]:
 func test_boot() -> void:
 	check(_world.current_room().id == A and Game.palette.zone() == &"dusk" and _changed == 1, "boot in t_zone_a from violet: the zone is dusk, one changed (got %s, %d)" % [Game.palette.zone(), _changed])
 	var got := _gutter_colours()
-	check(got == ([GUTTER_DUSK, GUTTER_DUSK, GUTTER_DUSK] as Array[String]), "...both strips (x 0, x 420) and the clear colour are gutter-dusk #18100b (got %s)" % [got])
-	check(_warm != null and _warm == TextStyle.play_text(AMBER, SURFACE_DUSK), "...and the room's warm-up label was outlined in zone-dusk-0 #2b1d14, not the last zone's surface")
+	check(got == ([GUTTER_DUSK, GUTTER_DUSK, GUTTER_DUSK] as Array[String]), "...both strips (x 0, x 420) and the clear colour are gutter-dusk #040f13 (got %s)" % [got])
+	check(_warm != null and _warm == TextStyle.play_text(AMBER, SURFACE_DUSK), "...and the room's warm-up label was outlined in zone-dusk-0 #081c22, not the last zone's surface")
 
 
 ## AC2/AC3: an exit into an umber room repaints the strips and the clear colour, with one changed.
@@ -114,14 +114,14 @@ func test_exit() -> void:
 	await frames(3)
 	check(_world.current_room().id == B and Game.palette.zone() == &"umber", "enter_room(t_zone_b): the zone is umber (room %s, zone %s)" % [_world.current_room().id, Game.palette.zone()])
 	var got := _gutter_colours()
-	check(got == ([GUTTER_UMBER, GUTTER_UMBER, GUTTER_UMBER] as Array[String]), "...both strips and the clear colour are gutter-umber #110d0b (got %s)" % [got])
+	check(got == ([GUTTER_UMBER, GUTTER_UMBER, GUTTER_UMBER] as Array[String]), "...both strips and the clear colour are gutter-umber #040d15 (got %s)" % [got])
 	check(_changed == 1, "...and changed fired exactly once for the swap (got %d)" % _changed)
-	check(_warm != null and _warm == TextStyle.play_text(AMBER, SURFACE_UMBER), "...and t_zone_b's warm-up label was outlined in zone-umber-0 #1e1714")
+	check(_warm != null and _warm == TextStyle.play_text(AMBER, SURFACE_UMBER), "...and t_zone_b's warm-up label was outlined in zone-umber-0 #081826")
 
 
 ## AC3 (D8): a popup made in the umber room is outlined in the umber surface.
 func test_popup() -> void:
-	check(_popup_outlined_in(SURFACE_UMBER), "Fx.popup in t_zone_b is play_text outlined in zone-umber-0 #1e1714")
+	check(_popup_outlined_in(SURFACE_UMBER), "Fx.popup in t_zone_b is play_text outlined in zone-umber-0 #081826")
 
 
 ## AC2: a death in B respawns in A, the start room, so the zone is dusk again.
@@ -133,7 +133,7 @@ func test_respawn() -> void:
 	var got := _gutter_colours()
 	check(got == ([GUTTER_DUSK, GUTTER_DUSK, GUTTER_DUSK] as Array[String]), "...and the strips and the clear colour are dusk again (got %s)" % [got])
 	check(_changed == 1, "...with exactly one changed for the respawn: no other zone is shown on the way (got %d)" % _changed)
-	check(_popup_outlined_in(SURFACE_DUSK), "...and Fx.popup in t_zone_a is outlined in zone-dusk-0 #2b1d14")
+	check(_popup_outlined_in(SURFACE_DUSK), "...and Fx.popup in t_zone_a is outlined in zone-dusk-0 #081c22")
 
 
 ## D2: a room of the same zone redraws nothing.
