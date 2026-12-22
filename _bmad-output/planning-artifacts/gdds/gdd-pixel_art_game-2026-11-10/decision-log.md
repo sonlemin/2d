@@ -508,3 +508,24 @@ Source: the code review of Story 1.27 (`8a58c25..0008f82`; three independent rev
 - **sonlm's answer:** "Keep them 0.4 s longer (Recommended)", the option's text: "The stripes stay for 0.4 seconds after the last moment a lurker was a threat, so they no longer blink out and back. They still go at once when you land or lose the chain, and in a new room. The design documents change first ("hides at once" becomes "hides 0.4 s after the threat ends"), then the code, with tests."
 - **The rule now:** the hatch shows while a lurker stirs, telegraphs or hunts and the chain is 2 or more, and for 400 ms from the last tick one did (24 ticks, that tick included: `HudMeter.COST_HOLD`). It hides at once when the chain falls under 2, and in a new room. It no longer follows the alert frame's minimum: it reads `telegraphing()` itself and holds by its own clock, as the frame and the edge cue each do. This rewrites UX-DR38's "hides at once" for the threat's end; GDD Lurker (Telegraph), DESIGN (front matter and Components, Flare cost hatch), EXPERIENCE (Component Patterns) and `epics.md` (UX-DR38, Story 1.27's as-built line) say so.
 - **Also asked, the review's 24 small fixes** (leftover wording of the removed gutter eye, test checks that could not fail, the screenshot tool, one read of a predator's `stir_level()`): "Apply every fix (Recommended)".
+
+## 2026-12-22 — The death card's voice: four sample lines approved
+
+Source: Story 1.28, two rounds of option questions to sonlm. The agent drafted nine pairs (a line for what killed you, a tip for how to avoid it), each measured and checked against the code; all nine are in the story file's Completion Notes. No string, no code.
+
+- **Round 1, one question per cause, as asked, and sonlm's answers, as written** (each option showed its whole pair):
+  - "When you die, the game shows two short lines: what killed you, then how to avoid it. Which pair do you like for the crawler that walks on a ledge?" ("It never looks up"; "It walks its shift"): "It walks its shift".
+  - "Which pair do you like for the enemy that floats in the open shaft? (The name "Hoverer" is new to players. If you want another name, write it in Other.)" ("It drifts"; "Like a loose hook"): "Like a loose hook".
+  - "Which pair do you like for the lurker, the creature in the wall that wakes when your light is big?" ("Where the light is dim"; "How bright you were"; "A bright lamp"): "Where the light is dim". The option said its weak point: "it says where the lurker is, not how to get away, and you did not notice that edge eye when you played".
+  - "Which pair do you like for spikes?" ("Nothing to bounce on"; "Old iron"): "Old iron". The option said: "It says the spikes are iron, so the final spike art would have to be iron too".
+- **Round 2:**
+  - "Pick exactly three of your four lines as the samples. Every later death line has to sound like these three. The one you leave out is kept as a draft, and you approve it later with the final text.": "Crawler, Hoverer, Lurker, Spikes".
+  - "Do you want to change any word in the four lines? This includes the names Crawler, Hoverer, Lurker and Spikes." ("Keep them as they are"; "Change the lurker tip", to "When its eyes open, land or go dark."; "Change something else"): "Keep them as they are".
+- **Read as (the agent's reading):** all four are approved samples. The gate needs three and sonlm picked four; leaving one out would have been the agent's choice.
+- **The anchors:**
+  - "Crawler. It walks its shift and sees no one." / "Strike first, or leave its ledge."
+  - "Hoverer. It swings like a loose hook." / "Strike before your feet touch it."
+  - "Lurker. It waits where the light is dim." / "Watch the edge for an opening eye."
+  - "Spikes. Old iron keeps its edge." / "Steer for a clear ledge, or hold the wall."
+- **Fixed with them:** the four E1 causes, the names the player reads and their string keys (`narrative-design.md` → Voice Anchors). The strings are Story 1.29's, and sonlm approves them there before they are committed.
+- **What it leaves open (ledger):** whether a 15-word pair and the ember lines can be read in about 3 s (Story 1.29); the lurker tip leans on the edge eye, which is not judged yet (Story 1.30); the final spike art has to read as iron (E4).

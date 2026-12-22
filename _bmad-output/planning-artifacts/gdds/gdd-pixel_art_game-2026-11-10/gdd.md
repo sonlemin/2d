@@ -664,7 +664,7 @@ Rich, saturated colour, never grey or washed out (sonlm, 2026-12-21: the first p
 
 **Layer 1 set-piece, *The Last Entry* (#56):** in S4 Explorers' Grave, Oda's unsigned camp and a half-written journal ("going deeper"). Her cold lantern is a lantern anchor you relight. It also counts as a journal entry.
 
-**Narrative design:** `_bmad-output/narrative-design.md` (complete 2026-11-12) holds the full arc, reveal placement, characters, world, dialogue rules, the M2 clue budget, story flags and the content-by-epic map. It is the source of truth for all story text. No NPC or death-card lines are written until sonlm approves 3 voice-anchor lines per speaker.
+**Narrative design:** `_bmad-output/narrative-design.md` (complete 2026-11-12) holds the full arc, reveal placement, characters, world, dialogue rules, the M2 clue budget, story flags and the content-by-epic map. It is the source of truth for all story text. No NPC or death-card lines are written until sonlm approves 3 voice-anchor lines per speaker; the death card's are approved (2026-12-22, `narrative-design.md` → Voice Anchors).
 
 ---
 

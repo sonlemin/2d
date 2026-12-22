@@ -1085,7 +1085,7 @@ Source: `narrative-design.md` (complete 2026-11-12). These become stories (syste
 
 **Gates and process**
 
-NR1: Voice-anchor gate: sonlm approves 3 anchor lines per speaker before any line for that speaker is written, and later lines must match them. Speakers and due points: death card (E1); Oda's journal hand and the lost-islander documents (before E4 writing); Old Tessaly, Smith, Cartographer, Naturalist (before E5 lines). [E1 / E4 / E5]
+NR1: Voice-anchor gate: sonlm approves 3 anchor lines per speaker before any line for that speaker is written, and later lines must match them. Speakers and due points: death card (E1; approved 2026-12-22, `narrative-design.md` → Voice Anchors); Oda's journal hand and the lost-islander documents (before E4 writing); Old Tessaly, Smith, Cartographer, Naturalist (before E5 lines). [E1 / E4 / E5]
 NR2: Writing workflow for every story string: anchors approved → Claude drafts against the anchors and `narrative-design.md` → sonlm edits and approves before commit → strings go into `game/text/strings.csv` under the key scheme → the length and flag validators pass. [E1 / E4 / E5 / E6]
 NR3: String-key scheme: `NPC_<WHO>_<FLAG>_<n>`, `NPC_<WHO>_IDLE_<n>`, `DEATH_<CAUSE>_LINE` + `DEATH_<CAUSE>_TIP`, `JOURNAL_<ID>_BODY`; all via `tr()`. [E1+]
 NR4: M2 writing budget ≈ 2,000–2,500 words: 6 hub conversations, 4 documents, 5 scripted moments, ≈ 40 dialogue lines, ≈ 8 death causes, ≈ 20 Memorial names, 5 creature entries. [E1–E6]

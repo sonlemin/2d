@@ -545,6 +545,7 @@ English player.
 **Voice-anchor gate:** before any NPC lines are written (E5), sonlm approves
 **3 anchor lines per speaker** (Tessaly, Smith, Cartographer, Naturalist, Oda's
 journal hand, death card). All later lines match the anchors.
+Approved so far: the death card, 2026-12-22 (Voice Anchors).
 
 **Style Elements:**
 - Formality: casual, working-class, respectful of the dead.
@@ -565,6 +566,40 @@ journal hand, death card). All later lines match the anchors.
 - **Oda Vell (journal pages only):** first person, warm and vivid early,
   clipped and hungry later; her love and greed in the same hand.
 - **Glim:** silent; never gendered.
+
+### Voice Anchors
+
+Approved sample lines. Every later line for the same speaker must sound like them.
+
+#### Death card (approved by sonlm, 2026-12-22; Story 1.28)
+
+| Cause | LINE (what killed you) | TIP (how to avoid it) |
+|---|---|---|
+| Crawler | Crawler. It walks its shift and sees no one. | Strike first, or leave its ledge. |
+| Hoverer | Hoverer. It swings like a loose hook. | Strike before your feet touch it. |
+| Lurker | Lurker. It waits where the light is dim. | Watch the edge for an opening eye. |
+| Spikes | Spikes. Old iron keeps its edge. | Steer for a clear ledge, or hold the wall. |
+
+The gate asks for three; sonlm picked all four, with no word changed.
+
+What they share (the agent's reading, not sonlm's words):
+- The LINE is the name, a full stop, then one short sentence in the present
+  tense about what the thing always does or is.
+- The LINE never says "you" and never blames. Three of the four take their
+  picture from island work: a shift, a loose hook, old iron.
+- The TIP is one plain order that starts with a verb (Strike, Watch, Steer).
+- A pair is 13 to 15 words, and each row fits 328 px.
+
+**The E1 causes (fixed 2026-12-22):** ids are `Health.CAUSES` and save data, never renamed.
+
+| Cause id | The player reads | String keys (written in Story 1.29) |
+|---|---|---|
+| `crawler_walker` | Crawler | `DEATH_CRAWLER_WALKER_LINE` / `_TIP` |
+| `crawler_hoverer` | Hoverer | `DEATH_CRAWLER_HOVERER_LINE` / `_TIP` |
+| `lurker` | Lurker | `DEATH_LURKER_LINE` / `_TIP` |
+| `spikes` | Spikes | `DEATH_SPIKES_LINE` / `_TIP` |
+
+Later epics add their causes with their content (E2: `spiderling`, `weaver_bite`), within ≈ 8 causes and ≈ 120 words for M2.
 
 ### Repeat Visits
 
@@ -636,9 +671,10 @@ clues start at Layer 2).
 **Participants:** none (narration).
 **When:** each death (UX: death line = cause + how to avoid; auto-advances
 ~3 s; kept for the Journal death log).
-**Format:** about one row, readable in 3 s. Island idiom may colour the
-*cause*; the *how to avoid* is always plain words (Pillar 2: every death
-teaches; that beats voice).
+**Format:** two rows, the cause then the tip, each within 328 px, readable in
+3 s. Island idiom may colour the *cause*; the *how to avoid* is always plain
+words (Pillar 2: every death teaches; that beats voice). The approved samples
+are in Voice Anchors (Dialogue Framework).
 **Tone:** matter-of-fact, kind, never mocking.
 
 ---
