@@ -28,6 +28,10 @@ const KEYS := {
 	&"lurker": ["DEATH_LURKER_LINE", "DEATH_LURKER_TIP"],
 	&"spikes": ["DEATH_SPIKES_LINE", "DEATH_SPIKES_TIP"],
 }
+const CLOSERS: Array[StringName] = [&"jump", &"attack"]  ## the only two that close the card (sonlm, 2026-12-22)
+const QUIET_TICKS := 24  ## 0.4 s with every gameplay button up before a press may close it
+const REVEAL_TICKS := 30  ## 0.5 s: the circle of light that opens from the diver in the new life
+const REVEAL_R0 := 24  ## px, its radius on the first tick
 const COUNT_TICKS := 30  ## UX-DR84: 500 ms
 const AMBER := "#ffd27a"
 ## The ember icons as the mock draws them, and where: [x, held y, carried y, cell] side by side and stacked.
@@ -54,6 +58,9 @@ func run() -> void:
 	await test_fade()
 	await test_held_buttons()
 	await test_fresh_press()
+	await test_leftover_presses()
+	await test_reveal()
+	await test_reveal_rules()
 	await test_pause_and_backstop()
 	await test_ember_count()
 	await test_ember_count_starts()
@@ -243,7 +250,7 @@ func test_causes() -> void:
 		check(_card() is DeathCard and _texts() == _want(KEYS[cause]) and _row_faults(&"violet").is_empty(),
 				"%s: the LINE, then the TIP, at the mock's place in the zone's colours (got %s, faults %s)" % [cause, _texts(), _row_faults(&"violet")])
 		await _next_life()
-		check(_card() == null and _world.get_node("UI/ScreenRouter").get_child_count() == 0, "...and the card is gone with the next life")
+		check(not _card() is DeathCard and _world.get_node("UI/ScreenRouter").find_children("*", "Label", true, false).is_empty(), "...and the card is gone with the next life")
 	await _kill(&"")
 	check(_texts() == _want(["DEATH_UNKNOWN_LINE"]) and _row_faults(&"violet").is_empty(), "a death with no cause shows its one line, centred (got %s, faults %s)" % [_texts(), _row_faults(&"violet")])
 	await _free_world()
@@ -339,18 +346,19 @@ func test_held_buttons() -> void:
 			if i == c[1]:
 				_release_all()
 			await get_tree().physics_frame
-		check(_spawned.size() == 1 and _card() != null and _world.death_ticks() == 120, "every action %s: the card stays (tick %d)" % [c[2], _world.death_ticks()])
+		check(_spawned.size() == 1 and _card() is DeathCard and _world.death_ticks() == 120, "every action %s: the card stays (tick %d)" % [c[2], _world.death_ticks()])
 		_release_all()
-		await frames(3)
+		await frames(QUIET_TICKS + 3)
 		check(_spawned.size() == 1, "...and letting go is no press")
 		Input.action_press(&"jump")
 		await frames(2)
-		check(_spawned.size() == 2, "...but a fresh press after that skips it")
+		check(_spawned.size() == 2, "...but a fresh press after that closes it")
 		_release_all()
 		await _free_world()
 
 
-## AC6, AC7: each action skips at tick 36, and does nothing in the life it starts.
+## AC6, AC7: Jump and Attack close the card at tick 36 and do nothing in the life they start; the
+## other actions never do.
 func test_fresh_press() -> void:
 	for a in ACTIONS:
 		await _boot()
@@ -362,7 +370,13 @@ func test_fresh_press() -> void:
 		await frames(1)
 		check(_world.death_ticks() == LOCK_TICKS - 1 and _spawned.size() == 1, "(premise) %s is down and tick %d is over" % [a, LOCK_TICKS - 1])
 		await frames(1)
-		check(_spawned.size() == 2 and _card() == null, "a fresh %s on tick %d skips the card" % [a, LOCK_TICKS])
+		if not a in CLOSERS:
+			await frames(20)
+			check(_spawned.size() == 1 and _card() is DeathCard, "%s never closes the card" % a)
+			Input.action_release(a)
+			await _free_world()
+			continue
+		check(_spawned.size() == 2 and not _card() is DeathCard, "a fresh %s on tick %d closes the card" % [a, LOCK_TICKS])
 		await frames(2)
 		Input.action_release(a)
 		var p := _p()
@@ -376,14 +390,189 @@ func test_fresh_press() -> void:
 		await _free_world()
 	# The debug key is no gameplay action; a new gameplay action must be added to the list.
 	var project: Array = InputMap.get_actions().filter(func(n: StringName) -> bool: return not String(n).begins_with("ui_") and not String(n).begins_with("dev_"))
-	check(project.size() == FreshPress.ACTIONS.size() and project.all(func(n: StringName) -> bool: return n in FreshPress.ACTIONS), "FreshPress reads every gameplay action of the project and nothing else (project %s)" % [project])
+	check(project.size() == FreshPress.PLAY.size() and project.all(func(n: StringName) -> bool: return n in FreshPress.PLAY), "FreshPress waits for every gameplay action of the project and nothing else (project %s)" % [project])
 	await _boot()
 	_p().die(&"spikes")
 	await frames(60)
 	Input.action_press(&"dev_overlay")
 	await frames(3)
 	Input.action_release(&"dev_overlay")
-	check(_spawned.size() == 1 and _card() != null, "the debug overlay's key doesn't skip the card")
+	check(_spawned.size() == 1 and _card() is DeathCard, "the debug overlay's key doesn't close the card")
+	await _free_world()
+
+
+## sonlm's look (2026-12-22): "It closed by accident". Presses left over from play never close it,
+## whatever they are, until every button has been up together for 0.4 s.
+func test_leftover_presses() -> void:
+	# Jump and Attack tapped again and again, 12 ticks down and 20 up: never 24 quiet ticks.
+	await _boot()
+	_p().die(&"spikes")
+	for i in 4:
+		for a in CLOSERS:
+			Input.action_press(a)
+		await frames(12)
+		_release_all()
+		await frames(20)
+	check(_spawned.size() == 1 and _world.death_ticks() == 128, "Jump and Attack mashed for 128 ticks: the card stays (tick %d, %d lives)" % [_world.death_ticks(), _spawned.size()])
+	await _free_world()
+	# The wait itself, one tick short and exact. A press made after tick t is read on t + 2.
+	for quiet: int in [QUIET_TICKS - 1, QUIET_TICKS]:
+		await _boot()
+		_p().die(&"spikes")
+		Input.action_press(&"move_right")
+		await frames(60)
+		Input.action_release(&"move_right")
+		await frames(quiet)
+		Input.action_press(&"attack")
+		await frames(3)
+		check(_spawned.size() == (2 if quiet == QUIET_TICKS else 1), "all buttons up for %d ticks, then Attack: the card %s" % [quiet, "closes" if quiet == QUIET_TICKS else "stays"])
+		_release_all()
+		await _free_world()
+	# Once the hands were off, a move key held meanwhile changes nothing.
+	await _boot()
+	_p().set_physics_process(false)
+	_p().die(&"spikes")
+	await frames(60)
+	Input.action_press(&"move_left")
+	await frames(10)
+	check(_spawned.size() == 1, "(premise) a move key alone does nothing")
+	Input.action_press(&"jump")
+	await frames(3)
+	check(_spawned.size() == 2, "...and Jump closes the card though a move key is down: the hands had been off once")
+	_release_all()
+	await _free_world()
+	# A pause is no time with the hands off.
+	await _boot()
+	_p().die(&"spikes")
+	Input.action_press(&"move_right")
+	await frames(60)
+	Input.action_release(&"move_right")
+	await frames(3)
+	get_tree().paused = true
+	await frames(40)
+	get_tree().paused = false
+	Input.action_press(&"jump")
+	await frames(4)
+	check(_spawned.size() == 1, "the 0.4 s stands still in a pause")
+	_release_all()
+	await _free_world()
+
+
+# --- The new life opens from the diver (sonlm, 2026-12-22) ------------------------------------------
+
+## The dark of the reveal as {pixel: alpha}, and whether any of it lies over the side bars or twice.
+func _dark() -> Dictionary:
+	var out := {}
+	if _card() == null or not _card().has_method(&"shapes"):
+		return out
+	for s: Dictionary in _card().shapes():
+		var r: Rect2 = s.rect
+		if r.position != r.position.round() or r.size != r.size.round() or r.size.x <= 0.0 or r.size.y <= 0.0:
+			out[&"bad"] = r
+		for x in range(int(r.position.x), int(r.end.x)):
+			for y in range(int(r.position.y), int(r.end.y)):
+				if out.has(Vector2i(x, y)) or x < 60 or x >= 420 or y < 0 or y >= 270:
+					out[&"bad"] = r
+				out[Vector2i(x, y)] = (s.color as Color).a
+	return out
+
+
+func test_reveal() -> void:
+	await _boot()
+	_p().die(&"spikes")
+	await frames(LOCK_TICKS)
+	_world.skip_death()
+	await _new_life_built()
+	var at := Vector2i(_world.view_position(_p().global_position).round())
+	check(_card() != null and not _card() is DeathCard and _card().get_child_count() == 0, "the new life opens under a screen with no text")
+	var open := []  # how many of the 97200 play-area pixels are clear, tick by tick
+	var round_ok := true
+	# open[i] is read at the start of a physics frame, before its tick: i - 1 ticks are over.
+	for i in REVEAL_TICKS + 2:
+		var dark := _dark()
+		check(not dark.has(&"bad"), "tick %d: whole pixels, none drawn twice, none over the side bars" % i) if i in [0, 10, 29] else null
+		if i == 0:
+			var alphas := {}
+			for px: Variant in dark:
+				alphas[dark[px]] = true
+			check(alphas.size() == 1, "one even dark (alphas %s)" % [alphas.keys()])
+			for x in range(60, 420):
+				for y in 270:
+					var d := Vector2(x + 0.5, y + 0.5).distance_to(Vector2(at))
+					if (d < REVEAL_R0 - 1.5) == dark.has(Vector2i(x, y)) and absf(d - REVEAL_R0) > 1.5:
+						round_ok = false
+		open.append(360 * 270 - dark.size())
+		await get_tree().physics_frame
+	check(round_ok, "on the first tick a circle of %d px around the diver is clear and the rest is dark" % REVEAL_R0)
+	var grows := range(1, open.size()).all(func(i: int) -> bool: return open[i] >= open[i - 1])
+	check(grows and open[0] < 3000 and open[REVEAL_TICKS / 2 + 1] < 97200 / 2 and open[REVEAL_TICKS] < 97200 and open[REVEAL_TICKS + 1] == 97200, "it only grows, slow then fast, and the whole play area is clear on tick %d (clear px %d, %d, %d, %d)" % [REVEAL_TICKS, open[0], open[REVEAL_TICKS / 2 + 1], open[REVEAL_TICKS], open[REVEAL_TICKS + 1]])
+	await frames(2)
+	check(_card() == null, "...and nothing of it is left")
+	await _free_world()
+
+
+## Until the deferred rebuild has run: the reveal's first picture, before any tick of the new life.
+func _new_life_built() -> void:
+	while _spawned.size() < 2:
+		await get_tree().process_frame
+
+
+func test_reveal_rules() -> void:
+	# The player acts at once, and the circle goes with them.
+	await _boot()
+	_p().die(&"spikes")
+	await frames(LOCK_TICKS)
+	Input.action_press(&"move_right")
+	_world.skip_death()
+	await _new_life_built()
+	var from := _p().global_position.x
+	await frames(14)
+	var at := Vector2i(_world.view_position(_p().global_position).round())
+	var dark := _dark()
+	check(_p().global_position.x > from + 5.0 and not dark.is_empty(), "the diver walks while it opens (%.1f px)" % (_p().global_position.x - from))
+	var left := range(60, at.x).filter(func(x: int) -> bool: return not dark.has(Vector2i(x, at.y))).size()
+	var right := range(at.x, 420).filter(func(x: int) -> bool: return not dark.has(Vector2i(x, at.y))).size()
+	check(absi(left - right) <= 8 or left == at.x - 60, "...and stays in its middle (%d px clear to the left, %d to the right)" % [left, right])
+	_release_all()
+	# A death while it opens: the card, at once.
+	_p().die(&"lurker")
+	check(_card() is DeathCard, "a death while it opens shows the card at once")
+	await _free_world()
+	# A pause stops it.
+	await _boot()
+	_p().die(&"spikes")
+	await frames(LOCK_TICKS)
+	_world.skip_death()
+	await _new_life_built()
+	await frames(8)
+	get_tree().paused = true
+	await frames(2)
+	var held := _dark().size()
+	await frames(REVEAL_TICKS)
+	check(held > 0 and _dark().size() == held, "a pause stops it (%d dark px, then %d)" % [held, _dark().size()])
+	await _free_world()
+	# Reduced motion: no circle, the whole play area fades in.
+	await _boot()
+	Game.settings.set_value(&"reduced_motion", true)
+	_p().die(&"spikes")
+	await frames(LOCK_TICKS)
+	_world.skip_death()
+	await _new_life_built()
+	var alphas := []
+	var whole := true
+	for i in REVEAL_TICKS:
+		var px := _dark()
+		whole = whole and px.size() == 360 * 270
+		alphas.append(px.get(Vector2i(100, 100), 0.0))
+		await get_tree().physics_frame
+	var falls := range(1, alphas.size()).all(func(i: int) -> bool: return alphas[i] < alphas[i - 1] or i == 1)
+	check(whole and falls and alphas[0] > 0.5 and alphas[-1] < 0.1, "reduced motion: the whole play area fades in, no circle (alpha %.2f to %.2f)" % [alphas[0], alphas[-1]])
+	await frames(3)
+	check(_card() == null, "...and ends too")
+	await _free_world()
+	# The first life of a session has no card before it and no reveal.
+	await _boot()
+	check(_card() == null, "the first life opens with no reveal")
 	await _free_world()
 
 

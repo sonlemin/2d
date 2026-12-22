@@ -2,8 +2,8 @@ class_name ScreenRouter
 extends Control
 ## One full-screen UI screen at a time (UX-DR23): opening one replaces the current one, never
 ## stacks on it. It sits after the gutters under World's UI layer, so a screen draws over them.
-## The death card is the first screen (Story 1.29): opened on `World.player_died`, closed when the
-## next life spawns. The UI kit's menus (1.31) and pause (1.34) open here too.
+## The death card is the first screen (Story 1.29): opened on `World.player_died`, replaced by
+## RespawnReveal when the next life spawns, which closes itself. The UI kit's menus (1.31) and pause (1.34) open here too.
 
 var _current: Control
 var _world: World  # `owner`; null when the router is built alone (a test): then no card opens
@@ -26,9 +26,18 @@ func _on_player_died(cause: StringName, cost: Dictionary) -> void:
 	open(card)
 
 
-## Only the card: another screen is not the respawn's to close.
+## Only the card: another screen is not the respawn's to replace.
 func _on_player_spawned(_player: Player) -> void:
-	if _current is DeathCard:
+	if not _current is DeathCard:
+		return
+	var reveal := RespawnReveal.new()
+	reveal.setup(_world)
+	reveal.finished.connect(_on_reveal_finished.bind(reveal))
+	open(reveal)
+
+
+func _on_reveal_finished(reveal: RespawnReveal) -> void:
+	if _current == reveal:
 		close()
 
 

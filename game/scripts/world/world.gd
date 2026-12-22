@@ -120,6 +120,12 @@ func view_position(world_pos: Vector2) -> Vector2:
 	return Vector2(CameraRig.GUTTER_WIDTH, 0) + world_pos - play_rect().position
 
 
+## The player's own place in the view (Story 1.29): the respawn's circle of light opens there. Asked
+## here because nothing under `ui/` keeps a Player.
+func player_view_position() -> Vector2:
+	return view_position(_player.global_position)
+
+
 ## Embers that just became carried, at a world position: a safe end of the chain (through
 ## Player.chain_banked) or a recovered Ember Cache, which calls this through the `world` group.
 func show_banked(amount: int, at: Vector2) -> void:

@@ -4,8 +4,8 @@ extends Control
 ## to four centred rows say it. The gutters are never covered; their ember rows count the loss.
 ## It shows World's wait and keeps no clock: World respawns the player at DEATH_CARD_TICKS with or
 ## without a card, and refuses a skip before its lock is over. ScreenRouter opens it on
-## `World.player_died` and frees it on `player_spawned`, so it covers the old room until the new one
-## stands.
+## `World.player_died` and puts RespawnReveal in its place on `player_spawned`, so it covers the old
+## room until the new one stands.
 
 const FADE_TICKS := 12  ## ticks (0.2 s) the dim and the text fade in together (EXPERIENCE State Patterns, Death: "short fade"): together, so a death reads at once even when its hit flash was held back; tune after play.
 const DIM := 0.7  ## alpha of the zone surface over the play area (UX-DR81 "70%").
@@ -22,6 +22,7 @@ const LINES := {
 }
 
 var _world: World
+var _press := FreshPress.new()
 
 
 ## Builds the card once: nothing on it changes but its alpha. `cost` is World.player_died's report.
@@ -76,5 +77,5 @@ func _physics_process(_delta: float) -> void:
 	if get_tree().paused or _world.death_ticks() < 0:
 		return
 	modulate.a = clampf(float(_world.death_ticks()) / FADE_TICKS, 0.0, 1.0)
-	if FreshPress.any():
+	if _press.poll():
 		_world.skip_death()  # World refuses it before the lock is over

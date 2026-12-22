@@ -1,15 +1,32 @@
 class_name FreshPress
 extends RefCounted
-## "Any fresh press" for a screen that goes on when the player does something (UX-DR85): the death
+## "A press the player means" for a screen that opens in the middle of play (UX-DR85): the death
 ## card. The first file of the UI kit, the one place under ui/ that may read raw input (AR35).
-## Polled on the physics tick. A button already held when the screen opened is not a press: it
-## counts only when it goes down again. Story 1.31 replaces this with `menu_confirm`.
+## At sonlm's look (2026-12-22) any button closed the card, and it "closed by accident": the hands
+## were still playing. So only CLOSE counts, and only once every gameplay button has been up together
+## for QUIET_TICKS since the screen opened. After that a held move key no longer matters.
+## Make one per screen; call poll() once per physics tick. Story 1.31 replaces CLOSE with
+## `menu_confirm`; the wait for quiet hands stays.
 
-## Every gameplay action: a player who wants to go on reaches for whatever is under their thumb.
-## Never ui_*, never a dev_* action.
-const ACTIONS: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"attack", &"dash", &"light"]
+## Every gameplay action: what the hands may still be on. Never ui_*, never a dev_* action.
+const PLAY: Array[StringName] = [&"move_left", &"move_right", &"move_up", &"move_down", &"jump", &"attack", &"dash", &"light"]
+## The two that close it. Never a move key: it is held or tapped all the time.
+const CLOSE: Array[StringName] = [&"jump", &"attack"]
+## Ticks (0.4 s) with everything up: longer than the gap between two taps in a fight, and under the
+## 0.6 s lock, so whoever lets go at the death can close the card as soon as World allows.
+const QUIET_TICKS := 24
+
+var _quiet := 0
+var _ready_to_close := false  # the hands were off once: it stays so
 
 
-## True on the physics tick any of them goes down.
-static func any() -> bool:
-	return ACTIONS.any(func(a: StringName) -> bool: return Input.is_action_just_pressed(a))
+## True on the physics tick a press may close the screen.
+func poll() -> bool:
+	# just_pressed too: a tap that goes down and up inside one tick is no longer "pressed".
+	var hit := _ready_to_close and CLOSE.any(func(a: StringName) -> bool: return Input.is_action_just_pressed(a))
+	if PLAY.any(func(a: StringName) -> bool: return Input.is_action_pressed(a) or Input.is_action_just_pressed(a)):
+		_quiet = 0
+	else:
+		_quiet += 1
+		_ready_to_close = _ready_to_close or _quiet >= QUIET_TICKS
+	return hit
