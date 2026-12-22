@@ -1,0 +1,356 @@
+---
+baseline_commit: eec7e4ee05c4e7e573eb97d1807f63a8db036825
+---
+
+# Story 1.29: Death card and the Field Journal death line
+
+Status: ready-for-dev
+
+**Type:** dev, content · **Epic:** 1, Kit v2: Fair Deaths, Full Move Set · **Checkpoint:** CP2 Kit (1.16–1.30) · **Branch:** `feat/m2-e1`
+
+**Human gates:** Task 6 (sonlm approves every string; **nothing holding a `DEATH_` string is committed before that**) and Task 9 (the laptop look). The agent HALTs at both and never fills in an answer.
+
+## Story
+
+As a player,
+I want each death to tell me what killed me and how to avoid it,
+so that every death teaches.
+
+## Acceptance Criteria
+
+1. **The card opens at every death.** On the tick the player dies, `ScreenRouter` opens `DeathCard` (`scripts/ui/screens/death_card.gd`). Over `FADE_TICKS` 12 (0.2 s) it fades in whole: the play area (x 60–419, y 0–269) dims to the zone surface at 70%, with the text over it. The gutters are never covered. It closes when the next life spawns. [epics 1.29 AC1; FR37, UX-DR81]
+2. **The rows.** Centred on x 240 in a 328 px box, 12 px apart, the block centred vertically, each with the 1 px surface outline: the cause LINE in the HP colour, then the TIP, the tier line and the cache-gone line in the LABEL colour. A row that does not apply is left out and the block centres again. Cap tops are in **Numbers**. [UX-DR81, UX-DR82; mock `key-death-card.html`]
+3. **The strings.** Each cause in `Health.CAUSES` has `DEATH_<CAUSE>_LINE` and `DEATH_<CAUSE>_TIP`; the keys and drafts are in **The strings**. A death with no cause shows `DEATH_UNKNOWN_LINE` and no tip. Every `DEATH_` row fits 328 px at 8 px, and `test_strings` fails one that does not, so `tools/export.sh` refuses the build. sonlm approves all of them before commit. [epics 1.29 AC2; NR2, NR3, NR8, NR11]
+4. **The tier line and the cache-gone line** come from World's death report, never from `Game.slot.difficulty`:
+   - Normal, when this death dropped a cache (`carried_cached > 0`): "Embers left below. Once."
+   - Hard: "Nothing left below."
+   - Easy, and Normal with nothing dropped: no line (D5; sonlm, 2026-12-22).
+   - Any tier, when this death destroyed an earlier cache (`cache_destroyed > 0`): the cache-gone line, last. [epics 1.29 AC3 as corrected by sonlm, 2026-11-26; UX-DR82, UX-DR83]
+5. **The ember rows count.** On a death the held and carried rows count from what was on screen to their new values over `COUNT_TICKS` 30 (500 ms), and end exactly on them. A row that counted down to 0 because embers were lost then shows its icon as a 1 px outline until the next life. On Easy nothing is outlined. Under reduced motion the values and the outlines show at once. [UX-DR84]
+6. **Timing.** Counted in physics ticks from the death, only while the tree is not paused, and the same under any time scale:
+   - before tick 36 (0.6 s) nothing skips the card;
+   - from tick 36 a **fresh** press of any gameplay action skips it. A button held since the death, or first pressed before tick 36, does nothing until it is released and pressed again;
+   - at tick 300 (5 s; sonlm, 2026-12-22, was about 3 s) it moves on by itself. [UX-DR85 as changed, UX-DR132]
+7. **The skip press does not act in the new life:** no jump, swing, dash or rest comes from it. (A button still held afterwards acts as any held button does at a respawn today.)
+8. **World owns the wait.** The respawn comes at tick 300 even if no card is open. Everything the respawn does today stays: the Clock cleared, the respawn point, the rebuilt room, `player_spawned` then `room_entered`, the flash and burst gaps carried over. [AR25]
+9. **The death log.** Each death with a cause appends `{"cause": <id>, "room": <id>}` to `SlotState.death_log`, oldest first; `deaths` still counts every death. A death with no cause is counted and not logged (D7). The log is saved in the slot, survives a round trip through JSON, and is not a `RESUME_KEYS` key. `Migrations.VERSION` stays 1. [epics 1.29 AC4; AR14, UX-DR86]
+10. **Effects are declared.** `Fx.EFFECTS` has rows `death_card` and `ember_count`. No accessibility key is read outside `Fx`. [NFR8, AR57]
+11. **The five ledger items this story owns are closed or given a new owner** (**Ledger**), the documents agree with what was built (**Docs to change**), and the full suite is green.
+
+## Tasks / Subtasks
+
+- [ ] **Task 1: The death log (AC: 9)**
+  - [ ] 1.1 `SlotState.record_death(cause: StringName = &"", room_id: StringName = &"")` and `death_log` (**Code shape**). Update the class header, which says the log is "not here yet".
+  - [ ] 1.2 `to_dict()` / `from_dict()` / `reset()` / `_assign()`. `to_dict()` returns a **deep copy** with Strings.
+  - [ ] 1.3 `test_state`, `test_saves`, `smoke_dev_boot`, `smoke_dev_tools`: the exact key list and every planted slot JSON (**Tests that change**).
+- [ ] **Task 2: World owns the wait (AC: 6, 8)**
+  - [ ] 2.0 Documents first: 5 s instead of about 3 s in all ten places: `epics.md` l.445, 727 (UX-DR85), 843, 1101 (NR11), 2106 (1.29's AC4); `EXPERIENCE.md` l.235, 265, 397; `narrative-design.md` l.596, 682. DESIGN, the GDD and the architecture don't state it.
+  - [ ] 2.1 `DEATH_LOCK_TICKS`, `DEATH_CARD_TICKS`, `signal player_died(cause, cost)`, `death_ticks()`, `skip_death()`; delete `RESPAWN_DELAY` and the timer (**Code shape**).
+  - [ ] 2.2 `tests/respawn.gd`, the one helper that skips a death, and every waiting test moved to it. Suite green before Task 3.
+- [ ] **Task 3: The strings, uncommitted (AC: 3)**
+  - [ ] 3.1 Add the rows to `game/text/strings.csv`, re-import. Cells with a comma need quotes.
+  - [ ] 3.2 `StringsCheck.check_death_rows(rows, font)`: every `DEATH_` row ≤ 328 px at size 8, with a firing sample (329 px or more) and a near-miss (328 px or just under). `test_strings` runs it on the real table.
+- [ ] **Task 4: The card (AC: 1, 2, 4, 6, 7, 10)**
+  - [ ] 4.1 `scripts/ui/kit/fresh_press.gd` (`FreshPress`), the first file of the UI kit.
+  - [ ] 4.2 `scripts/ui/screens/death_card.gd` (`DeathCard`).
+  - [ ] 4.3 `ScreenRouter`: `_world = owner as World`; open on `player_died`, close on `player_spawned`. Update its header, which says no screens exist.
+  - [ ] 4.4 The `death_card` row in `Fx.EFFECTS`.
+- [ ] **Task 5: The ember count (AC: 5, 10)**
+  - [ ] 5.1 DESIGN first: the empty ember's grid in Shapes; then `HudArt.EMBER_EMPTY`.
+  - [ ] 5.2 `HudEmbers.show_death(cost, now)` and `Gutters`' one session-long connection to `World.player_died`; the end of the count and the outlines in `bind_player()`.
+  - [ ] 5.3 The `ember_count` row in `Fx.EFFECTS`.
+- [ ] **Task 6: sonlm approves the strings (AC: 3): HALT, human gate**
+  - [ ] 6.1 Ask as written in **Asking sonlm**. Record questions and answers verbatim in the Completion Notes.
+  - [ ] 6.2 Apply sonlm's words. If a new line breaks a rule or is not true in the game, say so and ask; never change it silently.
+  - [ ] 6.3 Only now commit.
+- [ ] **Task 7: Tests (all ACs)**
+  - [ ] 7.1 `tests/smoke_death_card.gd` (**New test cases**), and the red-checks listed there.
+  - [ ] 7.2 `tests/screenshot.gd`: `death_card_<case>_x2.png` and `_x3.png` for Normal dropped, Normal dropped + gone, Easy, Hard and no cause in violet, and the fullest card in dusk and umber.
+- [ ] **Task 8: Documents, ledger, build (AC: 11)**
+  - [ ] 8.1 **Docs to change**, **Ledger**.
+  - [ ] 8.2 Full suite green; `tools/export.sh` → BUILD OK.
+- [ ] **Task 9: The laptop look: HALT, human gate**
+  - [ ] 9.1 Ask as written in **Asking sonlm**. Then Status `review`, File List, Change Log, `sprint-status.yaml`.
+
+## Dev Notes
+
+### What this story is (and isn't)
+
+It replaces the bare 0.6 s wait after a death with a card, counts the embers in the gutter, and starts the death log.
+
+**Not here, each with its owner:** Pause while the card is up (1.34); `menu_confirm` (1.31); the Journal that reads the log (E7); map marks at the death point (E4); a death or spike sound (E3); the spiderling and Weaver lines (2.10); a save at a death (a death is no save trigger). No new `Tuning` key, no PNG, no `.tscn`, no autoload.
+
+### This design was tried first
+
+On 2026-12-22 a throwaway copy of the game (nothing committed) ran a working version of Tasks 2 and 4 on Godot 4.7.2, with the auto-advance still at the plan's 3 s (180 ticks; sonlm chose 5 s, 300 ticks, afterwards). Results:
+
+| Question | Result |
+|---|---|
+| Earliest next life | 37 ticks after the death when `skip_death()` is called every tick |
+| No press | next life at tick 180, 2,999 ms |
+| A press during a 220-tick pause | the count stood still at 50, nothing skipped, and it went on after |
+| Pressed at tick 20, held to 120, time scale 0.05 | never skipped; the count read 120 |
+| Card closed early by hand | World respawned at 180 all the same |
+| Skip with each of the 8 actions, released after 2 ticks or held 30 | no jump, attack, dash or interact in the new life. **Light** released after 2 ticks reads as a Light tap: a toss with 0 links, which does nothing. Light held becomes a Snuff, as in M1 |
+| Text position | the first row's cap tops drew at y 113 (4 rows) and y 119 (3 rows): the mock's numbers |
+| The existing suite against it | 11 tests fail, all from waiting too short a time (list below); lint and `test_strings` passed |
+
+### What exists today (read before editing)
+
+- **`scripts/world/world.gd`**: `_on_player_died()` applies the cost, calls `record_death()` and starts a 0.6 s `SceneTreeTimer` → `_respawn()`. `_physics_process` returns early while the player is dead. `last_death_cost()` hands out a **copy** of `{tier, held_lost, held_carried, carried_cached, carried_lost, cache_destroyed}`. `enter_room()`, `rest()` and `offer_respawn()` refuse while the player is dead. Preserve all of it.
+- **`scripts/ui/screen_router.gd`**: `open(screen)` (unparented; replaces), `close()`, `current()`. No World binding yet. It is `UI`'s second child, drawn over the gutters; tests pin exactly two children.
+- **`scripts/ui/gutters.gd`**: session-long connections once in `_ready()`, World through `owner`; per-life ones in `bind_player()`.
+- **`scripts/ui/hud/hud_embers.gd`**: both rows jump to a new value at once. Order at a death: `chain.lose()` emits `held_changed(0)` inside `Player.die()`, then `apply_death()` moves carried, then World's new signal. All three land on one tick, before anything is drawn.
+- **`scripts/rules/slot_state.gd`**: `record_death()` takes nothing. A missing or bad field makes `from_dict()` return false and `Game` warns once.
+- **`scripts/actors/player.gd`**: `death_cause` holds the `Health.CAUSES` id, or `&""` from World's backstops and tests. It is the id `damaged(amount, cause)` carried. No change needed.
+- **`scripts/core/text_style.gd`**: `play_text(color, outline)` is size 8, 12 px pitch, outlined, cached. A size-8 Label's cap top is `CAP_TOP` 3 px under its top.
+- **`text/strings.csv`**: one key, `POPUP_BANK`. `DEATH` is already a listed prefix.
+
+### Decisions
+
+These are this story file's, not sonlm's, unless one says so. sonlm can change any of them.
+
+- **D1. World counts; the card shows.** `world/` may not name `ui/`, so World emits `player_died` and the UI answers with the command `skip_death()`. World holds the 36-tick lock itself: `test_fx`'s flash-cap simulation rests on "no life starts sooner than 36 ticks after a death". World stops with a paused tree, which is what Story 1.34 needs. A missing card can never strand the player.
+- **D2. One clock.** The card reads `World.death_ticks()` for its fade and keeps none of its own.
+- **D3. `FreshPress` lives in `ui/kit/`.** Lint `raw_input` refuses `Input` in `ui/screens/`, and the kit is where AR35 puts it. It holds the eight gameplay actions by name: never `ui_*`, never `dev_overlay`. `is_action_just_pressed()` is the whole freshness rule. Story 1.31 replaces it with `menu_confirm` (ledger line).
+- **D4. Text fades in with the dim**, not after it, so reading starts at once and a death reads at once even when the killing blow shows no flash.
+- **D5. "Embers left below. Once." shows only when embers were left.** The epic says Normal always adds it. A Normal death with nothing carried drops no cache, and the line would send the player back for nothing. **sonlm, 2026-12-22: "Nothing more"** (Questions, 1).
+- **D6. Cache-gone on any tier.** The epic and UX-DR83 say Normal only; sonlm decided on 2026-11-26 (EXPERIENCE, Cache lost) that any tier's death destroys an earlier cache. Correct both.
+- **D7. A death with no cause is not logged.** It is a backstop, not a hit; the Journal groups by cause and would need a name for it. No new cause id.
+- **D8. A loaded entry with an unknown cause is kept.** A later build adds causes; dropping them would lose data. Only entries that are not two non-empty strings are skipped (and make the load unclean).
+- **D9. The count starts from what was on screen**, not from the report. A bank on the death tick or embers still in the air would otherwise make a row jump up before it counts down. `HudEmbers.tick()` remembers the two numbers it last showed.
+- **D10. Outline rule:** a row is outlined when it counted from above 0 to 0 and `held_lost + carried_cached + carried_lost > 0`. So Easy never outlines, and a row that had nothing keeps its solid icon.
+- **D11. `DEATH_TIER_NORMAL` / `DEATH_TIER_HARD`, not `TIER_…`.** Every row of the card then shares one prefix, which the width check reads; `TIER_NORMAL` stays free for the tier's name (1.36, 1.38).
+- **D12. The log has no cap.** An entry is about 70 bytes in the file; a thousand deaths are about 70 KB.
+
+### Code shape
+
+World (the parts that change):
+
+```gdscript
+signal player_died(cause: StringName, cost: Dictionary)  # after the death cost and the log
+const DEATH_LOCK_TICKS := 36   ## UX-DR85: 0.6 s
+const DEATH_CARD_TICKS := 300  ## UX-DR85: 5 s (sonlm, 2026-12-22; was about 3 s)
+var _death_ticks := -1  # ticks since the death; -1: alive, or the respawn is on its way
+
+func _physics_process(_delta):
+	if _death_ticks >= 0:
+		_death_ticks += 1
+		if _death_ticks >= DEATH_CARD_TICKS:
+			_respawn()
+		return
+	...  # as today
+
+func _on_player_died():
+	...  # apply_death() as today
+	Game.slot.record_death(_player.death_cause, _room.id)
+	_death_ticks = 0
+	player_died.emit(_player.death_cause, last_death_cost())
+
+func skip_death() -> bool:  # false before the lock ends, while alive, or once the respawn is on its way
+	if _death_ticks < DEATH_LOCK_TICKS: return false
+	_respawn()
+	return true
+# _respawn() sets _death_ticks = -1 first; the rest of it stays.
+```
+
+`DeathCard.setup(world, cause, cost)` builds a `ColorRect` (`Color(surface, 0.7)`: alpha on a palette colour passes lint `raw_colour`) and one Label per row. `_physics_process`: return while the tree is paused; `modulate.a` from `death_ticks()`; `if FreshPress.any(): _world.skip_death()`. Every Control ignores the mouse. Keys sit in a `const` table of whole literals (`tr("DEATH_%s_LINE" % cause)` fails `test_strings`). Colours are read once: no zone change can be drawn while a card is up.
+
+`SlotState`: `death_log: Array[Dictionary]`, entries `{"cause": String, "room": String}`. `record_death()` asserts a non-empty cause is in `Health.CAUSES`, sets both fields, then emits `records_changed` **once**.
+
+### Numbers
+
+| What | Value |
+|---|---|
+| Dim | x 60–419, y 0–269, surface at 0.7 |
+| Text box | x 76–403 (328 px), centred |
+| Cap top of row `i` of `n` | `(270 - (12 * n - 4)) / 2 + 12 * i` |
+| 1 / 2 / 3 / 4 rows, first cap top | y 131 / 125 / 119 / 113 |
+| Label `position.y` | cap top − 3 (`TextStyle.CAP_TOP`) |
+| Fade / count / lock / auto-advance | 12 / 30 / 36 / 300 ticks |
+| `EMBER_EMPTY` | `.XXX.` `X...X` `X...X` `X...X` `.XXX.` (from the mock) |
+
+### The strings
+
+Widths measured in the game's font; all pass the glyph and copy checks. The first eight are approved samples (2026-12-22) and still go back to sonlm. **The rest are new to sonlm, or never confirmed.**
+
+| Key | Text | px |
+|---|---|---|
+| `DEATH_CRAWLER_WALKER_LINE` | Crawler. It walks its shift and sees no one. | 188 |
+| `DEATH_CRAWLER_WALKER_TIP` | Strike first, or leave its ledge. | 138 |
+| `DEATH_CRAWLER_HOVERER_LINE` | Hoverer. It swings like a loose hook. | 156 |
+| `DEATH_CRAWLER_HOVERER_TIP` | Strike before your feet touch it. | 138 |
+| `DEATH_LURKER_LINE` | Lurker. A bright lamp wakes the wall. | 160 |
+| `DEATH_LURKER_TIP` | When its eyes open, land or go dark. | 153 |
+| `DEATH_SPIKES_LINE` | Spikes. Old iron keeps its edge. | 135 |
+| `DEATH_SPIKES_TIP` | Steer for a clear ledge, or hold the wall. | 179 |
+| `DEATH_TIER_NORMAL` | Embers left below. Once. (decided 2026-11-11) | 104 |
+| `DEATH_TIER_HARD` | Nothing left below. (decided 2026-11-11) | 80 |
+| `DEATH_CACHE_GONE` | The old cache went dark. **or** The cache went dark. | 104 / 87 |
+| `DEATH_UNKNOWN_LINE` | The pit. It leaves no mark. **or** The pit. It keeps no record. | 117 / 119 |
+
+Why "old": on Normal the row sits right under "Embers left below. Once.", so "The cache went dark." can read as if the embers just left are gone too.
+
+### Asking sonlm
+
+**Every question goes through the AskUserQuestion picker, never as a list typed in a message** (sonlm, 2026-12-22: "Always give me option next time. Don't make me type it out"). Plain words, options for every question, the whole text inside the option. Never "cause id", "anchor", "tier" or "gutter". sonlm types with a Vietnamese input method ("yé" = yes); label any reading of a short answer as yours.
+
+**Task 6, the strings.** Open with: "These are the exact words the game will show when you die. Nothing is saved until you say yes." Then:
+1. The four pairs, as they stand: keep them all, or change one?
+2. Three of the tips do not cover every way to die. Say them plainly, then ask whether to keep the tip or change it:
+   - Hoverer: touching it from the side or from below also hurts, and a strike in the air only reaches below you.
+   - Spikes: if you hold a wall too long you slide down it, onto spikes if they are at the bottom.
+   - Crawler: it takes two hits, so one strike is not always enough.
+3. The line for when you die again before picking up your dropped embers: the two versions.
+4. The line for a death the game cannot explain (a bug, almost never seen): the two versions.
+
+**Task 9, the look.** `?room=spikes&hp=1&chain=8` on the Web debug build: spikes, a walker and a lurker in one room, 1 HP and 8 links on every life. Add `&difficulty=easy` or `hard` for those. Hoverers are in `m1_shaft`. **The route to the fullest card** (played by a bot on 2026-12-22; walking straight off the ledge lands on the spikes with nothing banked, so no embers drop):
+- First life: run right, jump at the edge, land to the right of the spikes, then walk left into them. The card has three rows.
+- Second life: step off the ledge and let go, land to the left of the spikes, then walk right into them. The card has all four rows.
+
+Then ask:
+1. When you died, did you know at once that you were dead? (yes / a moment late / no)
+2. Could you read the whole card before it went away? (yes / only the first lines / no)
+3. On the small picture (`_x2.png` viewed 11.3 cm wide): are the lines easy to read, hard but readable, or unreadable?
+4. Did you see the ember numbers count and the two icons turn hollow? (yes / no)
+5. Anything that felt wrong?
+
+If question 3 says hard, the ledger asks for 16 px lines next. **Two rows do not fit at 16 px**: the Crawler line is 376 px and the Spikes tip 358 px, against 328 (and the play area is 360). Those two would need wrapping or shorter words. Tell sonlm that before offering it. A font change stays sonlm's call.
+
+### Tests that change
+
+`tests/respawn.gd` (a helper: no `test_` prefix, no `class_name`): `static func skip(world: World) -> bool` calls `world.skip_death()` once per physics frame until it is true or 60 frames pass. It drives World's real command. A test calls from the `physics_frame` signal, so its respawn comes one frame after the real card's could (37 measured, not 36).
+
+**Fail without it (seen against the prototype):** `smoke_world`, `smoke_palettes`, `smoke_dev_tools`, `smoke_room_swap`, `smoke_anchors`, `smoke_flare`, `smoke_embers`, `smoke_health`, `smoke_hud`, `smoke_hud_chain`, `smoke_hud_alert`.
+
+**Passed only by luck at 3 s, fail at 5 s, and must be moved too:**
+- `smoke_dev_tools.gd:962` and `smoke_perf.gd:301` wait "< 3000 ms" for a respawn that took 2,999 at 3 s and takes about 5,000 now. Neither names `RESPAWN_DELAY`, so a grep for it misses them.
+- `smoke_hud.gd`'s `_await_respawn()` waits 180 frames for a respawn at 300.
+
+**Label searches.** `smoke_hud._labels()`, `smoke_hud_chain._carried_text()`, `smoke_hud_alert.gd:820` and `screenshot.gd:112` search all of `UI` for Labels. The card's Labels are there while the player is dead, so search `UI/Gutters` instead. `smoke_hud:595` ("the only Labels under the UI layer are the two counts") stays as it is: it runs on a living player.
+
+**Values at a death:**
+- `smoke_hud.test_tiers()`, `smoke_hud_chain`'s `test_snap()`, `test_bank_on_death_tick()` and the "a death" row near l.1580 read the rows on the death tick. They now see the count's start and the true value 30 ticks later. Rewrite the expectation, not the check's purpose.
+- `smoke_health`: "the new life's hit under 60 ticks after the lethal white shows no white" needs the early skip: at 300 ticks the gap is long over.
+- `smoke_world.test_death_and_respawn()`: the Clock request made "during the delay" must still be cleared by the respawn.
+- `smoke_hud_chain:1466` counts on embers in the air on the tick before the respawn: start that bank late enough.
+
+**`RESPAWN_TICKS := 36`** in `test_fx`, `smoke_hud`, `smoke_hud_alert`, `smoke_hud_chain`: the value stays (the earliest next life). Change the comments that name `World.RESPAWN_DELAY`.
+
+**The slot format:** `test_state.gd` (`_filled_slot()`, `_same_slot()`, `_slot_dict()`, the exact key list at l.350, `_test_slot_fallbacks()`), and planted JSON in `test_saves.gd` (18, 291, 570, 577, 683, 753), `smoke_dev_boot.gd:18`, `smoke_dev_tools.gd:295`. A planted slot without `death_log` is unclean and prints a warning the test does not expect.
+
+### New test cases (`smoke_death_card.gd`)
+
+Write the wanted values as the test's own constants, never read from the code under test.
+
+- Each cause: the two rows' text, order, colour, box and cap tops. No cause: one row, still centred. The card's table and `Health.CAUSES` match in both directions.
+- The four reports that decide the rows: Normal dropped; Normal with nothing carried (two rows); Hard; Easy; and `cache_destroyed > 0` on Easy, Normal and Hard.
+- The dim's rect and colour in all three zones; no part of the card covers x < 60 or x ≥ 420.
+- Fade at ticks 0, 6, 12. Under reduced motion the same.
+- Held since the death; pressed at tick 20 and held; pressed and released before 36; fresh at 36; fresh at 35 (nothing). For each of the eight actions: skips, and nothing acts in the new life.
+- No press: tick 300. A pause at tick 50: the count stands still and a press during it does nothing. Time scale 0.05: still 300 ticks. The router closed by hand: World still respawns.
+- `dev_overlay` does not skip. `FreshPress`' list equals the project's actions less `ui_*` and `dev_*`, so a new action cannot be forgotten.
+- `skip_death()` is false while alive and on a second call in one frame; only one new Player spawns.
+- The rows count: values at ticks 0, 15, 30 per tier, in both ember layouts; the outlines and when they go; a death with embers in the air; reduced motion.
+- The log: one entry per caused death, in order, with the room of the death; none for no cause while `deaths` rises. In `test_state`: changing the Dictionary `to_dict()` returned changes nothing in the slot; an unknown cause loads; a bad entry is skipped and unclean.
+
+**Red-checks to run and record:** the lock at 0; `is_action_pressed` instead of just-pressed; the count left running in a pause; `to_dict()` without the deep copy; the tier line keyed on the tier alone; cache-gone keyed on Normal; the outline shown on Easy; the width check with its limit removed.
+
+### Risks and traps
+
+- **`skip_death()` is called from the UI's tick**, after World's own in the same frame. When World's tick has just reached 300, `_death_ticks` is already −1, so the call is refused. Keep that order: `_respawn()` sets −1 first.
+- **Both new callers of `_respawn()` run inside a physics tick**, where a room must never be built. It is safe only because `_respawn()` defers (`_swap_room.call_deferred`): keep the defer.
+- **The room stays alive for 5 s now**, not 0.6. The dead player's light is out, so nothing hunts it, but a burning flare or a cache can still draw a lurker and pulse the alert frame. That is the 1.27 rule; do not suppress it here.
+- **`Game._resume` keeps the Dictionary `to_dict()` returned.** Without the deep copy a later death would edit the snapshot.
+- **sonlm's current save has no `death_log`.** The first load warns once ("missing or bad values") and keeps everything else. Say so at the look.
+- **`record_death()` is called with no arguments by tests.** The defaults keep them valid: counted, not logged.
+- **A scaffold key is not dead text only while something names it.** `test_strings` fails a key nothing in `scripts/` holds, so Tasks 3 and 4 go green together.
+- **Do not write a node's position in a tick.** The card is placed once, in `setup()`.
+- **No warm-up is needed:** the card uses the font and the `LabelSettings` the bank popup already warms, and one flat rect.
+
+### Ledger (`deferred-work.md`)
+
+| Item | How it closes |
+|---|---|
+| Body lines "quite hard" at Deck size (l.238) | Task 9, question 3 |
+| No line for a death with no cause (l.256) | AC3, D7 |
+| A killing blow inside the flash gap shows nothing (l.290) | Task 9, question 1; `RESPAWN_TICKS` stays 36 because the lock does |
+| Can the card be read in time (l.477) | sonlm chose 5 s (2026-12-22); confirmed by Task 9, question 2 |
+| Three tips miss a way to die (l.488) | Task 6, question 2. If sonlm keeps the spikes tip, the room rule stays with 4.5/4.6 |
+| "Field Journal death line" (l.5, Owner E1) | closed by this story |
+
+Add: the card skips on any action until the menu actions exist → **Owner: Story 1.31**. Pause and focus loss while the card is up are already in 1.34's ACs.
+
+### Docs to change
+
+1. **DESIGN.md:** Shapes (the empty ember's grid); Components, Death card ("On Normal, the 'cache gone' line" → any tier; when the Normal line shows); drop the `[ASSUMPTION]` tags sonlm settles.
+2. **EXPERIENCE.md:** Death card by difficulty; Voice and Tone (the approved cache-gone text); State Patterns, Death.
+3. **`epics.md`:** UX-DR82, UX-DR83 and 1.29's AC3 as built; the 5 s is done in Task 2.0.
+4. **`narrative-design.md`:** Voice Anchors' "Still open, for Story 1.29" note: closed, with the final texts.
+5. **`decision-log.md` (GDD):** sonlm's answers, verbatim.
+6. **`game-architecture.md`:** the death flow (l.1122–1132), `ui/kit/` and `ui/screens/` as built.
+7. **`project-context.md`:** Current State; the rule that World owns the death's wait and tests use `tests/respawn.gd`; the `death_log` format; the footer.
+8. **`docs/`:** `architecture.md` (Death and respawn; the signal table), `component-inventory.md` (World, ScreenRouter, HudEmbers, SlotState, the new files), `development-guide.md` (the width check), `source-tree-analysis.md`.
+
+### From earlier stories
+
+- **1.28:** the voice, for any redraft: the LINE is a name, a full stop, then one short present-tense sentence, never "you", never blame; the TIP is one plain order; 15 words a pair at most. The line checker script is in its file (l.150).
+- **1.26:** a `Label` grows with a wide text and never shrinks: set the ember box again with every counted value (`HudEmbers._show()` already does).
+- **1.25:** a HUD timer is physics-frame differences handed in by `Gutters`; `bind_player()` clears what the last life left.
+- **1.27:** every new picture needs an explicit end. Here: the count and the outlines end in `bind_player()`, the card on `player_spawned`.
+- **1.27's hand-over:** long lists and project words got unreadable answers.
+- **Speed:** 1.28's `par_tests.sh` (l.237) runs the suite 6 at a time; it took 1 min 37 s here on 2026-12-22. Run `./run_tests.sh` once at the end: it alone checks for a stale committed `.translation`, and this story changes the CSV.
+- **Build:** `tools/export.sh` needs nvm's Node 24 on PATH (`$HOME/.nvm/versions/node/v24.22.3/bin`).
+- **Commits:** the last ones follow `feat:` / `fix:` / `docs: story 1.2x …`. Push only when sonlm asks.
+
+### Project Structure Notes
+
+- New: `game/scripts/ui/kit/fresh_press.gd`, `game/scripts/ui/screens/death_card.gd`, `game/tests/respawn.gd`, `game/tests/smoke_death_card.gd`, each with its `.gd.uid`.
+- Changed: `world/world.gd`, `ui/screen_router.gd`, `ui/gutters.gd`, `ui/hud/hud_art.gd`, `ui/hud/hud_embers.gd`, `rules/slot_state.gd`, `core/fx.gd`, `text/strings.csv` + `strings.en.translation`, `tests/strings_check.gd`, `tests/test_strings.gd`, `tests/screenshot.gd`, and the tests above.
+- Not changed: `actors/player.gd`, `actors/player_input.gd`, `rules/health.gd`, `core/game.gd`, `rules/migrations.gd`, `scenes/world/world.tscn`, `project.godot`, `export_presets.cfg`, every room.
+- No new library and no web research: Godot 4.7.2 Controls and `Input` only, probed above.
+
+### Project Context Rules
+
+- Dependencies: `rules/ ← core/ ← world, actors ← ui`. UI changes gameplay only through `Game` / `World` commands. State is written only through rule methods that emit.
+- UI colours come from `Game.palette.color(Palettes.Role.X)`; no colour literal under `ui/`.
+- Player text goes through `tr()` with whole literal keys; commit the `.translation` with the CSV; copy names shapes, never colours or keys.
+- Effects ask `Fx`'s gate and have an `EFFECTS` row; at most 3 flashes a second.
+- Never `free()`, `print()`, raw `Input` outside its allowed homes, randomness, a new autoload or a `.tres`.
+- Save format: the key names freeze at Story 1.41, which also checks a `death_log` entry's shape. Until then a new key needs no version bump (as in 1.22 and 1.24).
+- Tests: names match the glob, `ok` / `FAIL` lines, no engine `ERROR:`; never loosen a threshold; report "tests green; needs a look on the laptop".
+- A deferred item gets its owner from the agent that defers it.
+
+### References
+
+- [Source: _bmad-output/planning-artifacts/epics.md#Story 1.29] FR37; UX-DR81–86, 127, 132; NR2, NR3, NR8, NR11; AR14, AR25, AR35, AR40, AR57; neighbours 1.30, 1.31, 1.34, 1.41
+- [Source: _bmad-output/planning-artifacts/ux-designs/ux-pixel_art_game-2026-11-10/DESIGN.md#Components] Death card, Ember counter; [EXPERIENCE.md#State Patterns] Death, Cache lost, Death card by difficulty; [mockups/key-death-card.html]
+- [Source: _bmad-output/narrative-design.md#Voice Anchors]
+- [Source: _bmad-output/game-architecture.md] death flow; saves; UI
+- [Source: _bmad-output/implementation-artifacts/deferred-work.md] l.5, 238, 256, 290, 477, 488
+- [Source: _bmad-output/implementation-artifacts/1-28-death-card-voice-anchors.md]; [1-22-three-ember-stages-the-ember-cache-and-difficulty-tiers.md] Q1, the death report
+
+## Questions for sonlm (answered 2026-12-22, through the option picker)
+
+1. **You die on Normal while carrying no embers, so nothing is left behind. What should the death card say after the tip?** Options: nothing more / "Nothing left below." / "Embers left below. Once."
+   **sonlm: "Nothing more (Recommended)"** (AC4, D5).
+2. **How long should the death card stay before it closes by itself?** A button press can always close it after 0.6 seconds. Options: 5 seconds / 3 seconds / until a button press. (The question gave 13 to 19 words for most cards, 24 for the longest, and 4 to 6 seconds to read as an estimate.)
+   **sonlm: "5 seconds (Recommended)"** (AC6: 300 ticks; UX-DR85 changes first).
+
+## Dev Agent Record
+
+### Agent Model Used
+
+{{agent_model_name_version}}
+
+### Debug Log References
+
+### Completion Notes List
+
+- Ultimate context engine analysis completed - comprehensive developer guide created (2026-12-22).
+
+### File List
+
+## Change Log
+
+- 2026-12-22: Story file created (`gds-create-story`), ready-for-dev. Tasks 2 and 4 were tried in a throwaway copy of the game first; nothing from it is in the repo. sonlm answered both open questions the same day: no extra line when nothing was dropped, and the card stays 5 s, not about 3 s.
