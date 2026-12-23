@@ -31,6 +31,7 @@ var _warnings := Warnings.new()
 var _stand_in: Player  # test_chain_mid_tick_spawn's second player, added inside a tick
 var _room_at_marker: Array[bool] = []  # test_smoke_marker: whether World had its room as each marker printed
 var _entered := 0  # test_smoke_marker: room_entered emissions, so "no second marker" can't pass vacuously
+var _cache_radius_at_spawn: Array[float] = []  # test_tune: Tuning's cache_radius as each player spawned
 
 
 ## Collects DevTools' push_warning texts (they arrive as `code`, probed on 4.7.2, as test_state's
@@ -143,6 +144,9 @@ func run() -> void:
 	await test_bad_difficulty()
 	await test_log()
 	await test_set()
+	await test_tune()
+	await test_tune_heal()
+	await test_bad_tune()
 	await test_overlay_cycle()
 	await test_overlay_play_rect_steady()
 	await test_overlay_light()
@@ -171,6 +175,7 @@ func _build(tokens: Array) -> void:
 	_spawned.clear()
 	_spawned_at.clear()
 	_banked.clear()
+	_cache_radius_at_spawn.clear()
 	_world = WorldScene.instantiate()
 	_world.child_entered_tree.connect(_on_world_child)
 	_world.player_spawned.connect(_on_spawned)  # before add_child: the first spawn is inside it
@@ -186,6 +191,7 @@ func _on_world_child(node: Node) -> void:
 func _on_spawned(player: Player) -> void:
 	_spawned.append(player)
 	_spawned_at.append(player.position)
+	_cache_radius_at_spawn.append(Game.tuning.f(&"cache_radius"))
 
 
 func _on_banked(amount: int) -> void:
@@ -432,6 +438,10 @@ func test_detach() -> void:
 		[["--set=brightness:0"], false, "[room] dev: set brightness=0"],
 		[["--glow=on"], false, "[room] dev: glow on"],
 		[["--log=save", "--room=t_swap_a", "--chain=3"], true, "[room] dev: log save, room t_swap_a@spawn, chain 3, no slot loaded or saved"],
+		# Story 1.30: a tuned number changes the play, so it detaches like --chain; and it is applied
+		# after set and before the room, whatever order the tokens came in.
+		[["--tune=cache_radius:120"], true, "[room] dev: tune cache_radius=120.0, no slot loaded or saved"],
+		[["--room=t_swap_a", "--tune=bank_heal_min:8", "--set=brightness:0"], true, "[room] dev: set brightness=0, tune bank_heal_min=8.0, room t_swap_a@spawn, no slot loaded or saved"],
 	]
 	for c: Array in cases:
 		_warnings.take_summaries()
@@ -469,7 +479,7 @@ func test_bad_args() -> void:
 	_build(["--foo=1", "--chain=99", "--log=nope,save", "--room=t_swap_a", "--room=t_dev_room"])
 	var w := _warnings.take()
 	var has := func(part: String) -> bool: return w.any(func(t: String) -> bool: return t.contains(part))
-	check(w.size() == 4 and has.call("unknown arg --foo (known: chain, difficulty, glow, hp, log, perf, room, set)") and has.call("--room given 2 times; using the last ('t_dev_room')")
+	check(w.size() == 4 and has.call("unknown arg --foo (known: chain, difficulty, glow, hp, log, perf, room, set, tune)") and has.call("--room given 2 times; using the last ('t_dev_room')")
 			and has.call("--chain=99 is outside 0..%d" % ChainState.MAX_CHAIN) and has.call("--log: no category 'nope'"),
 			"bad args: one warning each for --foo, the repeated --room, --chain=99 and --log=nope (got %s)" % [w])
 	check(_room().id == &"t_dev_room" and Log.enabled(Log.SAVE) and not Log.enabled(Log.LURKER),
@@ -720,6 +730,86 @@ func _file_brightness() -> int:
 		return -1
 	var s: Variant = (j.get_data() as Dictionary).get("settings")
 	return int(s.brightness) if s is Dictionary and s.get("brightness") is float else -1
+
+
+## Story 1.30 (AC 2): `--tune=<key>:<value>` puts a number into Tuning for the session, before the
+## first room is built, and the session loads and saves no slot. Shown on the cache's glow: the
+## radius the Ember Cache's LightSource reports is the tuned one.
+func test_tune() -> void:
+	_warnings.take()
+	_build(["--room=t_dev_room", "--tune=cache_radius:120", "--tune=lurker_hunt_speed:150"])
+	check(_warnings.take().is_empty(), "--tune with two good keys warns nothing")
+	check(Game.tuning.f(&"cache_radius") == 120.0 and Game.tuning.f(&"lurker_hunt_speed") == 150.0,
+			"--tune=cache_radius:120 --tune=lurker_hunt_speed:150: Tuning holds both (got %s, %s)" % [Game.tuning.f(&"cache_radius"), Game.tuning.f(&"lurker_hunt_speed")])
+	var others_same := true
+	for key: StringName in Tuning.BASE:
+		if key != &"cache_radius" and key != &"lurker_hunt_speed" and Game.tuning.f(key) != float(Tuning.BASE[key]):
+			others_same = false
+	check(others_same, "...and every other key is as Tuning.BASE has it")
+	check(_cache_radius_at_spawn == ([120.0] as Array[float]), "...applied before the first room was built: 120 as the first player spawned, inside World's _ready() (got %s)" % [_cache_radius_at_spawn])
+	check(Game._slot_detached, "...and the session is detached: a tuned number never reaches a slot")
+	# The cache a death leaves glows with the tuned radius (the Ember Cache reads Tuning on every call).
+	Game.dive.add_carried(5)
+	_spawned[0].die()
+	await Respawn.skip(_world)
+	var caches := _room().get_children().filter(func(n: Node) -> bool: return n is EmberCache)
+	check(caches.size() == 1, "(premise) a death with 5 carried leaves one Ember Cache in the rebuilt room (got %d)" % caches.size())
+	if caches.size() == 1:
+		var source := caches[0].get_node("LightSource") as LightSource
+		check(source.radius() == 120.0 and source.radius() != Tuning.CACHE_RADIUS, "...and its glow has the tuned radius, 120, not Tuning's %s (got %s)" % [Tuning.CACHE_RADIUS, source.radius()])
+	check(_cache_radius_at_spawn == ([120.0, 120.0] as Array[float]), "...the second life is tuned too: nothing reset it (got %s)" % [_cache_radius_at_spawn])
+	await _teardown()
+	check(Game.tuning.f(&"cache_radius") == Tuning.CACHE_RADIUS and Game.tuning.f(&"lurker_hunt_speed") == Tuning.LURKER_HUNT_SPEED,
+			"...and reset_for_tests() (the teardown) puts Tuning back, so no later case is tuned (got %s)" % Game.tuning.f(&"cache_radius"))
+
+
+## Story 1.30 (AC 2): a tuned bank_heal_min moves the heal. A chain of 8 landed with 2 HP heals at a
+## threshold of 8 and does not at the real one (the near-miss: the same run without the tune).
+func test_tune_heal() -> void:
+	check(8 < Spec.BANK_HEAL_MIN, "(premise) 8 links are under the real threshold, %d" % Spec.BANK_HEAL_MIN)
+	for tuned: bool in [true, false]:
+		var tokens := ["--room=t_dev_room", "--chain=8", "--hp=2"]
+		if tuned:
+			tokens.append("--tune=bank_heal_min:8")
+		_build(tokens)
+		var p := _spawned[0]
+		await frames(2)
+		check(p.is_on_floor() and p.health.hp == 2 and p.chain.count == 0, "(premise) %s: 2 HP and chain 0 on the ledge" % " ".join(tokens))
+		await _walk_off(p, "bank_heal_min %s" % ("tuned to 8" if tuned else "as it is"))
+		var landed := false
+		for i in 120:
+			await frames(1)
+			if p.is_on_floor():
+				landed = true
+				break
+		var want := 3 if tuned else 2
+		check(landed and p.chain.count == 0 and p.health.hp == want, "...the chain of 8 lands and %s: %d HP (got %d)" % ["heals, the threshold being 8" if tuned else "does not heal, the threshold being %d" % Spec.BANK_HEAL_MIN, want, p.health.hp])
+		await _teardown()
+
+
+## Story 1.30 (AC 2): a bad --tune is one warning each and the game starts untuned and attached; a
+## key given twice keeps the last with one warning.
+func test_bad_tune() -> void:
+	_warnings.take()
+	_warnings.take_summaries()
+	_build(["--tune=nope:1", "--tune=cache_radius:1e3", "--tune=cache_radius"])
+	var w := _warnings.take()
+	var has := func(part: String) -> bool: return w.any(func(t: String) -> bool: return t.contains(part))
+	check(w.size() == 3 and has.call("--tune: no tuning key 'nope'") and has.call("--tune: '1e3' is not a number for 'cache_radius'") and has.call("--tune=cache_radius is not <key>:<value>"),
+			"three bad --tune values: one warning each (got %s)" % [w.map(func(t: String) -> String: return t.left(60))])
+	var untouched := true
+	for key: StringName in Tuning.BASE:
+		if Game.tuning.f(key) != float(Tuning.BASE[key]):
+			untouched = false
+	check(untouched and not Game._slot_detached and _warnings.take_summaries().is_empty(), "...nothing is tuned, the slot stays attached and no summary is printed (detached %s)" % Game._slot_detached)
+	check(_world.current_room() != null and _spawned.size() == 1, "...and the game started: a room and a player")
+	await _teardown()
+	_build(["--tune=cache_radius:120", "--tune=nope:1", "--tune=cache_radius:160"])
+	w = _warnings.take()
+	check(w.size() == 2 and w.any(func(t: String) -> bool: return t.contains("'cache_radius' given 2 times; using the last (160.0)")) and Game.tuning.f(&"cache_radius") == 160.0,
+			"a key given twice beside a bad one: the last value, 160, with one warning for the key and one for the bad one (got %d warnings, %s)" % [w.size(), Game.tuning.f(&"cache_radius")])
+	check(Game._slot_detached, "...and a tune that was applied detaches, the refused one beside it or not")
+	await _teardown()
 
 
 ## AC7: four overlays, then off; cycles while paused; readable in the dark; never under UI or the room.

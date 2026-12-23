@@ -48,6 +48,8 @@ func run() -> void:
 	# first spawn runs inside World's _ready(): easy, neither the planted hard nor the reset's normal.
 	check(Game.slot.difficulty == &"easy", "...and --difficulty=easy outlived the detached boot's reset: the tier is easy (got %s)" % Game.slot.difficulty)
 	check(_world.current_room() != null and _world.current_room().id == &"t_swap_a", "...and the dev room wins over the saved respawn point (m1_shaft's top entry)")
+	# Story 1.30: a tuned number is applied before the boot and nothing in the boot resets Tuning.
+	check(Game.tuning.f(&"cache_radius") == 120.0, "...and --tune=cache_radius:120 outlived the boot too: Tuning holds 120 (got %s)" % Game.tuning.f(&"cache_radius"))
 	Game.slot.record_chain(40)
 	check(Game.save_now() == ERR_UNCONFIGURED and Game.save_progress() == ERR_UNCONFIGURED, "...and no save reaches the slot for the rest of the session")
 	_world.queue_free()
@@ -69,7 +71,7 @@ func run() -> void:
 ## A method, not a lambda (1.11 D3). Fires for every child World adds.
 func _on_world_child(node: Node) -> void:
 	if node is DevTools:
-		node.tokens = PackedStringArray(["--room=t_swap_a", "--difficulty=easy"])
+		node.tokens = PackedStringArray(["--room=t_swap_a", "--difficulty=easy", "--tune=cache_radius:120"])
 		node.ready.connect(_make_current, CONNECT_ONE_SHOT)
 
 

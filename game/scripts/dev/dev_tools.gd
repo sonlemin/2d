@@ -11,22 +11,28 @@ extends Node
 ## - Overlays: the `dev_overlay` action (backquote) cycles four overlays, then off (overlays.gd).
 ## - Perf (Story 1.12): `--glow=on` adds engine glow for the perf check; `--perf[=<s>]` starts the
 ##   timed autopilot run (perf_run.gd). Both are dev-only until 1.15's verdict (docs/perf.md).
+## - Tune (Story 1.30): `--tune=<key>:<value>` (web: `?tune=cache_radius:120`) puts a number into
+##   Tuning for the session, so a playtest can compare numbers from a link. A tried number is not
+##   a decision: a value that is kept goes into the GDD and `rules/tuning.gd` the long way.
 ## - A bad arg is a warning, never an error or an assert: the game still starts (D4).
 
 const Overlays := preload("overlays.gd")
 const PerfRun := preload("perf_run.gd")
 
 ## One row per arg (D4): name -> {help, apply (the method that applies its values), repeat (may be
-## given more than once), detach}. Rows apply in this order: log first, so the rest can log; set and
-## room at once; chain, hp and difficulty on every spawn; glow before perf, so the run's summary
+## given more than once), detach}. Rows apply in this order: log first, so the rest can log; set,
+## tune and room at once (tune before the room is picked, so the first room is built with the tuned
+## numbers); chain, hp and difficulty on every spawn; glow before perf, so the run's summary
 ## knows it; perf last, since it reads --chain. Later stories add one row each.
 ## `detach` (Story 1.21 D12, sonlm 2026-11-25): an arg that changes the play itself. A session
 ## that applied one loads no slot and saves none (`Game.detach_slot()`), so a dev room, chain or
 ## HP or tier never reaches the file a normal run reads, and `--room` always wins over a saved respawn
 ## point. log, set and glow change only what is shown or logged: the slot loads and saves as usual.
+## A tuned number changes the play like a chain or HP does (Story 1.30): it detaches.
 const ARGS := {
 	"log": {help = "--log=<cat>,<cat>: turn on Log categories", apply = &"_apply_log", repeat = true, detach = false},
 	"set": {help = "--set=<key>:<value>: a setting for this session only; nothing is saved", apply = &"_apply_set", repeat = true, detach = false},
+	"tune": {help = "--tune=<key>:<value>: a Tuning number for this session only, to try it; no slot is loaded or saved", apply = &"_apply_tune", repeat = true, detach = true},
 	"room": {help = "--room=<id>: start the dive in that room; no slot is loaded or saved", apply = &"_apply_room", repeat = false, detach = true},
 	"chain": {help = "--chain=<n>: every life takes off with that chain; no slot is loaded or saved", apply = &"_apply_chain", repeat = false, detach = true},
 	"hp": {help = "--hp=<n>: every life starts with n HP (1–4); no slot is loaded or saved", apply = &"_apply_hp", repeat = false, detach = true},
@@ -40,6 +46,11 @@ const ENTRY_ORDER: Array[StringName] = [&"spawn", &"up", &"down"]
 ## Integers longer than this are refused before to_int(): a 20-digit string passes is_valid_int()
 ## but makes to_int() print an engine ERROR (probed; room_loader.gd caps coordinates the same way).
 const MAX_INT_CHARS := 4
+## A `--tune=` number is at most this long, its minus and dot counted (Story 1.30): room for every
+## Tuning value there is (-1234.56, 12345678), and far too short to leave a float's range.
+const MAX_TUNE_CHARS := 8
+## The gear id `--tune`'s rows carry into Tuning.apply_gear(). No real gear may take it.
+const TUNE_ID := &"dev_tune"
 const PERF_DEFAULT_S := 60  ## `--perf` alone: 60 s, the measurement procedure's run (docs/perf.md)
 const PERF_MAX_S := 600  ## 10 minutes: E7's Layer 1 performance pass (NFR1) can reuse the run
 const GLOW_INTENSITY := 1.0  ## D7 starting value for seeing glow's cost and look; the follow-up story tunes it if glow goes
@@ -282,6 +293,64 @@ static func set_value_of(text: String, schema: Dictionary = Settings.SCHEMA) -> 
 	return [key, v, ""]
 
 
+## [key, value, error] for `--tune=<key>:<value>` (Story 1.30): any key of `base` (Tuning.BASE) and
+## a plain number, both trimmed as --set's are. The value is never held to a rule: the tool is for
+## trying numbers, and whoever hands out a link keeps it inside the guarantees (never a telegraph
+## under the spec's minimum). On an error the key is &"" and the value 0.0.
+static func tune_value_of(text: String, base: Dictionary = Tuning.BASE) -> Array:
+	var keys := "keys: " + ", ".join(sorted_names(base.keys()))
+	var kv := text.split(":", true, 1)
+	if kv.size() < 2:
+		return [&"", 0.0, "--tune=%s is not <key>:<value> (%s)" % [text, keys]]
+	var key := StringName(kv[0].strip_edges())
+	var raw := kv[1].strip_edges()
+	if not base.has(key):
+		return [&"", 0.0, "--tune: no tuning key '%s' (%s)" % [key, keys]]
+	if not is_plain_number(raw):
+		return [&"", 0.0, "--tune: '%s' is not a number for '%s' (digits, at most one leading minus and one dot with a digit on each side, at most %d characters)" % [raw, key, MAX_TUNE_CHARS]]
+	return [key, raw.to_float(), ""]
+
+
+## Whether `text` is a plain decimal number: digits, at most one leading minus, at most one dot with
+## a digit on each side, at most MAX_TUNE_CHARS characters. DevTools' own check, because
+## String.is_valid_float() also passes `1e999`, `+3`, `1.`, `.5` and 20 digits, and
+## to_float("1e999") prints an engine WARNING and returns inf (probed on 4.7.2): what passes here
+## is always finite and reads the same to a person and to to_float().
+static func is_plain_number(text: String) -> bool:
+	if text.length() > MAX_TUNE_CHARS:
+		return false
+	var parts := text.trim_prefix("-").split(".")
+	if parts.size() > 2:
+		return false
+	for part in parts:
+		if part.is_empty():
+			return false
+		for i in part.length():
+			if not part[i] in "0123456789":
+				return false
+	return true
+
+
+## {picked = {key: value}, errors = Array[String]} for every `--tune=` value of a run, in the order
+## given (Story 1.30). A key given more than once keeps its last valid value, with one error for
+## the key however often it came; a refused value is its own error and not a giving.
+static func tune_values(values: Array[String], base: Dictionary = Tuning.BASE) -> Dictionary:
+	var picked := {}
+	var counts := {}
+	var errors: Array[String] = []
+	for text in values:
+		var r := tune_value_of(text, base)
+		if r[2] != "":
+			errors.append(r[2])
+			continue
+		picked[r[0]] = r[1]
+		counts[r[0]] = counts.get(r[0], 0) + 1
+	for key: StringName in counts:
+		if counts[key] > 1:
+			errors.append("--tune: '%s' given %d times; using the last (%s)" % [key, counts[key], picked[key]])
+	return {picked = picked, errors = errors}
+
+
 ## "keys: brightness (0, 1, 2, 3), light_tap_window (0.12, 0.2, 0.3)", sorted as Strings.
 static func schema_help(schema: Dictionary) -> String:
 	var parts := PackedStringArray()
@@ -376,6 +445,30 @@ func _apply_set(values: Array[String]) -> String:
 		Game.override_setting(r[0], r[1])
 		done.append("%s=%s" % [r[0], r[1]])
 	return "set %s" % ",".join(done) if not done.is_empty() else ""
+
+
+## Story 1.30 D3: the picked numbers go into Tuning as `set` rows under this tool's own gear id,
+## through apply_gear(), the one way a Tuning value changes: nothing under rules/ knows about the
+## tool. This runs before World builds its first room and before Game.boot(), and outside tests
+## nothing applies gear again, so the numbers hold for the session, respawns included. The day a
+## load applies owned gear (E5), that call drops these rows, and a gear row that `set`s a tuned key
+## asserts beside one (two sets on one stat): the story that adds gear decides both (ledger).
+func _apply_tune(values: Array[String]) -> String:
+	var r := tune_values(values)
+	for e: String in r.errors:
+		_warn(e)
+	if r.picked.is_empty():
+		return ""
+	# Typed arrays: apply_gear()'s parameters are typed, and an untyped Array handed to one is a
+	# script error (probed on 4.7.2). `+` on two Array[Dictionary] keeps the type.
+	var ids: Array[StringName] = [TUNE_ID]
+	var rows: Array[Dictionary] = []
+	var done := PackedStringArray()
+	for key: StringName in r.picked:
+		rows.append({id = TUNE_ID, stat = key, op = &"set", value = r.picked[key]})
+		done.append("%s=%s" % [key, r.picked[key]])
+	Game.tuning.apply_gear(ids, Gear.TABLE + rows)
+	return "tune %s" % ",".join(done)
 
 
 ## D5: checked before World builds anything, so a bad id or room never reaches RoomLoader's

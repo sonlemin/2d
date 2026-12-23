@@ -34,6 +34,10 @@ extends Node
 ## lurker is spawned by the tool and its tick is stopped, so the state holds; the HUD's own tick
 ## is stopped on the tick the picture wants. The 1.25 and 1.26 shots above must show none of the
 ## three warnings, and each says FAILED if it does.
+## With them the same telegraph view once more, on a tick the frame is at the bottom of its pulse
+## (the CP2 gate, Story 1.30): hud_alert_dim_<zone>_x2.png and _x3.png, one whole view. The art
+## sheet's "dim" strip is a mock of one gutter; this is the game, to judge whether the frame at its
+## weakest is still one clear red line (ledger: "The dim alert frame is two colours").
 ## Last the death card (Story 1.29): death_card_<case>_x2.png and _x3.png, a real death in world.tscn
 ## for each of DEATH_CASES, shot with the fade, the ember count and the flicker's hold all over.
 
@@ -194,6 +198,12 @@ func _alert_parts(world: World) -> Dictionary:
 	return out
 
 
+## The alpha the alert frame is drawn with now, from its own shapes; -1.0 while it is hidden.
+func _alert_alpha(alert: HudAlert) -> float:
+	var shapes := alert.shapes()
+	return (shapes[0].color as Color).a if not shapes.is_empty() else -1.0
+
+
 ## True when `world`'s HUD draws no alert frame, no edge cue and no cost hatch.
 func _no_warning(world: World) -> bool:
 	var parts := _alert_parts(world)
@@ -250,6 +260,29 @@ func _shoot_alert(out: String, zone: StringName) -> bool:
 	else:
 		img.convert(Image.FORMAT_RGBA8)
 		sheet.blit_rect(img, Rect2i(0, 0, 480, 270), Vector2i.ZERO)
+	# Story 1.30: the same view with the frame at the bottom of its pulse, a picture of its own.
+	# The HUD's tick runs on until the frame's own alpha is Fx.ALERT_DIM, then stops again.
+	gutters.set_physics_process(true)
+	for i in 60:
+		await get_tree().physics_frame
+		if _alert_alpha(alert) <= Fx.ALERT_DIM + 0.0005:
+			break
+	gutters.set_physics_process(false)
+	await _frames(3)
+	await RenderingServer.frame_post_draw
+	var dim := get_viewport().get_texture().get_image()
+	if dim.get_size() != Vector2i(480, 270) or not alert.shown() or absf(_alert_alpha(alert) - Fx.ALERT_DIM) > 0.0005 or meter.hatched() != ALERT_HATCHED or not cue.shapes().is_empty():
+		print("FAILED hud_alert_dim_%s: the dim view rendered %s with the frame %s at alpha %.3f, %d hatched, %d cue shapes" % [zone, dim.get_size(), alert.shown(), _alert_alpha(alert), meter.hatched(), cue.shapes().size()])
+		ok = false
+	else:
+		dim.convert(Image.FORMAT_RGBA8)
+		for n: int in [2, 3]:
+			var dim_scaled := dim.duplicate() as Image
+			dim_scaled.resize(dim.get_width() * n, dim.get_height() * n, Image.INTERPOLATE_NEAREST)
+			var dim_path := out.path_join("hud_alert_dim_%s_x%d.png" % [zone, n])
+			var dim_err := dim_scaled.save_png(dim_path)
+			print(("saved " if dim_err == OK else "FAILED ") + dim_path)
+			ok = ok and dim_err == OK
 	# Bottom: that lurker gone, another one under the view, stirring with its eye open.
 	gutters.set_physics_process(true)
 	near.queue_free()

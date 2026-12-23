@@ -1,0 +1,38 @@
+; A look room for the edge eye in a corner (the CP2 gate, Story 1.30). In play the small red eye
+; at the screen's edge went unseen (sonlm, 2026-12-17: "Did not notice"), so this is a spot where
+; it stays. Never a level: a real death leaves an Ember Cache beside a lurker that sits in the
+; floor, below the view from the start ledge, and the eye then stands in the bottom right corner
+; for as long as the diver stays up there. Open it with --room=cp2_eye --chain=9 --hp=1 (web:
+; ?room=cp2_eye&chain=9&hp=1): hold right (the fall pays the 9 links, the landing banks them),
+; jump the low wall into the spikes, and stand still on the ledge after the respawn.
+; The low wall is the room's point: the cache drops where the diver last stood on clean floor,
+; so it lies where the jump began, and in the next life the wall stops a diver that walks on
+; (with spikes on the walking floor the cache lay 5 px from them). The floor is two rows thick
+; because a lurker in a room's last 8 px can never notice: the view stops at the room's edge.
+; Validated only (rooms/dev/): never swept or botted, and the fairness rules don't apply.
+id=cp2_eye
+zone=violet
+---
+######################
+#....................#
+#....................#
+#....................#
+#.P..................#
+#####................#
+#....................#
+#....................#
+#....................#
+#....................#
+#....................#
+#....................#
+#....................#
+#....................#
+#....................#
+#....................#
+#....................#
+#....................#
+#....................#
+#....................#
+#................#^^^#
+#################L####
+######################

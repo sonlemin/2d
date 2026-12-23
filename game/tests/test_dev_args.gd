@@ -23,6 +23,8 @@ func run() -> void:
 	_test_difficulty_values()
 	_test_log_names()
 	_test_set_values()
+	_test_tune_values()
+	_test_tune_rows()
 	_test_room_entry()
 	_test_clock_rows()
 	_test_light_marks()
@@ -67,7 +69,7 @@ func _test_parse() -> void:
 	var r := DevTools.parse(PackedStringArray(["res://tests/x.gd", "out.png", "--room=a"]), reg)
 	check(r.values == {"room": ["a"]} and r.errors.is_empty(), "parse: tokens without -- are skipped, the runner's test path too (got %s)" % [r])
 	r = DevTools.parse(PackedStringArray(["--foo=1"]))
-	check(r.errors == ["unknown arg --foo (known: chain, difficulty, glow, hp, log, perf, room, set)"] and r.values.is_empty(),
+	check(r.errors == ["unknown arg --foo (known: chain, difficulty, glow, hp, log, perf, room, set, tune)"] and r.values.is_empty(),
 			"parse: an unknown arg on ARGS is one error listing the known ones alphabetically (got %s)" % [r.errors])
 	r = DevTools.parse(PackedStringArray(["--room=a=b"]), reg)
 	check(r.values["room"] == ["a=b"], "parse: --room=a=b splits on the first = only (got %s)" % [r.values])
@@ -87,17 +89,18 @@ func _test_parse() -> void:
 		var row: Dictionary = DevTools.ARGS[arg]
 		check(row.help is String and row.help != "" and row.repeat is bool and row.apply is StringName and String(row.apply) in methods,
 				"ARGS '%s' has help, repeat and an apply method that exists (%s)" % [arg, row.apply])
-	check(DevTools.ARGS.keys() == ["log", "set", "room", "chain", "hp", "difficulty", "glow", "perf"], "ARGS apply in the order log, set, room, chain, hp, difficulty, glow, perf (1.11 D4, 1.12 D1, 1.19 D8: hp after chain, before glow; 1.22: difficulty after hp; got %s)" % [DevTools.ARGS.keys()])
+	check(DevTools.ARGS.keys() == ["log", "set", "tune", "room", "chain", "hp", "difficulty", "glow", "perf"], "ARGS apply in the order log, set, tune, room, chain, hp, difficulty, glow, perf (1.11 D4, 1.12 D1, 1.19 D8: hp after chain, before glow; 1.22: difficulty after hp; 1.30: tune after set, before the room is picked; got %s)" % [DevTools.ARGS.keys()])
 	# Story 1.21 D12 (sonlm, 2026-11-25): which args make a session load and save no slot. Written
 	# out here, so a new row must state its side and a flipped one fails.
-	var detaches := {"log": false, "set": false, "room": true, "chain": true, "hp": true, "difficulty": true, "glow": false, "perf": true}
+	var detaches := {"log": false, "set": false, "tune": true, "room": true, "chain": true, "hp": true, "difficulty": true, "glow": false, "perf": true}
 	for arg: String in DevTools.ARGS:
 		var d: Variant = DevTools.ARGS[arg].get("detach")
 		check(d is bool and detaches.has(arg) and d == detaches[arg], "ARGS '%s' has detach = %s: %s (got %s)" % [arg, detaches.get(arg),
 				"it changes the play, so the session loads and saves no slot" if detaches.get(arg) else "it changes only what is shown or logged", var_to_str(d)])
-	check(DevTools.ARGS["set"].repeat and DevTools.ARGS["log"].repeat and not DevTools.ARGS["room"].repeat and not DevTools.ARGS["chain"].repeat
-			and not DevTools.ARGS["glow"].repeat and not DevTools.ARGS["perf"].repeat and not DevTools.ARGS["difficulty"].repeat,
-			"only set and log may repeat")
+	check(DevTools.ARGS["set"].repeat and DevTools.ARGS["log"].repeat and DevTools.ARGS["tune"].repeat and not DevTools.ARGS["room"].repeat
+			and not DevTools.ARGS["chain"].repeat and not DevTools.ARGS["hp"].repeat and not DevTools.ARGS["glow"].repeat and not DevTools.ARGS["perf"].repeat
+			and not DevTools.ARGS["difficulty"].repeat,
+			"only set, log and tune may repeat")
 
 
 func _test_chain_values() -> void:
@@ -182,6 +185,79 @@ func _test_set_values() -> void:
 	var odd := {&"name": {default = "x", choices = ["x"]}}
 	r = DevTools.set_value_of("name:x", odd)
 	check(r[2].contains("can't be set from the command line"), "a String setting can't be set from the command line (%s)" % r[2])
+
+
+## Story 1.30 (AC 2): `--tune=<key>:<value>`, any Tuning key and a plain decimal number. The number
+## check is DevTools' own: is_valid_float() passes `1e999` and 20 digits, and to_float("1e999")
+## prints an engine WARNING and returns inf (probed on 4.7.2). Each refusal has a firing sample and
+## a near-miss that is accepted.
+func _test_tune_values() -> void:
+	var r := DevTools.tune_value_of("cache_radius:120")
+	check(r[2] == "" and r[0] == &"cache_radius" and typeof(r[0]) == TYPE_STRING_NAME and typeof(r[1]) == TYPE_FLOAT and r[1] == 120.0,
+			"--tune=cache_radius:120 gives the key and the float 120.0 (got %s)" % [r])
+	var good := {"bank_heal_min:8": 8.0, "flare_throw_y:-160": -160.0, "lurker_telegraph_time:0.9": 0.9, "cache_radius: 120 ": 120.0,
+			"cache_radius:0120": 120.0, "cache_radius:80.0": 80.0, "knockback_y:-0.5": -0.5, "gravity:12345678": 12345678.0, "gravity:-1234.56": -1234.56}
+	for text: String in good:
+		r = DevTools.tune_value_of(text)
+		check(r[2] == "" and is_equal_approx(r[1], good[text]) and is_finite(r[1]), "--tune=%s is %s (got %s)" % [text, good[text], [r[1], r[2]]])
+	# Not <key>:<value>.
+	r = DevTools.tune_value_of("cache_radius")
+	check(r[2].contains("<key>:<value>") and r[0] == &"" and r[1] == 0.0, "--tune=cache_radius (no ':') is an error (%s)" % r[2].left(60))
+	r = DevTools.tune_value_of("")
+	check(r[2].contains("<key>:<value>"), "--tune= alone is the same error (%s)" % r[2].left(60))
+	# Not a Tuning key. Its error lists every key, sorted: written out for a small table, and held to
+	# every key of the real one.
+	var small := {&"b_key": 1.0, &"a_key": 2.0}
+	r = DevTools.tune_value_of("nope:1", small)
+	check(r[2] == "--tune: no tuning key 'nope' (keys: a_key, b_key)" and r[0] == &"", "--tune=nope:1 is one error listing the keys alphabetically (got %s)" % r[2])
+	r = DevTools.tune_value_of("b_key:1", small)
+	check(r[2] == "" and r[0] == &"b_key" and r[1] == 1.0, "...and a key of that table is taken (got %s)" % [r])
+	r = DevTools.tune_value_of("cache_radious:80")
+	check(r[2].begins_with("--tune: no tuning key 'cache_radious' (keys: air_accel, attack_cooldown, bank_heal_min, ")
+			and Tuning.BASE.keys().all(func(k: Variant) -> bool: return r[2].contains(String(k))),
+			"--tune=cache_radious:80 names every key of Tuning.BASE (%d keys; %s…)" % [Tuning.BASE.size(), r[2].left(70)])
+	for key: StringName in Tuning.BASE:
+		r = DevTools.tune_value_of("%s:1" % key)
+		if r[2] != "" or r[0] != key:
+			check(false, "--tune=%s:1 is taken: every key of Tuning.BASE can be tuned (got %s)" % [key, r])
+	check(true, "every key of Tuning.BASE can be tuned (%d keys)" % Tuning.BASE.size())
+	r = DevTools.tune_value_of(":80")
+	check(r[2].begins_with("--tune: no tuning key ''"), "--tune=:80 (no key) is an unknown key (%s)" % r[2].left(40))
+	# Not a plain number: each of these passes is_valid_float() or reads as one to a person.
+	for bad in ["", "abc", "1e3", "1e999", "1e-400", "inf", "-inf", "nan", "+80", "80.", ".5", "-.5", "1.2.3", "--80", "8-0", "-", ".", "0x10", "1,5", "80px",
+			"1_000", "123456789", "-1234.567", "12345678901234567890", "8 0", "٨٠"]:
+		r = DevTools.tune_value_of("cache_radius:" + bad)
+		check(r[2].begins_with("--tune: '%s' is not a number for 'cache_radius'" % bad) and r[0] == &"" and r[1] == 0.0, "--tune=cache_radius:%s is an error (%s)" % [bad, r[2].left(58)])
+	for text in ["0", "80", "-80", "0.5", "-0.5", "80.25", "12345678", "-1234.56", "0000.001"]:
+		check(DevTools.is_plain_number(text), "is_plain_number('%s'): digits, at most one leading minus and one dot with a digit on both sides, at most %d characters" % [text, DevTools.MAX_TUNE_CHARS])
+	check(DevTools.MAX_TUNE_CHARS == 8 and not DevTools.is_plain_number("123456789") and not DevTools.is_plain_number("-12345678"), "...and never more than 8 characters, the minus counted (9 digits and a minus with 8 are refused)")
+	# The value is never checked against a rule: the tool tries numbers, the sheets hand out sane ones.
+	r = DevTools.tune_value_of("cache_radius:0")
+	check(r[2] == "" and r[1] == 0.0, "--tune=cache_radius:0 is taken: the option refuses only a non-key and a non-number (got %s)" % [r])
+
+
+## Story 1.30 (AC 2): every `--tune=` of a run, in order. A key given more than once keeps its last
+## valid value, with one error for the key however often it was given.
+func _test_tune_rows() -> void:
+	var r := DevTools.tune_values(["cache_radius:120", "bank_heal_min:8"] as Array[String])
+	check(r.picked == {&"cache_radius": 120.0, &"bank_heal_min": 8.0} and r.picked.keys() == [&"cache_radius", &"bank_heal_min"] and r.errors.is_empty(),
+			"two keys: both picked, in the order given, no error (got %s)" % [r])
+	r = DevTools.tune_values(["cache_radius:120", "bank_heal_min:8", "cache_radius:160"] as Array[String])
+	check(r.picked == {&"cache_radius": 160.0, &"bank_heal_min": 8.0} and r.errors == (["--tune: 'cache_radius' given 2 times; using the last (160.0)"] as Array[String]),
+			"a key given twice keeps the last, with exactly one error naming it (got %s)" % [r])
+	r = DevTools.tune_values(["cache_radius:120", "cache_radius:140", "cache_radius:160"] as Array[String])
+	check(r.picked == {&"cache_radius": 160.0} and r.errors.size() == 1 and r.errors[0].contains("given 3 times"), "...and given three times, still one error (got %s)" % [r.errors])
+	r = DevTools.tune_values(["nope:1", "cache_radius:120", "bank_heal_min:x"] as Array[String])
+	check(r.picked == {&"cache_radius": 120.0} and r.errors.size() == 2 and r.errors[0].contains("no tuning key 'nope'") and r.errors[1].contains("'x' is not a number"),
+			"a bad key and a bad number beside a good one: the good one is picked, one error each (got %s)" % [r.errors.map(func(e: String) -> String: return e.left(40))])
+	r = DevTools.tune_values(["cache_radius:120", "cache_radius:x"] as Array[String])
+	check(r.picked == {&"cache_radius": 120.0} and r.errors.size() == 1 and r.errors[0].contains("'x' is not a number"),
+			"a refused value is not a second giving: the valid one stays, and the only error is the refusal (got %s)" % [r.errors.map(func(e: String) -> String: return e.left(50))])
+	r = DevTools.tune_values([] as Array[String])
+	check(r.picked.is_empty() and r.errors.is_empty(), "no values: nothing picked, no error")
+	var small := {&"a_key": 1.0}
+	r = DevTools.tune_values(["a_key:2", "cache_radius:120"] as Array[String], small)
+	check(r.picked == {&"a_key": 2.0} and r.errors.size() == 1, "...and the key table can be handed in, as the parser's (got %s)" % [r.picked])
 
 
 func _test_room_entry() -> void:

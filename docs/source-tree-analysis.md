@@ -22,7 +22,10 @@ pixel_art_game/
 │   ├── rooms/
 │   │   ├── l1/m1_shaft.txt       # ★ The level: M1's shaft at 22 columns (header + --- + grid; docs/rooms.md); a Lift Station and two lantern anchors since Story 1.24
 │   │   ├── dev/perf_worst.txt    # The worst-case perf scene (Story 1.12): 30 × 68, validated only, never a level (docs/perf.md)
-│   │   └── dev/spikes.txt        # A copy of tests/rooms/hazards/t_spikes.txt for the laptop look (Story 1.19): validated only
+│   │   ├── dev/spikes.txt        # A copy of tests/rooms/hazards/t_spikes.txt for the laptop look (Story 1.19): validated only
+│   │   ├── dev/hit_row.txt       # A look room for the hit burst's rate cap: rows of hoverers and a floor of walkers (2026-11-29): validated only
+│   │   ├── dev/cp2_eye.txt       # A look room for the edge eye in a corner: a death leaves a cache beside a lurker below the view (Story 1.30): validated only
+│   │   └── dev/cp2_side.txt      # The same at a side edge, three lurkers at three distances for --tune=cache_radius (Story 1.30): validated only
 │   ├── scenes/
 │   │   ├── world/
 │   │   │   └── world.tscn        # ★ ENTRY: main scene (run/main_scene). Darkness, RoomHolder, Camera, UI (gutters, router)
@@ -96,7 +99,7 @@ pixel_art_game/
 │   │   │   ├── text_style.gd     # TextStyle: font, sizes, line metrics, CAP_TOP, the play-area outline (play_text LabelSettings, cached)
 │   │   │   └── fx.gd             # Static code-built juice: spark burst, the bank's popup and burst, floating text; the shared unshaded/additive materials
 │   │   ├── dev/                  # Debug builds only: World's one guarded load() adds DevTools; the release presets exclude it (export.sh checks)
-│   │   │   ├── dev_tools.gd      # DevTools: entry args (--room, --chain, --hp, --difficulty, --log, --set, --glow, --perf; ?… on web), the overlay key
+│   │   │   ├── dev_tools.gd      # DevTools: entry args (--room, --chain, --hp, --difficulty, --log, --set, --tune, --glow, --perf; ?… on web), the overlay key
 │   │   │   ├── overlays.gd       # The four overlays (play rect, light/notice with the HP and ember lines, exits/entries/ids, FPS/light budget/frames/perf/Clock); no class_name
 │   │   │   └── perf_run.gd       # PerfRun: the --perf autopilot, a real Flare (1.23) and a real Ember Cache riding along, frame stats and summary (docs/perf.md); no class_name
 │   │   └── **/*.gd.uid           # Godot 4.4+ resource UIDs (committed; keep next to their script)

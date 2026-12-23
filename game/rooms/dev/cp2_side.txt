@@ -1,0 +1,30 @@
+; A look room for the edge eye at a side edge, and for the Ember Cache's glow radius (the CP2
+; gate, Story 1.30). Never a level: wider than the play area, so from the start ledge at its left
+; end the hanging block at the right is off screen. A real death at the low wall leaves the cache
+; 94, 157 and 220 px from the block's three lurkers, so the eyes at the right edge are one, two
+; and three with cache_radius at 80, 120 and 160 (a lurker senses a cache from 1.6 times its
+; radius). Open it with --room=cp2_side --chain=9 --hp=1 (web: ?room=cp2_side&chain=9&hp=1), then
+; with --tune=cache_radius:120 and :160 added: hold right, jump the low wall into the spikes,
+; and stand still after the respawn. The room ends right behind the spikes: in a wider first
+; layout a full jump cleared the wall and the spikes together. The low wall is cp2_eye's.
+; Validated only (rooms/dev/): never swept or botted, and the fairness rules don't apply.
+id=cp2_side
+zone=violet
+---
+################################
+#........................#L#...#
+#........................###...#
+#........................###...#
+#........................###...#
+#........................##L...#
+#........................###...#
+#........................###...#
+#........................###...#
+#........................L##...#
+#..............................#
+#.P............................#
+#####..........................#
+#..............................#
+#..............................#
+#..........................#^^^#
+################################
