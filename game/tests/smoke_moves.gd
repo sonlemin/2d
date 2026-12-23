@@ -35,6 +35,9 @@ func run() -> void:
 	_parts = RoomHarness.build_from_path(self, M1_SHAFT)
 	_room = _parts.room
 	_player = _parts.player
+	# Story 1.30 (AC 3): a room loaded standalone is solid in the call that added it, as World's
+	# are. Asked before any frame passes: a TileMapLayer's collision is built in a batched update.
+	check(_player.test_move(_player.global_transform, Vector2(0, 2)), "the room is solid in the call that built it: the diver on the start ledge is stopped 2 px down before any frame has passed")
 	for n in _room.get_children():
 		if n is Lurker:
 			n.set_physics_process(false)  # move checks: no lurker may notice the chain-light

@@ -25,6 +25,7 @@ var _spawned: Array[Player] = []
 var _spawned_at: Array[Vector2] = []
 var _caches_at_spawn: Array = []  # per spawn, the positions of the EmberCaches in the built room
 var _warm_counts: Array[int] = []  # warm-up items under the room at each room_entered
+var _solid_at_build: Array[bool] = []  # per room_entered: _start_ledge_is_solid(), asked inside the signal
 
 
 ## Counts World's "saved respawn point" warnings, so "warns once" is checked and not only promised.
@@ -71,6 +72,8 @@ func run() -> void:
 	var scene_before := get_tree().current_scene
 	_world = WorldScene.instantiate()
 	add_child(_world)
+	# Before anything else: the question is about the call that built the room.
+	check(_start_ledge_is_solid(), "World's first room is solid in the call that built it: a diver on the start ledge is stopped 2 px down before any frame has passed (Story 1.30: at a real start the first tick came first, and the diver fell through it)")
 	_world.player_spawned.connect(_on_spawned)  # after the first spawn: counts respawns only
 	await frames(2)
 	_set_room_lurkers_active(false)
@@ -92,6 +95,7 @@ func run() -> void:
 	await test_behind_the_gutter()
 	await test_hunt_over_death()
 	await test_bottom_loop()
+	test_solid_at_every_build()
 	test_warm_up_at_room_load()
 	test_screen_router()
 	test_sources()
@@ -112,6 +116,7 @@ func _on_room_entered(_id: StringName) -> void:
 	# room_entered is emitted inside _swap_room(), after Fx.warm_up(): its items are still there.
 	_warm_counts.append(_room().get_children().filter(func(n: Node) -> bool:
 		return n is CanvasItem and is_equal_approx(n.modulate.a, Fx.WARM_ALPHA)).size())
+	_solid_at_build.append(_start_ledge_is_solid())
 
 
 func _on_spawned(player: Player) -> void:
@@ -123,6 +128,17 @@ func _on_spawned(player: Player) -> void:
 
 func _player() -> Player:
 	return get_tree().get_first_node_in_group("player") as Player
+
+
+## Story 1.30 (AC 3): would a diver standing on the room's start ledge be stopped 2 px down, asked
+## now? A TileMapLayer builds its collision in a batched update the engine runs later, and at a real
+## start the first physics tick came before it: the diver fell through tick 0, and DevTools paid
+## --chain as for a take-off, so every ?chain= link banked its chain on the start ledge. A test
+## builds its room a frame before its first tick and never saw that, so this is asked inside the
+## call that built the room. The start ledge whatever entry was used: an `up` arrival is in mid-air.
+func _start_ledge_is_solid() -> bool:
+	var stand := Transform2D(0.0, _room().entry_position(&"spawn"))
+	return _player().test_move(stand, Vector2(0, 2))
 
 
 func _room() -> Room:
@@ -454,6 +470,13 @@ func test_pogo_wire() -> void:
 		moved = moved or _camera().offset != Vector2.ZERO
 	check(moved, "World wires hit_burst to the camera's kick on the respawned player: the burst shakes the view")
 	_camera().snap()
+
+
+## Story 1.30 (AC 3): every room World built in this test (each respawn's rebuild and the loop through
+## the bottom) was solid inside `room_entered`, which World emits from the call that built it.
+func test_solid_at_every_build() -> void:
+	check(_solid_at_build.size() >= 3, "World built rooms after the first: %d (the respawns and the bottom loop)" % _solid_at_build.size())
+	check(not _solid_at_build.has(false), "...and each was solid inside room_entered, in the call that built it (%d of %d)" % [_solid_at_build.count(true), _solid_at_build.size()])
 
 
 ## Code review 1.16, AC6: World._swap_room() calls Fx.warm_up() after the room enters the tree, so

@@ -25,6 +25,18 @@ var walls: TileMapLayer
 var hazards := {}  ## every hazard cell (`^`), Vector2i -> true (Story 1.19)
 
 
+## A room is solid in the call that adds it to the tree (Story 1.30). A TileMapLayer builds its
+## collision in a batched update that the engine runs later, from its message queue, and at a real
+## start the first physics tick comes before that queue is first emptied (probed on 4.7.2): the
+## diver had no floor on tick 0, fell 0.25 px, and DevTools paid --chain as for a take-off, so
+## every ?chain= link banked its chain on the start ledge. A respawn and a room swap are built in a
+## deferred call, where the update follows in the same pass, and a test builds its room a frame
+## before its first tick, so neither showed it. Forcing the update here makes the three the same.
+func _ready() -> void:
+	if walls != null:
+		walls.update_internals()
+
+
 ## AR23: args are set before add_child, so the node's _ready() already sees them
 ## (Crawler.hover is read there).
 func spawn(scene: PackedScene, pos: Vector2, args := {}) -> Node2D:
