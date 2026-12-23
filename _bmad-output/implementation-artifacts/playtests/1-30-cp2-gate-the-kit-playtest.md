@@ -1,6 +1,6 @@
 # Playtest: CP2 gate, the kit (Story 1.30)
 
-**Build:** A `20261223-722e07e` (commit `722e07e` on `feat/m2-e1`; the candidate) · B `20261223-45e09e1` (commit `45e09e1` on the local branch `exp/cp2-feel-b`: camera kick 4.5 px, squash (0.65, 1.45) at 8/s; never merged, never pushed), its debug page copied to `builds/20261223-722e07e/web_debug_b/` · **Dates:** <each session> · **Played by:** sonlm (not blind) · **Machines:** <laptop, exe ×3 / browser ×2>
+**Build:** A `20261223-722e07e` (commit `722e07e` on `feat/m2-e1`; the candidate) · B `20261223-45e09e1` (commit `45e09e1` on the local branch `exp/cp2-feel-b`: camera kick 4.5 px, squash (0.65, 1.45) at 8/s; never merged, never pushed), its debug page copied to `builds/20261223-722e07e/web_debug_b/` · C and D (after round 3; `722e07e` with uncommitted edits in a scratch worktree, `20261223-722e07e-dirty`, never committed): `web_debug_c/` and `web_debug_d/` beside it, see "Pages C and D" · **Dates:** 2026-12-23: rounds 1 to 4 were handed over and **answered from memory, not played** (see "What happened on 2026-12-23"); the play itself: <each session> · **Played by:** sonlm (not blind) · **Machines:** <when it is played>
 
 Everything under "What was tried before the hand-over" ran on `20261223-b4b0b39-dirty`: the working tree before the commit, exported for the try-out only and never handed over. The same scripts ran again on build A and on page B; their lines are under "Build A and page B: the same steps again".
 
@@ -147,8 +147,10 @@ Every step script ran again against `builds/20261223-722e07e` and its `web_debug
 |---|---|---|
 | 1 | The rest, on the release page (the real game) | `STEPS PASS`. ↓ beside the station: nothing. On the station, ↓: the lantern showed 135 ms after the press and stayed 978 ms; ↓ again: again. Four hearts after a reload; nothing on the console |
 | 1 | The lantern post and the pile, `?chain=9` | `STEPS PASS` five times in a row with the script's last version; see below |
+| 1 | Step 2's condition: the fall along the left wall past the first thing in it, with `?chain=3` and with `?chain=4` | `STEPS PASS`. With the big number at 3: no red frame in 61 frames. At 4: the red frame from 2.06 to 2.77 s into the run. A thing in the wall wakes only for a light of 4 links or more |
 | 2 | `?room=m1_shaft&chain=10&hp=2`, Z once | The meter at 10 in the air; the third heart back 0.61 s after the press. With `&set=reduce_flashing:true`: 0.67 s |
 | 2 | The heart numbers through `?tune=bank_heal_min:` | At 8: a chain of 7 gives no heart, 8 gives one. At 12: 10 and 11 none, 12 one. At 15: 14 none, 15 one. No `tune`, chain 8: none |
+| 2 | The heart at a full chain, `&tune=bank_heal_min:20` (tried after sonlm's choice in round 2) | `STEPS PASS`. A landed chain of 19 gives no heart, 20 gives one |
 | 3 | The crawler, then the spikes | `STEPS PASS`. Hurt by the crawler 0.39 s after ←, by the spikes 0.43 s after →; alive with two hearts, put back on the clean floor. The whole diver white on the first hit's frame only (199 px against 34); one dark run after each hit (993 to 1117 ms, 1689 to 1810 ms) |
 | 3 | The same with `&set=reduce_flashing:true` | `STEPS PASS`. The same two hits; no white frame |
 | 3 | `?room=hit_row&chain=15` on both pages | Page A: the meter 15, 16, 17, 18, 19, 20. Page B: the same |
@@ -167,10 +169,35 @@ Every step script ran again against `builds/20261223-722e07e` and its `web_debug
 - The pile: the script's first way of checking ("the lower number changed twice") could not tell the pile from a second death, because the crawler kills a diver that stays on its floor again within seconds and a death counts the number down. Its last version walks to the pile by sight and reads the hearts with every change of the number: the pile was taken when the number rose while a full heart was shown. With that, five of five runs: the number rose with one to three hearts left (in two runs the landing itself touched the pile; in three it took 2 to 4 short steps towards it). The pictures at the end of four runs show the lower number at **90**; in the fifth the crawler killed the diver again right after the pile, and the number counted down to 0.
 - Two scripts were wrong, not the game: this one's check, and round 2's, which read the helper's per-frame rows in an older shape and printed a meter of 0 and no heart time (its end states were right). Both were corrected and run again; the lines above are from the corrected runs.
 
+## Pages C and D (2026-12-23, after round 3)
+
+Round 3's answers (from memory, as it turned out: neither page had been opened) asked for a camera kick "Stronger than B's" and "a stronger flash" when hurt, and said the stretch was seen on neither page. A value is applied only after sonlm has seen it, so two more scratch pages were built while round 4 was out: the game at `722e07e` with only these lines changed (each page keeps its own `CHANGES.diff`; `builds/cp2-tryout/make_feel_pages.sh` makes both, through `tools/export.sh`, whose web check passed on each: `7 passed`).
+
+| | Page A (the game) | Page B | Page C | Page D |
+|---|---|---|---|---|
+| Camera kick on a bounce (`CameraRig.POGO_SHAKE`; it dies down at 20 px/s on every page) | 2.5 px | 4.5 px | 7 px | 10 px |
+| The stretch on a bounce (`player.gd`) | (0.75, 1.3), easing at 12/s | (0.65, 1.45) at 8/s | (0.55, 1.6) at 6/s | (0.45, 1.8) at 4/s |
+| The white diver when hurt (`Fx.HIT_FLASH_TICKS`) | 4 ticks (67 ms) | 4 ticks | 8 ticks (133 ms) | 8 ticks |
+| When hurt, the game also freezes as on a bounce and the camera kicks | no | no | no | yes (`_freeze_frame()` in `Player.hurt()`; `health.damaged` → `CameraRig.kick`) |
+
+Measured in the web build with real keys (`r3_ab.js`, `r3_hurt.js`; headless Chromium draws about 15 frames a second, so times are coarse) and, for page D's hurt, with a headless run on the scratch tree (`scripts/hurt_probe.gd`):
+
+| | Page A | Page B | Page C | Page D |
+|---|---|---|---|---|
+| The rows of floating things, 9 s of bouncing: frames in which the left wall stood off its place, and the furthest | 8 of 167, 1 px | 17 of 180, 3 px | 30 of 149, 5 px | 62 of 137, 9 px |
+| The same run: the diver's narrowest drawn width (9 px at rest) | 7 px (6 frames) | 6 px (9 frames) | 6 px (12 frames) | 5 px (7 frames) |
+| Hurt by the crawler: drawn frames with the whole diver white (199 px against 34) | 1 | (as A) | 2, 62 to 76 ms apart | 2, 72 ms apart |
+| One hurt, headless: the white material on the sprite; the game frozen; the camera shaking | 4 ticks; 0; 0 | (as A) | (8 ticks by the const) | 8 ticks; 4 ticks (time scale 0.05 right after the hurt); 30 ticks, largest offset 10.4 px |
+| Both hurts of round 3's step 1 came; error or warning lines on the console | yes; none | | yes; none | yes; none |
+
+- Probed on 4.7.2 by page D's run: `callable.bind(x).unbind(2)` connected to a signal with two arguments calls the function with `x` alone (the camera's shake is 10.0 right after `Player.hurt()`).
+- The agent's note for the choice, reasoned and not yet held by a test: `World.play_rect()` leaves the shake out, and a thing in the wall is "noticed" only inside the play area less 8 px. A kick over 8 px can therefore draw a thing that the rules count as on screen up to 2 px outside the play area for a few ticks (page D's 10 px). Up to 8 px the margin covers it.
+- Not handed over yet. They stay beside page A for the play: with A and B they show four sizes of the kick and the stretch and two lengths of the white diver.
+
 ## The builds on the laptop
 
 - The lines to type are the memory note's ("Laptop build-look commands", the forms of 2026-11-25), with `builds/20261223-722e07e` and the folder name `uc-1.30`; they are in the hand-over message of each round, not here.
-- One tunnel serves everything from build A's folder: `http://localhost:8060/embed.html?build=web` (the real game at the size itch.io shows it), `/web_debug/index.html?…` (the debug page), `/web_debug_b/index.html?…` (page B) and `/sheet/` (the picture page).
+- One tunnel serves everything from build A's folder: `http://localhost:8060/embed.html?build=web` (the real game at the size itch.io shows it), `/web_debug/index.html?…` (the debug page), `/web_debug_b/index.html?…` (page B), `/web_debug_c/…` and `/web_debug_d/…` (pages C and D, from after round 3 on) and `/sheet/` (the picture page).
 - The Windows exe keeps its save between builds (`%APPDATA%\Godot\app_userdata\The Unbroken Chain (M1 prototype)\slot_1.json`): an older look's lit lantern posts, deposited embers and death log are still in it. The game writes that file only at a rest.
 - **If a fix lands during the play:** a new commit and `tools/export.sh` (a new folder `builds/<date>-<sha>`); page B again from `exp/cp2-feel-b` moved onto the new commit, exported, its `web_debug/` copied to the new folder's `web_debug_b/`; the pictures again (`tests/screenshot.gd`, then `python3 builds/cp2-tryout/make_sheet.py <pictures> <new folder>`); and `builds/cp2-tryout/run_all.sh <new folder> <out folder>` before the next hand-over.
 
@@ -217,50 +244,80 @@ In the hand-over message these five are lettered A to E (one list, no second num
 
 **Round 6:** the picture page `<A>/sheet/` and the game.
 
+## What happened on 2026-12-23: answered from memory, not played
+
+**The playtest has not been played yet.** Rounds 1 to 4 were handed over one by one, sonlm replied "go", "go", "ok", "Done" and "done", and answered every question with the option picker. After round 4 the agent found that no build had been opened, and asked.
+
+- **What the server shows.** Its login list (`last`) has no tunnel session between 02:04 and 16:14:39: none during rounds 1 to 4 (handed over at 12:42, 13:09, 13:40 and 15:41; "done" for round 4 at 16:13:35). The two times the agent looked between rounds (about 13:08 and 15:40) no page server was running; it took that for a tunnel closed after the round and did not ask. The page server found at 16:20 had been started at 16:14:38, one minute after that "done", with `BUILD_DIR=builds/20261222-dd0f008-dirty`: the build of the evening before, which has no page B, no `tune` links and neither of round 4's two rooms.
+- **Asked:** "How did you play rounds 1 to 4?" (I did not really play / On an older page / From a copy on my laptop / Through the tunnel). **sonlm: "I did not really play"** (the option's text: "I answered from what I remember of the game.").
+- **Asked:** "What got in the way of playing? Pick every one that fits." (The tunnel line is a hassle / Too long, too many steps / No time right now / I know the game already). **sonlm: "I know the game already"** (the option's text: "I have played it for weeks; I did not expect to learn anything new.").
+- **Asked:** "The playtest of Story 1.30 has not been played yet. What do you want to do now?" (Short version now / Later / Full sheet now / Close it without playing). **sonlm: "Later"** (the option's text: "I stop here and keep everything ready. Nothing is changed in the game. You tell me when you want to play.").
+
+**What this makes of the tables below.** Every answer under rounds 1 to 4 is what sonlm said that day from memory of earlier builds, word for word as picked or typed. None is a played answer, none closes a gate of this story, and **nothing in the game is changed from them**. What exists only in today's build was never seen: page B, pages C and D, every `tune` link (the heart at 8, 12, 15 and 20, the pile's glow at 120 and 160), the two rooms of round 4, the picture page. So "Stronger than B's", "Can't see either", "Highest" / "20, the full chain", "Never saw it", "All worked", "Too safe" and "As now" say nothing about those; the notes beside the answers that draw a consequence ("round 5 therefore hands out…", "applied after the play") were written before this was known and do not hold until the round is played. What sonlm said about the game as known from earlier looks ("Still a bit boring", the things in the wall "Too easy", "Once or twice" the wrong one on V, "Always mine") is an opinion worth keeping, marked as from memory.
+
+**The agent's mistake, and the rule from it.** It took a one-word reply for "played" and ticked sonlm's Tasks 8 to 11; they are unticked again. Before a round's questions the agent now checks the login list and the running page server's build folder, and asks how the round was played when they do not show it.
+
+**Ready for the play:** build A with its pages B, C and D and the picture page (`builds/20261223-722e07e`), the steps below, every step script. The tunnel that was open at 16:20 serves the older build and must be closed before the play.
+
 ## Round 1: just play
+
+**From memory, not played (see above).** Handed over 2026-12-23 for the browser. sonlm's message after the hand-over was "go"; the agent read it as "played, ask" and checked with the first question ("Round 1 of the playtest …: where did you play it?": "Browser"). All answers below are the option sonlm picked, word for word; no free text was typed.
 
 | Question | sonlm's answer, verbatim | Notes |
 |---|---|---|
-| Think of each time you died. Whose fault was it? | | |
-| V does two things: a tap throws a flare, a hold makes you go dark. In the middle of a chain, did you get the wrong one? | | |
-| When an eye opened in the wall, what did you mostly do? | | |
-| Going dark in mid-air keeps your embers at once, and with the big number at 10 or more it also gives a heart back. Is it so safe that the other ways out are pointless? | | |
-| The eyes in the wall: how hard are they to get away from? | | |
-| You died with embers and went back for the glowing pile. Getting it back was… | | |
-| With hearts, flares, lantern posts and the ember pile in, how is the dive? | | |
+| Think of each time you died. Whose fault was it? | "Always mine" | 2026-12-23 |
+| V does two things: a tap throws a flare, a hold makes you go dark. In the middle of a chain, did you get the wrong one? | "Once or twice" | Asked as "in the middle of a chain of bounces". The other options were Never / Often / I avoided V |
+| When an eye opened in the wall, what did you mostly do? | "Kept falling past it" | The option's text: "Did nothing special and tried to outrun it." |
+| Going dark in mid-air keeps your embers at once, and with the big number at 10 or more it also gives a heart back. Is it so safe that the other ways out are pointless? | "No, each has its use" | From memory. AC 8 stays open until it is played |
+| The eyes in the wall: how hard are they to get away from? | "Too easy" | The option's text: "They never really threaten me." From memory. Whether round 5 hands out the two addresses with faster things in the wall is decided by the played answer |
+| You died with embers and went back for the glowing pile. Getting it back was… | "Easy, nothing in the way" | The option's text: "I just walked or fell to it and took it." Round 4 asks about the pile with a thing beside it |
+| With hearts, flares, lantern posts and the ember pile in, how is the dive? | "Still a bit boring" | The option's text: "The same as when I said so in November." (2026-11-14: "a bit boring".) AC 12's direct question; a follow-up for the close-out, not a change in this story |
+
+The agent's reading, not sonlm's words: the things from the wall killed most (see Evidence) and are still "too easy", and every death was sonlm's own: the three fit if those deaths came from falling on past an open eye on purpose ("kept falling past it"), which sonlm counts as a choice, not as being caught. It was not asked; round 5 looks at the ways out one by one.
 
 ## Round 2: the chain and the heart you earn
 
+**From memory, not played (see above).** Handed over 2026-12-23 for the debug page (no page server was running after round 1; the agent took that for a closed tunnel and gave the line again). sonlm's message after the hand-over was "go", read as "played, ask" as in round 1. Each answer is the option picked.
+
 | Question | sonlm's answer, verbatim | Notes |
 |---|---|---|
-| A landed chain of 10 gives one heart back. Reaching 10 is… | | |
-| Embers: how fast do they pile up? | | |
-| With "reduce flashing" on, a landing shows fewer sparks and no ring of light. Still clear enough that you banked? | | |
-| (only if reaching 10 was not "about right") Which number should give the heart back: 8, 10, 12 or 15? | | |
+| A landed chain of 10 gives one heart back. Reaching 10 is… | "Too easy" | 2026-12-23. The option's text: "I get the heart back almost every time I try." So the addresses for the heart at 12 and at 15 were handed out and the last question of this round is asked |
+| Embers: how fast do they pile up? | "Too fast" | The option's text: "The numbers get big with little effort." ("Can't tell yet, nothing to buy" was offered and not picked.) Not one of this story's two numbers: a follow-up for the close-out |
+| With "reduce flashing" on, a landing shows fewer sparks and no ring of light. Still clear enough that you banked? | "Clear" | Asked in plain words: "Is it still clear that the landing kept your embers?" The option's text: "The text over the diver and the dots flying to the left bar are enough." |
+| (only if reaching 10 was not "about right") Which number should give the heart back: 8, 10, 12 or 15? | Typed under Other: "Highest. Also in hard mode. It will not give back" | The links for 12 and 15 had been handed out (8 named as easier still), with what a number over 10 costs: one flare from a full chain leaves 10. sonlm's message after them was "ok", read as "tried, ask"; the question said to pick Other if not |
+| Asked back: "For the number of links that gives a heart back, you typed 'Highest'. Which number do you mean?" (15 / 20, the full chain / 12) | "20, the full chain" | The option's text: "The highest a chain can go. A heart comes back only when you land a full chain; one flare (20 becomes 10) loses it." **Not played at 20 yet:** `?hp=2&tune=bank_heal_min:20` was offered with round 3, and the second look shows it in a build |
+| Asked back: "Do I read it right: on the Hard difficulty, landing a chain never gives a heart back, whatever its length?" | "Yes, never on Hard" | A new rule: the GDD says the three difficulties "change *only* what death costs you … They never change damage, telegraph times or chain rules" (Difficulty Curve) |
+| "When should I build the Hard rule?" (follow-up after the playtest / now, in this story / drop it) | "Follow-up after the playtest (Recommended)" | See Decisions and follow-ups |
 
 ## Round 3: being hit, and hitting
 
+**From memory, not played (see above): neither page was opened.** Handed over 2026-12-23 for the debug pages A and B. The three steps were handed over as five lettered ones (A the crawler, B the spikes, C both again with reduce flashing, D page A's rows of floating things, E page B's). sonlm's message after them: "Done". Seven questions in two calls, and one asked back; each answer is the option picked unless the row says it was typed.
+
 | Question | sonlm's answer, verbatim | Notes |
 |---|---|---|
-| When you are hurt, the diver turns white for an instant. Is it clear that you were hit? | | |
-| After a hit the diver blinks for about half a second and cannot be hurt. Did you notice the blinking? | | |
-| With "reduce flashing" on, the diver dims for a moment instead of turning white. Clear enough? | | |
-| Page A against page B: which camera kick? | | |
-| Page A against page B: which stretch of the diver? | | |
-| With many hits in a row, did the flashing on screen ever bother you? | | |
-| Each flashing effect is held to 3 a second by itself. Together they reached 5 in the busiest second that could be made (3 on a clean run). Should they be limited together? | | |
+| When you are hurt, the diver turns white for an instant. Is it clear that you were hit? | Typed under Other: "Could be stronger with sound effect" | 2026-12-23. The options were Clear / Could be stronger / Easy to miss |
+| Asked back: "About the white flash when you are hurt you wrote 'Could be stronger with sound effect'. What is missing?" (Only a sound / A sound and a stronger flash / Something else) | "A sound and a stronger flash" | The option's text: "The flash should also show more, for example last a little longer." Today a hurt is: the diver white for 4 ticks (67 ms, at most once a second), the knock-back, the blink; no freeze, no camera kick, no sound |
+| After a hit the diver blinks for about half a second and cannot be hurt. Did you notice the blinking? | "Clearly" | Asked as it was measured: "After a hit the diver cannot be hurt for about half a second, and in that time it disappears once for a moment (a blink). Did you notice the blink?" The option's text: "I saw the diver blink after each hit." |
+| With "reduce flashing" on, the diver dims for a moment instead of turning white. Clear enough? | "Clear" | The option's text: "I can still tell that I was hit." |
+| Page A against page B: which camera kick? | "Stronger than B's" | The option's text: "Even page B's kick is too small." Page A is 2.5 px, page B 4.5 px. No stronger value has been shown yet |
+| Page A against page B: which stretch of the diver? | "Can't see either" | The option's text: "I did not notice the diver changing shape on either page." Page A is (0.75, 1.3) easing at 12/s, page B (0.65, 1.45) at 8/s |
+| With many hits in a row, did the flashing on screen ever bother you? | "No" | The option's text: "It never bothered me." |
+| Each flashing effect is held to 3 a second by itself. Together they reached 5 in the busiest second that could be made (3 on a clean run). Should they be limited together? | "Leave it as it is" | The option's text: "Each effect keeps its own limit; together they may reach 5 or 6 in a second." |
 
 ## Round 4: the eye at the edge, and the ember pile
 
+**From memory, not played (see above): the two rooms exist only in today's build and were not opened.** Handed over 2026-12-23 for the debug page, the five steps lettered A to E. sonlm's message after them: "done". After the first four answers the agent looked at the pictures of its own run before asking on: the eye is drawn, and it is very small. Seven questions in two calls and one asked back; each answer is the option picked.
+
 | Question | sonlm's answer, verbatim | Notes |
 |---|---|---|
-| The small red eye at the edge of the play area: did you see it without searching? | | |
-| Is the small red eye big and bright enough, also where it stands over the wall's bricks? | | |
-| The eye shows half-open at once and fully open a third of a second later. Does that warning come in time? | | |
-| In the first room the eye sat in the bottom corner, in the second at the side. Is that the right place for it? | | |
-| Did the whole run work: you die, the card says what you lost, you wake up, the pile glows, you touch it and the embers are back? | | |
-| When you went for the pile, the thing beside it came out and went to the pile, not to you. That made getting the pile back… | | |
-| How wide should the pile's glow be? | | |
+| The small red eye at the edge of the play area: did you see it without searching? | "Never saw it" | 2026-12-23. The option's text: "I did not find a red eye at the edge." Steps B and D had said where to look. The eye was drawn in the try-out of the same build (107 of 107 and 95 of 95 frames): a thin red outline, 7 × 5 px of the view, 14 × 10 on the 960 × 540 page (`builds/cp2-tryout/r4_cp2_eye_eye.png`, `r4_cp2_side_eye.png`) |
+| Is the small red eye big and bright enough, also where it stands over the wall's bricks? | "Too small and too faint" | The option's text: "It needs both." |
+| The eye shows half-open at once and fully open a third of a second later. Does that warning come in time? | "Can't say" | The option's text: "I did not notice the two steps." (The eye was never seen.) |
+| In the first room the eye sat in the bottom corner, in the second at the side. Is that the right place for it? | "It should be elsewhere" | |
+| Asked back: "The small red eye is a thin red outline about as big as one heart, at the edge of the play area right beside the side bar. It means: a dark thing is awake just off screen, on this side. You never saw it and said it should be elsewhere. Where should that warning be?" (In the side bar, big / Same edge, much bigger / Beside the diver / No warning needed) | "In the side bar, big" | The option's text: "A large eye in the dark side bar on the side where the thing is." |
+| Did the whole run work: you die, the card says what you lost, you wake up, the pile glows, you touch it and the embers are back? | "All worked" | The option's text: "Every part happened as described." Said without the rooms having been opened: J3 is still to be played |
+| When you went for the pile, the thing beside it came out and went to the pile, not to you. That made getting the pile back… | "Too safe" | The option's text: "It never came for me, so there was nothing to fear." With round 1's "Easy, nothing in the way" |
+| How wide should the pile's glow be? | "As now" | Asked with what could be seen without the eyes: "in the second room one of the three woke, then two (the link ending in 120), then all three (the link ending in 160)". The option's text: "The first link: the glow wakes only a thing that is close." "It should work differently" was offered and not picked |
 
 ## Round 5: the red frame and the ways out
 
@@ -297,11 +354,11 @@ In the hand-over message these five are lettered A to E (one list, no second num
 | Question | Answer | Answered in |
 |---|---|---|
 | 1. Do HP, Flare Toss and lantern anchors keep deaths fair? | | |
-| 2. Tap against hold on Light, mid-chain | | |
-| 3. An instant mid-air Snuff as a free bank | | |
+| 2. Tap against hold on Light, mid-chain | From memory, not played: got the wrong one "Once or twice" (not "Often", not "I avoided V"). Open until played | 2026-12-23, from memory |
+| 3. An instant mid-air Snuff as a free bank | From memory, not played: "No, each has its use" to "Is it so safe that the other ways out are pointless?". Open until played | 2026-12-23, from memory |
 | 4. The defaults | see Defaults | |
 | 5. The two numbers | see The two numbers | |
-| 6. J2 and J3 end to end | | |
+| 6. J2 and J3 end to end | Open: not played. Said from memory on 2026-12-23, without the rooms having been opened: J3 "All worked"; getting the pile back "Too safe" and "Easy, nothing in the way" | |
 
 ## Defaults
 
@@ -312,53 +369,76 @@ In the hand-over message these five are lettered A to E (one list, no second num
 | D4 icon art | heart: changed at sonlm's word, 2026-12-10, then "1. yé"; link: "2a"; eye: "b. keep" (2026-12-16). Never asked: the lantern, the ember dot, the missing heading icon | | | |
 | D8 alert hold | pulse: "A. Ok"; reduce-flashing run: "H. Ok" (2026-12-17). The 0.4 s minimum: "Fine, leave it (Recommended)" picked without having seen it. Never asked: the overlap rule. The frame at its weakest: never shown in a picture of the game | | | |
 | D11 autosave icon | 2026-12-10: "6. yes" to a step that showed it; never put as keep or change | | | |
-| Hit flash | 2026-11-22: a crawler hit reads: "yes"; the dim: "I can tell that i got hit"; the once-a-second cap is sonlm's choice | | | |
-| Hit flash, reduce flashing | (with the row above) | | | |
+| Hit flash | 2026-11-22: a crawler hit reads: "yes"; the dim: "I can tell that i got hit"; the once-a-second cap is sonlm's choice | Not played. From memory, 2026-12-23: "Could be stronger with sound effect"; asked back: "A sound and a stronger flash" | open until played (pages C and D show a longer white, D also a freeze and a kick); the hurt sound is Epic 3's | |
+| Hit flash, reduce flashing | (with the row above) | Not played. From memory, 2026-12-23: "Clear" | open until played | |
 | Bank burst | 2026-12-10: "zD. k", "B. k", "E. k"; both settings runs: "Ia" | | | |
-| Bank burst, reduce flashing | (with the row above) | | | |
+| Bank burst, reduce flashing | (with the row above) | Not played. From memory, 2026-12-23: "Clear" (that the landing kept the embers, with fewer sparks and no ring of light) | open until played | |
 
 ## The two numbers
 
 | Key | Was | Tried | sonlm's choice | GDD line changed | Commit |
 |---|---|---|---|---|---|
-| `bank_heal_min` (A1) | 10 | 8, 12, 15 through `?tune=` (each moves the heal as its address says) | | | |
-| `cache_radius` (A8) | 80 px | 120, 160 through `?tune=` (one, two and three eyes in `cp2_side`) | | | |
+| `bank_heal_min` (A1) | 10 | 8, 12, 15 through `?tune=` (each moves the heal as its address says); none of them opened by sonlm yet | Open. Said from memory on 2026-12-23, with none of the links opened: 10 is "Too easy"; "Highest.", then "20, the full chain". **Not applied:** the number is confirmed or retuned after playing (AC 10); the link for 20 is tried and ready (`?hp=2&tune=bank_heal_min:20`) | | |
+| `cache_radius` (A8) | 80 px | 120, 160 through `?tune=` (one, two and three eyes in `cp2_side`) | Open. Said from memory on 2026-12-23, with the room not opened: "As now". Not a confirmation yet (AC 10) | | |
 
 ## Evidence
 
-<deaths by cause from the save, or sonlm's count; anything sonlm named>
+- **Nothing played yet, so there is no evidence of deaths.** On 2026-12-23 sonlm answered from memory: where played: "Browser"; "About how many times did you die in round 1?": "3 to 5"; "What killed you most in round 1?": "Things from the wall". These are not counts of a session.
+
+<later rounds; anything sonlm named>
 
 ## Ledger
 
-The 21 items `deferred-work.md` gives to Story 1.30. "Agent" rows carry what was measured so far; no item is closed before the play ends.
+The 21 items `deferred-work.md` gives to Story 1.30. "Agent" rows carry what was measured so far; no item is closed before the play ends. **Every entry below that begins "Round N, 2026-12-23" is an answer from memory, not from play** (see "What happened on 2026-12-23"); the item stays open for the play.
 
 | Item | Route | So far |
 |---|---|---|
-| The pogo shake is barely visible | round 3, page A against page B | |
+| The pogo shake is barely visible | round 3, page A against page B | Round 3, 2026-12-23: "Stronger than B's" (B is 4.5 px). A stronger value has to be shown before one is applied |
 | The bot's HP margin on `m1_shaft` | agent | Today: `hp 3/4`, best 20, frame 2462, the same on the baseline and with this story's changes, and on 20 of 20 runs under load |
 | `smoke_bot` failed once | agent | Not seen again: 20 of 20 loaded runs passed, and 5 full runs of the suite on 2026-12-23 were green. The bot counts physics frames already |
-| Lurkers are "way too easy to dodge" | round 1; the faster addresses in round 5 if "too easy" | The two faster pairs and the 0.8 s lose-track time pass the room checks' lurker guarantees |
-| The pogo squash is hard to notice | round 3, page A against page B | |
-| The stir step, 0.35 s | round 4 | The eye is half-open from the tick the diver wakes and open 21 ticks later |
-| A cache is a decoy that never burns out | round 4 | In the spot the thing sits on the pile and leaves when it is taken; on foot it never turns on the diver |
-| The cap is held effect by effect | round 3 | 5 in the busiest second that could be made, 3 on a clean run; no effect over its own limit |
+| Lurkers are "way too easy to dodge" | round 1; the faster addresses in round 5 if "too easy" | The two faster pairs and the 0.8 s lose-track time pass the room checks' lurker guarantees. Round 1, 2026-12-23: "Too easy"; yet they killed most ("Things from the wall"), and sonlm mostly "kept falling past it" |
+| The pogo squash is hard to notice | round 3, page A against page B | Round 3, 2026-12-23: "Can't see either" (A's and B's). Measured in the web build: the diver's narrowest drawn width is 7 px on A and 6 px on B, for 6 and 9 frames |
+| The stir step, 0.35 s | round 4 | The eye is half-open from the tick the diver wakes and open 21 ticks later. Round 4, 2026-12-23: "Can't say" (the eye was never seen) |
+| A cache is a decoy that never burns out | round 4 | In the spot the thing sits on the pile and leaves when it is taken; on foot it never turns on the diver. Round 4, 2026-12-23: "Too safe"; the glow's width stays "As now" |
+| The cap is held effect by effect | round 3 | 5 in the busiest second that could be made, 3 on a clean run; no effect over its own limit. Round 3, 2026-12-23: the flashing bothered "No"; limit them together: "Leave it as it is" |
 | A slash's sparks silencing a pogo's burst is not a test case | agent, after round 3's answer | |
-| The chain economy was set for one link per crawler | round 2 | |
-| The invulnerability blink is one short dark run | round 3 | One dark run of 0.1 to 0.15 s per hit in the web build |
+| The chain economy was set for one link per crawler | round 2 | Round 2, 2026-12-23: reaching 10 is "Too easy" and embers pile up "Too fast" |
+| The invulnerability blink is one short dark run | round 3 | One dark run of 0.1 to 0.15 s per hit in the web build. Round 3, 2026-12-23: noticed "Clearly" |
 | The HUD reads as "very basic UI" | round 6 | |
 | A lurker that hunts off screen has no edge cue | round 5 | |
 | A lurker reads the play rect one tick late | agent; round 5 still asks for a false alarm | A spike return at 2 hearts in both spot rooms: put back 64 px, the view moved 0 px, no red frame in the 120 ticks after |
 | The alert frame starts at its peak | round 5 | The frame shows 0.36 to 0.37 s when the diver gets away at once |
 | The game is too dark | round 6 | |
-| The edge eye was not noticed in play | round 4 | The eye stays for as long as the diver stands: 6 s of 6 s in both places |
+| The edge eye was not noticed in play | round 4 | The eye stays for as long as the diver stands: 6 s of 6 s in both places. Round 4, 2026-12-23: "Never saw it", told where to look; "Too small and too faint"; wanted "In the side bar, big" |
 | The new palettes at Deck size | round 6 | |
-| The edge cue's 21-tick step holds back a due cue | round 4, with the measurement | Drawn from tick 0 in the spot; a diver that stands still gets no late eye |
+| The edge cue's 21-tick step holds back a due cue | round 4, with the measurement | Drawn from tick 0 in the spot; a diver that stands still gets no late eye. Round 4, 2026-12-23: "Can't say" |
 | The dim alert frame is two colours | round 6, picture 4 | Over the side bar's blue line the weakest frame is a purple (pixel read) |
-| The edge eye is under the shape floor on the bricks | round 4 | |
+| The edge eye is under the shape floor on the bricks | round 4 | Round 4, 2026-12-23: "Too small and too faint", over the bricks (the corner) and over the dark (the side) alike: it was seen in neither place |
 
 ## Decisions and follow-ups
 
-<what changed in this story; what goes to gds-correct-course>
+**Nothing is decided yet: the play has not happened.** What follows is what sonlm said on 2026-12-23 from memory. Nothing of it is applied until it is played, or until sonlm says to apply it without playing.
+
+- The heart a landed chain gives back: "Highest.", then "20, the full chain" (`bank_heal_min` 10 → 20), said with none of the links opened.
+
+**Wishes and opinions said from memory, kept for the close-out (`gds-correct-course` with sonlm; the agent writes no story by itself):**
+
+- **On Hard, a landed chain never gives a heart back** (sonlm, round 2, 2026-12-23: "Also in hard mode. It will not give back", confirmed: "Yes, never on Hard"; when: "Follow-up after the playtest (Recommended)"). It changes the GDD's rule that difficulty changes only the death cost, so the GDD comes first; today `SlotState.apply_death()` is the only reader of the tier (FR25).
+- **Embers pile up "Too fast"** (round 2). No number of this story sets that; the ember curve and the prices are E5's.
+- **The dive is "Still a bit boring"** (round 1), with the wall things "Too easy" and the pile "Easy, nothing in the way".
+
+**From round 3's answers (2026-12-23, from memory; page B was not opened), to be asked again at the play, where pages C and D stand ready:**
+
+- **The camera kick on a bounce: "Stronger than B's"** (B is 4.5 px; the game has 2.5).
+- **The white flash when hurt: "A sound and a stronger flash".** The stronger flash is this story's (a default, DESIGN and EXPERIENCE first); the hurt sound belongs to the sound work, Epic 3.
+- **The diver's stretch on a bounce: "Can't see either"** (A's and B's): shown once more at a size that cannot be missed, then kept, changed or left.
+
+**From round 4's answers (2026-12-23, from memory; the rooms were not opened), to be asked again at the play:**
+
+- **The warning for a thing that is awake off screen: "In the side bar, big".** "Never saw it" and "Too small and too faint" were said without the rooms having been opened; that the eye went unnoticed in earlier play is sonlm's own word of 2026-12-17. A new place and size for it is a change of DESIGN and EXPERIENCE (the edge cue, `HudEdgeCue`, its art and its tests) and not a small one: a follow-up for `gds-correct-course`.
+- **Getting the ember pile back is "Too safe"** (round 4; round 1: "Easy, nothing in the way"): the thing beside the pile goes to the pile and never to the diver. The glow's width is not the lever (sonlm: "As now"). The GDD wants the recovery to be "itself a daring move" (Pillar 1): a follow-up, GDD first.
+
+<later rounds>
 
 ## Devlog / private build
 
