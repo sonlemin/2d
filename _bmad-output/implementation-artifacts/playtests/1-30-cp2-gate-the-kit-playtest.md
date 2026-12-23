@@ -1,8 +1,8 @@
 # Playtest: CP2 gate, the kit (Story 1.30)
 
-**Build:** A `<not built yet: it is exported from the commit, Task 7>` (candidate) · B `<not built yet>` (camera kick 4.5 px, squash (0.65, 1.45) at 8/s; scratch, never merged) · **Dates:** <each session> · **Played by:** sonlm (not blind) · **Machines:** <laptop, exe ×3 / browser ×2>
+**Build:** A `20261223-722e07e` (commit `722e07e` on `feat/m2-e1`; the candidate) · B `20261223-45e09e1` (commit `45e09e1` on the local branch `exp/cp2-feel-b`: camera kick 4.5 px, squash (0.65, 1.45) at 8/s; never merged, never pushed), its debug page copied to `builds/20261223-722e07e/web_debug_b/` · **Dates:** <each session> · **Played by:** sonlm (not blind) · **Machines:** <laptop, exe ×3 / browser ×2>
 
-Everything under "What was tried before the hand-over" ran on `20261223-b4b0b39-dirty`: the working tree before the commit, exported for the try-out only and never handed over. Task 7 runs the same scripts again on build A and on page B and adds their lines.
+Everything under "What was tried before the hand-over" ran on `20261223-b4b0b39-dirty`: the working tree before the commit, exported for the try-out only and never handed over. The same scripts ran again on build A and on page B; their lines are under "Build A and page B: the same steps again".
 
 ## Questions
 
@@ -15,7 +15,12 @@ Everything under "What was tried before the hand-over" ran on `20261223-b4b0b39-
 
 ## Automated gate
 
-The gate is the run on the commit build A is exported from (Task 7): `<not run yet>`.
+The gate, on the clean tree at `722e07e`, the commit build A is exported from (2026-12-23):
+
+- `cd game && ./run_tests.sh`: `== ALL GREEN (45 tests)`, 4526 `ok`, 0 `FAIL`, exit 0 (9 min 43 s). The tree was still clean after it.
+- `smoke_bot` alone: `bot m1_shaft: frame 2462, best 20, exit down, y=105, hp 3/4`; `m1_shaft: on the bot's line two pogo hits are never under 0.333 s of real time apart (Spec.POGO_GAP_MIN, NFR8; closest 0.800 s over 38 hits)`.
+- `tools/export.sh`: `== BUILD OK builds/20261223-722e07e, web download 11.1 MB (gzip; raw 40.9 MB), licences in 4 folders, PCK files windows 148 / linux 148 / web 148 / web_debug 159, 122 s`; web smoke `7 passed (1.1m)`; the Linux release build was still running after 5 s with no error.
+- Page B's build, from `45e09e1`: `== BUILD OK builds/20261223-45e09e1, …, 125 s`; web smoke `7 passed (1.0m)`. The test suite is not held on that branch (`test_tuning` pins the kick's 2.5 px and `smoke_burst` the stretch); it differs from `722e07e` in three lines of two files.
 
 Before it, on 2026-12-23:
 
@@ -74,12 +79,12 @@ Steps 3, 4 and 5 were tried; steps 1 and 2 are free play (the ways out at an eye
 
   | | Page A (kick 2.5 px, stretch 0.75 × 1.3, back at 12/s) | Page B (kick 4.5 px, stretch 0.65 × 1.45, back at 8/s) |
   |---|---|---|
-  | Frames in which the left wall's edge stood off its place (the kick, sideways) | 6 of 234, never more than 1 px | 25 of 229: 17 by 1 px, 8 by 2 px |
+  | Frames in which the left wall's edge stood off its place (the kick, sideways) | 6 of 234, never more than 1 px<br>build A: 8 of 167, never more than 1 px | 25 of 229: 17 by 1 px, 8 by 2 px<br>the handed-over page B: 17 of 180: 12 by 1 px, 3 by 2 px, 2 by 3 px |
   | How long a kick lasts, by its rule (it fades at 20 px a second) | 0.125 s | 0.225 s |
-  | The diver's white part, 9 × 20 px at rest: narrowest on a bounce | 7 px (on 9 frames) | 6 px (on 10 frames), 7 px on 11 more |
+  | The diver's white part, 9 × 20 px at rest: narrowest on a bounce | 7 px (on 9 frames)<br>build A: 7 px (on 6 frames) | 6 px (on 10 frames), 7 px on 11 more<br>the handed-over page B: 6 px (on 9 frames), 7 px on 5 more |
   | Frames with the diver 27 px tall or more | 5, each a single stray height | 15, among them 27 px on 7 and 29 px on 4 |
 
-  The two pages differ as their numbers say. Both kicks are small on screen: at most 1 px of the 480 px view on page A and 2 px on page B in the frames read (the browser drew about 25 frames a second, so a kick's first ticks can fall between two frames).
+  The first line of each cell is the try-out (page B a scratch copy), the second the builds that are handed over. The two pages differ as their numbers say. Both kicks are small on screen: at most 1 px of the 480 px view on page A and 2 to 3 px on page B in the frames read (the browser drew about 25 frames a second, so a kick's first ticks can fall between two frames). The height row was not counted again on the handed-over builds: other white things near the diver (the slash, a creature's sparks) get into the box and make it taller on both pages (up to 40 px on A, 37 px on B in that run), so only the try-out's count is given, and the narrowest width is the cleaner sign of the stretch.
 - **The busiest second** (the round's last question; measured headless on the game's own counters: a burst is a change of `Player.last_burst_frame`, a white flash a change of `last_white_frame`, a blink's dark run the sprite's alpha falling under a half; every window of 60 ticks was counted):
 
   | Run | Counted hits | Bursts (sparks, light, camera) | White flashes | Blink dark runs | The busiest second |
@@ -134,6 +139,41 @@ Both rooms were played to the end with real keys for each address; each run ends
 
 One reading from the pixel checks, for the ledger's "The dim alert frame is two colours": at its weakest, the frame over a side bar's own blue line is a purple, not a red. A check for "red" read the frame as several short runs; it had to compare each pixel with the same pixel before the frame.
 
+## Build A and page B: the same steps again (2026-12-23)
+
+Every step script ran again against `builds/20261223-722e07e` and its `web_debug_b/` (real keys, headless Chromium; `builds/cp2-tryout/run_all.sh`, outputs kept in `builds/cp2-tryout/runA-20261223-722e07e/`). Nothing under `game/` differs between the try-out build and build A, so this is the same game played once more: the numbers differ only as two runs with real-time key presses differ.
+
+| Round | What was run | On build A |
+|---|---|---|
+| 1 | The rest, on the release page (the real game) | `STEPS PASS`. ↓ beside the station: nothing. On the station, ↓: the lantern showed 135 ms after the press and stayed 978 ms; ↓ again: again. Four hearts after a reload; nothing on the console |
+| 1 | The lantern post and the pile, `?chain=9` | `STEPS PASS` five times in a row with the script's last version; see below |
+| 2 | `?room=m1_shaft&chain=10&hp=2`, Z once | The meter at 10 in the air; the third heart back 0.61 s after the press. With `&set=reduce_flashing:true`: 0.67 s |
+| 2 | The heart numbers through `?tune=bank_heal_min:` | At 8: a chain of 7 gives no heart, 8 gives one. At 12: 10 and 11 none, 12 one. At 15: 14 none, 15 one. No `tune`, chain 8: none |
+| 3 | The crawler, then the spikes | `STEPS PASS`. Hurt by the crawler 0.39 s after ←, by the spikes 0.43 s after →; alive with two hearts, put back on the clean floor. The whole diver white on the first hit's frame only (199 px against 34); one dark run after each hit (993 to 1117 ms, 1689 to 1810 ms) |
+| 3 | The same with `&set=reduce_flashing:true` | `STEPS PASS`. The same two hits; no white frame |
+| 3 | `?room=hit_row&chain=15` on both pages | Page A: the meter 15, 16, 17, 18, 19, 20. Page B: the same |
+| 3 | Page A against page B | In round 3's table above, second line of each cell |
+| 4 | `?room=cp2_eye&chain=9&hp=1` | `STEPS PASS`. Awake and standing still: one eye in the bottom right corner (rows 257 to 261) on 107 of 107 frames. The pile taken on the walk; alive after 9 s of → |
+| 4 | `?room=cp2_side&chain=9&hp=1`, then `&tune=cache_radius:120` and `:160` | `STEPS PASS` three times. One eye at the right edge (rows 148 to 152) on 95 of 95 frames; two (rows 84 to 88 as well) on 85 of 85; three (rows 20 to 24 as well) on 92 of 92 |
+| 5 | The fall to the first eye, four ways | `STEPS PASS`. One red frame each time: 0.84 s doing nothing, 0.37 s hanging on the wall, 0.77 s with a flare (the meter 15 to 7), 0.35 s going dark; the embers kept each time |
+| 5 | `?room=perf_worst&chain=15` | The red frame stayed on as one frame for 1.72 s; hit twice in 3.4 s |
+| 5 | Every `?tune=` address of the sheet | Each prints its own DevTools line; `?tune=lurker_hunt_speed:fast` and `?tune=nothing:3` are one warning each and the game starts with four hearts |
+| 6 | The picture page `sheet/` | `SHEET PASS`: seven pictures, each loaded at its own size; the slider sets the width of pictures 2 and 6. Six of the seven are the try-out's files byte for byte; in the seventh (`hud_dusk_x2`) the upper ember dot is in the other picture of its idle flicker |
+
+**The lantern post and the pile on build A (round 1, steps 3 and 4).** 24 runs in all; no error on the page's console in any.
+
+- In 23 of the 24 the diver, left standing on the crawler's floor below the first lantern post, was dead 2.7 to 5.9 s after the last key was let go, and after X it woke **at the lantern post** with four hearts.
+- The one other run was the first, with the try-out's route (step off to the left, nothing else): the diver landed at the very end of the floor, two hits pushed it 8 px further left, off the floor, and with two hearts left nothing killed it in the 25 s the script waits. The try-out had seen the same in two of fifteen runs, with pictures: the diver falls on from there. The script's route now steers back under the ledge while falling, so the diver lands well inside the floor.
+- The pile: the script's first way of checking ("the lower number changed twice") could not tell the pile from a second death, because the crawler kills a diver that stays on its floor again within seconds and a death counts the number down. Its last version walks to the pile by sight and reads the hearts with every change of the number: the pile was taken when the number rose while a full heart was shown. With that, five of five runs: the number rose with one to three hearts left (in two runs the landing itself touched the pile; in three it took 2 to 4 short steps towards it). The pictures at the end of four runs show the lower number at **90**; in the fifth the crawler killed the diver again right after the pile, and the number counted down to 0.
+- Two scripts were wrong, not the game: this one's check, and round 2's, which read the helper's per-frame rows in an older shape and printed a meter of 0 and no heart time (its end states were right). Both were corrected and run again; the lines above are from the corrected runs.
+
+## The builds on the laptop
+
+- The lines to type are the memory note's ("Laptop build-look commands", the forms of 2026-11-25), with `builds/20261223-722e07e` and the folder name `uc-1.30`; they are in the hand-over message of each round, not here.
+- One tunnel serves everything from build A's folder: `http://localhost:8060/embed.html?build=web` (the real game at the size itch.io shows it), `/web_debug/index.html?…` (the debug page), `/web_debug_b/index.html?…` (page B) and `/sheet/` (the picture page).
+- The Windows exe keeps its save between builds (`%APPDATA%\Godot\app_userdata\The Unbroken Chain (M1 prototype)\slot_1.json`): an older look's lit lantern posts, deposited embers and death log are still in it. The game writes that file only at a rest.
+- **If a fix lands during the play:** a new commit and `tools/export.sh` (a new folder `builds/<date>-<sha>`); page B again from `exp/cp2-feel-b` moved onto the new commit, exported, its `web_debug/` copied to the new folder's `web_debug_b/`; the pictures again (`tests/screenshot.gd`, then `python3 builds/cp2-tryout/make_sheet.py <pictures> <new folder>`); and `builds/cp2-tryout/run_all.sh <new folder> <out folder>` before the next hand-over.
+
 ## The steps as handed over
 
 Controls, at the top of every round: arrows move · Z jump (hold it against a wall to hang on) · X attack (in the air: bounce on what is below) · C dash · V tap = throw a flare (the big number on the right must be 2 or more) · V hold = go dark · ↓ on the lift station = rest. The side bars are the two dark bars left and right of the play area. `<A>` is `http://localhost:8060`.
@@ -141,10 +181,12 @@ Controls, at the top of every round: arrows move · Z jump (hold it against a wa
 **Round 1** (the real game: the Windows exe, or `<A>/embed.html?build=web`)
 
 1. Play down the shaft as you like. The hole at the left end of the bottom floor brings you out at the top again.
-2. When an eye opens in the wall (a thin red frame shows around both side bars), try each way out at least once: hold V, tap V, hang on a wall (hold Z against it), or just land.
-3. Touch both lantern posts: they stand on the two short ledges of the right wall, the first about one screen below the start ledge, the second about four screens down. Then die once somewhere below a post.
+2. When an eye opens in the wall (a thin red frame shows around both side bars), try each way out at least once: hold V, tap V, hang on a wall (hold Z against it), or just land. The things in the wall only wake while your light is big: the big number on the right must be 4 or more (bounce on four floating things in a row, X in the air above each, without landing).
+3. Touch both lantern posts: they stand on the two short ledges of the right wall, the first about one screen below the start ledge, the second about four screens down. Then die once somewhere below a post: you wake up at the lowest post you have touched.
 4. Die once while the lower number in the left side bar is above 0, then go back down to the glowing pile and touch it. It lies where you last stood.
-5. Rest at the lift station (the frame with a ring, two steps right of where you start): stand on it, press ↓, and watch the bottom of the left side bar.
+5. Last of all, just before you quit: get back to the top (through the hole in the bottom floor), stand on the lift station (the frame with a ring on the ledge where the game starts; in a fresh game it is two steps to the right of the diver), press ↓, and watch the bottom of the left side bar. It is the only moment the game saves, and it brings back the creatures you killed.
+
+In the hand-over message these five are lettered A to E (one list, no second numbering), with the lines for the laptop above them and, for the Windows exe, the line that prints the save's text before and after the session.
 
 **Round 2** (debug page)
 
