@@ -440,6 +440,174 @@ The 21 items `deferred-work.md` gives to Story 1.30. "Agent" rows carry what was
 
 <later rounds>
 
+## The design talk, 2026-12-23: "It feels too easy and simple to play"
+
+After the correction above sonlm wrote: **"It feels too easy and simple to play"**. It is sonlm's judgment of the dive from the builds played up to 2026-12-22 (build A was not opened that day), said before the gate's play. It was talked through with the game designer role (`gds-agent-game-designer`), by picker, with no code.
+
+**sonlm's answers, verbatim:**
+
+- What makes it feel that way: "Nothing threatens me, Too few things to do, The shaft is always the same, Nothing to gain or lose", and typed: **"No stress"**.
+- What next: "Talk it through first (Recommended)".
+- Which kind of stress (four were offered: hunted, on the edge, a lot to lose, against the clock): all four, and typed: "Give me more concepts in similar games".
+- How hard the normal game should be (the GDD says about Hollow Knight's level): **"Harder than that"** (the option read: "Closer to Celeste's hard screens: many deaths per room, quick retries.").
+- The ideas below, each shown with the game it comes from. Hunted: **"Can't outrun it"**. On the edge: **"All"**. A lot to lose: **"All"**. Against the clock: **"All"**.
+- Where to start: **"Stage 1 now (Recommended)"**.
+
+**The ideas as they were shown:**
+
+| Kind | Idea | From | Here | Size |
+|---|---|---|---|---|
+| Hunted | Can't outrun it (picked) | Metroid Dread | the things in the wall chase faster than you fall, and faster the longer the chain | numbers |
+| Hunted | One waits below | Pac-Man | a second hunter that sleeps below and comes up at you | a new hunter |
+| Hunted | Turn the tables | Pac-Man's power pill | at a full chain of 20 a bounce knocks a hunter out for a few seconds | medium |
+| Hunted | They roam | Rain World | hunters that patrol between holes | big |
+| On the edge | The floor is spikes | Hollow Knight's Path of Pain, Shovel Knight | a room crossed only by bouncing, few ledges | one room |
+| On the edge | One screen, one problem | Celeste | short hard rooms, a wake-up post at each entrance, a quicker death card | small to medium |
+| On the edge | Enemies fight back | Hollow Knight, Dead Cells | floating things drift at you, crawlers charge | new behaviour |
+| On the edge | Ledges crumble | Celeste, Mario | a ledge breaks a second after you land | a new ledge |
+| A lot to lose | A hit takes what you hold | Tony Hawk, Crypt of the NecroDancer | any hit loses the running chain's embers (today only a death does) | one rule |
+| A lot to lose | Fewer hearts | sonlm's own, taken further | two or three hearts, a heart back only at a full chain of 20 | numbers |
+| A lot to lose | The pile is guarded | Hollow Knight's Shade | the thing on the ember pile attacks whoever comes for it | small to medium |
+| A lot to lose | Cursed treasure | Dead Cells | a big ember prize; take it and you have one heart until you land a chain of 10 | medium |
+| Against the clock | The chain burns down | most combo games | in the air the chain loses a link every second or two without a hit | one rule |
+| Against the clock | The ghost | Spelunky | stay too long in a room and something comes down after you | a new chaser |
+| Against the clock | Worse the longer you stay | Risk of Rain | the longer you stay bright, the more hunters wake and the faster they get | medium |
+| Against the clock | The escape | Ori | one chase room where the dark rises and you bounce your way out | a set piece |
+
+**The order (sonlm: "Stage 1 now"):** smallest first, each played for five minutes before the next is built. Stage 1, numbers only: hunters you can't outrun, two hearts, a heart back only at a full chain of 20. Stage 2, three small rules on a trial branch: a hit takes what you hold, the chain burns down in the air, the thing on the ember pile attacks. Stages 3 and 4 were named to sonlm only as "four stages"; the agent's split: 3 is rooms (the floor is spikes; one screen, one problem), 4 is new things (enemies that fight back, crumbling ledges, the cursed treasure, the ghost, worse the longer you stay, the escape).
+
+**What it would change in the design (nothing is changed):** the GDD's "Normal is hard but fair, around Hollow Knight level", 4 HP, the hunt at 95 px/s, the bank-heal at 10, "only death loses held embers: pain costs health, not embers", and a chain that lasts until the landing. Each is GDD first, tried as an experiment on its own branch with a feel check, and kept through `gds-correct-course` with sonlm.
+
+### Stage 1, measured before the hand-over
+
+Numbers only, on the unchanged web debug page of build A: `?hp=2` (every life starts with two hearts), `?tune=lurker_hunt_speed` and `lurker_hunt_accel` (today 95 px/s and 220 px/s²; a fall is 210 px/s, 270 with Down held), `?tune=bank_heal_min:20`.
+
+Headless, the real World (`builds/cp2-tryout/scripts/route.gd`, `ROUTE_SET=hard`: `--room=m1_shaft --chain=15 --hp=2`, the fall along the left wall to the first eye; `ROUTE PASS`):
+
+| Hunt speed, accel | Keep falling | Down held from the eye | Hang on, go dark | A flare |
+|---|---|---|---|---|
+| 200, 600 | not caught: landed first, closest 36 px | not caught, closest 79 px | the warning stops after 24 ticks, no hunt | it hunts the flare for 192 ticks and can hurt on none |
+| 330, 900 | **caught** 40 ticks after the hunt began, 94 after the eye opened; both hearts, the chain's 120 embers lost | not caught, closest 78 px | as above | as above |
+| 450, 1500 | **caught** 23 ticks after the hunt began, 77 after the eye opened | not caught, closest 30 px | as above | as above |
+
+The real web debug page, real keys (`builds/cp2-tryout/hard1.js`, `STEPS PASS`; times from the red frame):
+
+| Numbers | Keep falling | Down held | Hang on | Go dark | A flare |
+|---|---|---|---|---|---|
+| Today's (four hearts) | not caught; the landing ends the chain at 1763 ms | not caught | not caught | not caught | not caught |
+| 330, 900, two hearts | **caught at 1619 ms**: both hearts at once, embers lost | not caught, embers kept | not caught | not caught | not caught |
+| 450, 1500, two hearts | **caught at 1335 ms** | not caught | not caught | not caught | not caught |
+
+DevTools on the page: `tune lurker_hunt_speed=330.0,lurker_hunt_accel=900.0,bank_heal_min=20.0, hp 2, no slot loaded or saved`, two hearts drawn, no warning or error line.
+
+**Seen on the way:** with two hearts the crawler on the ledge under the first eye kills a diver who stands still there, two touches about 0.6 s apart (every run that landed and waited).
+
+**What this try-out is not.** `?hp=2` is two of four hearts at the start of a life: a rest at the Lift Station fills four, and a full chain's heart makes three. "Faster the longer the chain" needs code and is not in it. With Down held from the moment the eye opens the diver still reaches the ledge 13 rows below at both speeds, so "you can't outrun it" is true of a plain fall only. No test ran with these numbers: the room checks and the bot stand on 95 px/s.
+
+**The addresses:** `http://localhost:8060/hard1.html` (330, 900) and `/hard2.html` (450, 1500), each a redirect to `/hard/index.html?…`. `hard/` is build A's `web_debug` as hard links (the same `index.pck`), placed in `builds/20261223-722e07e/` and in `builds/20261222-dd0f008-dirty/`, because the tunnel sonlm opened at 16:14 serves the older folder. `builds/cp2-tryout/hard_link_check.js` opened both addresses on both folders: `LINKS PASS`.
+
+**How the play is checked this time:** the tunnel's page server had sent 156,661,883 bytes at 16:56:35 (`/proc/<pid>/io`, `wchar`, kept in `builds/cp2-tryout/hard_tunnel_io_before.txt`); one opening of the game page sends about 39 MB.
+
+**After the play (2026-12-24).** sonlm: **"Still pretty easy even on hard2"**.
+
+The play was checked before any question. A new tunnel from the laptop started at 09:55:28 and served `builds/20261223-722e07e` on port 8060 (read from the page server's environment). By 09:59:01 it had sent 78,518,934 bytes, which is two openings of the game page at about 39 MB each, and build A's `hard2.html`, never read before, was first read at 09:57:45 (the file's access time). So both pages were opened this morning, the second about a minute before the message. That is short, and it is the agent's reading of the server only: whether sonlm also played on the evening of 2026-12-23 through the earlier tunnel (up until 23:11) can no longer be seen.
+
+sonlm's answers, by picker:
+
+- Did a thing in the wall ever catch you: "Once or twice".
+- What do you do at the red frame: "Drop fast with ↓, Go dark or flare (V)".
+- Why the dive is still easy: "I always get away, Getting away is free, Nothing comes at me, I know the shaft by heart", and typed: **"No stakes, also no special moveset by enemies that make the game interesting. Even with basic moveset, a combination attack is more dangerous"**.
+- The next five-minute try: **"A hard room (Recommended)"** (the option read: "A new short room built to kill: spikes where the floor was, few safe ledges, bounce to cross, two hearts. No rule changes. I check first that it can be beaten, then you get a link."). The other options were the three small rules of stage 2, "Enemies that come at you", and "Stop for now".
+
+**What stage 1 says (the agent's reading, not sonlm's words).** Faster hunters punish only doing nothing. Every way out still works at any speed, and none of them costs anything: a landing, going dark and a wall hang that runs out all bank the whole chain (`ChainState.break_chain()`), a wall hang inside its second keeps the chain, and even a hit moves the held embers to carried. So the numbers are not the lever. sonlm's typed answer names two things no number gives: enemies with moves of their own, and enemies whose plain moves are dangerous together. The hard room is built from the second (what exists, placed to work together); the first is the try named after it ("Enemies that come at you", new behaviour, code).
+
+### The hard room, measured before the hand-over (2026-12-24)
+
+**What it is.** One new dev room, `hard_1` (22 × 72 cells, zone `violet`, no exits), written by `builds/cp2-tryout/rooms/make_hard_1.py` and opened by a link on a web debug page: the game as committed at `3eee262` plus this one room file, exported from a scratch worktree (`builds/20261224-3eee262-dirty`) and copied to `builds/20261223-722e07e/room1/`. No rule and no code is changed, and the room is not in the repository. The link's numbers: `hp=1`, `tune=crawler_hp:99` (nothing in the room can be killed, so no stepping stone is ever lost), `bank_heal_min:20`, `lurker_hunt_speed:330` and `lurker_hunt_accel:900` (stage 1's first address).
+
+Four problems, one under the other. Each is a spike pit between a start ledge and a goal ledge, with a shaft down behind the goal ledge; the second, third and fourth start ledge carry a wake-up post (a lantern anchor), and the Lift Station stands at the top of the last problem.
+
+1. **The pit.** Twelve columns of spikes five rows under the ledges, two floaters over them: bounce, bounce, dash.
+2. **The tunnel.** A solid ceiling, three floaters to bounce on, and two more hung in the cells right under the ceiling, where a full bounce's arc goes. A dash right after the first and after the second bounce stays low and passes under them. The goal ledge is one row lower than the start.
+3. **The low road.** A ceiling with a floater in every cell of the row under it (twelve), 47 px over a standing diver's head; two pits, each a tapped hop and a dash wide; between them a slab four cells long that a crawler walks. Every jump is a tap, and the crawler is hopped without a bounce (a bounce goes up into the row).
+4. **The stairs.** Six floaters up and to the left over a pit, to a block with a thing in its wall. It wakes at the fourth bounce (the light is 84 px at four links), its touch is 2 HP, it hunts at 330 px/s.
+
+**Shown by the test diver** (`builds/cp2-tryout/scripts/hard_room.gd` through `hr.sh`: the real `World` with DevTools' own tokens, the real actions pressed tick by tick; "fast" is `--fixed-fps 60` with `hitstop:0`, "real time" has the freeze frame). All on the final room with one heart:
+
+| Check | Result |
+|---|---|
+| The whole room in one go, real time | 4 of 4 problems and the rest at the station in 21.0 s, no death, 11 bounces, 3 posts lit |
+| Each problem from its own post, real time | all four pass (4.1 s, 3.8 s, 6.6 s, 4.3 s) |
+| Dying once at the start of every problem (a walk off the ledge), then the line | each new life starts at that problem's post with one heart: (40, 100), (296, 340), (40, 580), (280, 1044), 47 ticks after the death with the card skipped as a press does; the room is then finished. Fast and real time |
+| No technique: hold toward the far side, Attack pressed over and over | dies in all four |
+| Problem 2: ticks from a bounce to the dash | passes up to 11 in real time (0.18 s), dies at 12; fast, with no freeze frame: up to 7. With no dash at all: dies, with Attack hammered too |
+| Problem 3: how long Jump is held for each hop | passes at 1 to 9 ticks (0.15 s), dies at 10 |
+| Problem 3: how far ahead the crawler is when it is hopped | passes at 16 to 30 px, dies at 12 and at 36 |
+| Problem 4: never going dark | dies |
+| Problem 4: ticks from the red frame to holding Light | passes up to 76 (1.27 s), dies at 80 |
+| Problems 1 and 4 with Attack hammered all the time | pass |
+
+**The page, real keys in headless Chromium** (`builds/cp2-tryout/room1_check.js`, `ROOM PAGE CHECK PASS`): `/room1.html` opens `/room1/index.html?room=hard_1&hp=1&…`; DevTools' line reads `tune crawler_hp=99.0,bank_heal_min=20.0,lurker_hunt_speed=330.0,lurker_hunt_accel=900.0, room hard_1@spawn, hp 1, no slot loaded or saved`; one heart is drawn; a walk off the start ledge is a death after 906 ms (the card named the floater: the fall touched the first one); a press after the card starts a life with one heart, which still stands 2.5 s later; a bounce on the first floater counts on the meter; no warning or error line. The export: `BUILD OK`, web smoke 7 passed, 11.1 MB gzip.
+
+**One heart, not the two the option promised.** With `hp=2` the first browser check lost both hearts in one fall. Traced in the real World: a walk off a ledge's edge records a "safe" spot that is already past the edge, the return puts the diver in the air there, and they fall into the same pit again and again. With `--hp=4`: hearts gone at ticks 65, 101 and 137, dead at 173, at three of the room's four start ledges; a longer invulnerability only delays it. A fall that starts with a jump costs one heart and returns to the take-off spot, as designed. So two hearts would have been one after some falls and two after others. One heart makes every mistake a death and a new life at the last post, which is also nearer to what sonlm picked on 2026-12-23 ("many deaths per room, quick retries"). The fault is in the ledger with E4 as its owner (`deferred-work.md`, "the hard room try-out"); no code was changed for it.
+
+**What the layout is built on (the agent's findings while building):**
+
+- A floater in open air is no hazard to a diver who keeps pressing Attack: the swing stays armed without a gap, its box is wider than the hurtbox everywhere but above, and a body the swing overlaps cannot hurt. The first two layouts of problems 2 and 3 were crossed that way. A floater hurts for certain only in the cell right under a solid ceiling. In the ledger (E4).
+- A crawler on the ground can be slashed, flinches 0.3 s and is harmless for that time: a guard is pressure, never a wall. The test diver's own slash-through failed (hurt after passing); the hop passes.
+- Going dark is still free: it answers problem 4's thing in the wall at any moment within 1.27 s of the red frame. No layout changes that; it is stage 2's subject.
+- Dropped on the way: a zigzag ladder (the stone two steps up hangs inside a bounce's rise), floaters one column from a wall (their 10 px drift pokes into it), a hop that needed a tap of 4 ticks.
+
+**What this try-out is not.** Nothing can be killed, so there is no kill, no husk and no sparks in it. A rest at the station fills four hearts. The hunt's numbers are stage 1's; no rule is changed. No test ran on the room beyond the export's room check (`smoke_rooms` validates `rooms/dev/`). The test diver shows that a line exists with the slack measured above; it does not show that a person finds the line, or how it feels.
+
+**Pictures:** the room, `builds/cp2-tryout/room_shots/hard_1_v2_1.png` to `_5.png`; the page, `page_1_start.png`, `page_2_card.png`, `page_3_back.png`, `page_4_try.png`.
+
+**The address:** `http://localhost:8060/room1.html`. **How the play is checked:** no page server was running at the hand-over (the morning's tunnel ended at 10:24:10), so a play shows as a new tunnel in the login list, a page server on `builds/20261223-722e07e`, its bytes sent, and the first read of `room1.html` and `room1/index.pck`.
+
+### A side question on the look (2026-12-24)
+
+After the hard room's hand-over and before any play of it, sonlm asked: "By the way. Can you make 3d then render them as 2d pixel art. Will that be better". No build was looked at for it; these are sonlm's opinions of the game as they know it.
+
+- **What made sonlm think of it** (picker, several could be picked): "The game looks too plain", "Things barely move", and typed: "Feels different compare to normal pixel art". Asked what feels different, sonlm picked "Both": this game looks unlike normal pixel art, and the 3D-made look interests them.
+- **A try-out sheet:** "Later, with the art (Recommended)". Nothing was made. The idea is in the ledger, owner Story 4.6.
+- **The agent's answer, expected and not tried:** it can be done (Blender runs on this server with no display). At the size of this game's sprites (the diver is one 16 × 24 frame that the code squashes and stretches) a render is expected to look no better than hand-placed pixels. It may pay for big things (the Weaver, big structures, backgrounds), and as a guide for the poses of the small ones.
+
+**Kept for the close-out (`gds-correct-course` with sonlm):** "The game looks too plain" and "Things barely move" are said at a gate that judges feel, while the first real sprites are Story 4.6's and the diver's animations Story 7.9's, in the last epic. Whether a first small set of the diver's animations comes earlier is sonlm's decision. The agent's suggestion: offer "a diver that moves" among the next five-minute try-outs, after the hard room.
+
+### After the play of the hard room (2026-12-24)
+
+**Checked on the server before any question.** A new tunnel from the laptop at 17:32:27; the page server started at 17:32:26 on `builds/20261223-722e07e`; `room1/index.html`, `room1/index.pck` and `room1/index.wasm` first read at 17:32:33 (until then their access times were older than the hand-over's 11:23:22); 39.3 MB sent, which is one opening of the game page; sonlm's "done" came before 17:34:00. So the play lasted at most about a minute and a half, the page's load included. (`room1.html`'s own access time, 17:31:38, is the agent's read while giving the guide again and shows nothing.)
+
+**sonlm's answers** (picker; typed where marked):
+
+| Question | Answer |
+|---|---|
+| How far did you get? | "To the lift station" |
+| About how many times did you die? | "1 to 5" |
+| How did the hard room feel to play? | typed: "Still easy, a bit dull even. More exciting than old. Also this feels more like a platformer and metroid. Can you explain me the differences. Also can you search on reddit and youtube (Looks at video and image)" |
+| Is a room like this (spikes under everything, one heart, bounce to cross) the kind of hard you want? | typed: "Somewhat but feels like a normal NES, platformer" |
+
+**What it says (the agent's reading, not sonlm's words):**
+
+- The room is not hard for sonlm: all four problems on the first visit, in about a minute, with a few deaths. The aim sonlm had picked was "many deaths per room".
+- A layout built to kill, with no rule changed, is "More exciting than old" and still "a bit dull". With stage 1 ("Still pretty easy even on hard2") these are two tries in which neither the numbers nor the layout was the lever.
+- "feels like a normal NES, platformer": the room asked for what any platformer asks for (cross the spikes, bounce on stepping stones). Nothing in it used what the GDD calls the game's own: there was nothing to chain for (nothing could be killed, no embers to win), the light woke one thing in one place, and a death cost a second.
+- sonlm asked for two things, which follow outside this story's tasks: the differences between a platformer and a Metroid game explained, and a search on Reddit and YouTube with a look at videos and pictures.
+
+### What the other games do (2026-12-24)
+
+sonlm asked for the difference between a platformer and a Metroid-like, from Reddit and YouTube with pictures ("Can you explain me the differences. Also can you search on reddit and youtube (Looks at video and image)"). The answer is a private page, not in the repository: `builds/20261223-722e07e/compare.html`; the notes behind it are in `builds/research/research_notes/`. Quotes used on the page were checked against the saved texts. Reddit refuses the server, so its threads were read through Internet Archive copies and, for some, a public mirror (no longer used: its robots.txt asks robots to stay out). Videos were read through captions and still frames, not watched. What it says for this game:
+
+- **The difference sits between rooms, not inside one:** one joined world, things that open later, coming back. A single hard room can only feel like a platformer.
+- **Downwell, the nearest game, left the hard room's kind behind.** Its early build was "much more like a traditional insta-death platformer" and "was not particularly interesting" (article on the maker's 2016 talk). It came alive with "way less platforms and no obstacles like spikes" and more floating enemies that chased the player (the talk, 10:30 to 12:00).
+- **Enemies:** one simple job each, different in kind, dangerous in pairs and by where they stand. Our walker and floater ask for the same answer, a bounce.
+- **Stakes:** a loss is felt only while the thing lost has a use. Embers buy nothing before Epic 5.
+- **The way out:** in the six games compared it costs something; here it pays the held embers at once.
+- **Pictures:** the crawler and the hoverer are drawn in the walls' own blue (`#10357b` on `#05123a`, 1.57:1, measured in the hard room and in the real shaft at chain 12). They are what the player must aim at.
+- **Not found in any game compared:** a chain that grows the player's own light until it wakes the hunters.
+
+Four tries were put to sonlm: A, enemies that attack together, in an open part of the shaft; B, the chain as a real gamble; C, a loop of three rooms; D, a diver that moves and bounce targets that can be seen. sonlm typed: "The three above". The agent's reading, told to sonlm: A, B and C, built one at a time in that order, each with its own link; D not now. sonlm had not opened the page when they answered (no page server ran since 19:23).
+
 ## Devlog / private build
 
 <docs/devlog/cp2.md, drafted by the agent, approved by sonlm>
