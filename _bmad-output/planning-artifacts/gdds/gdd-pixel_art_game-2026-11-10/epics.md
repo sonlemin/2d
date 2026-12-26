@@ -32,7 +32,7 @@ Source: `gdd.md` (2026-11-10; UX update 2026-11-11; epic-planning update 2026-11
 
 **Playable:** the M1 shaft with a placeholder station at the top, two anchors and the full kit.
 
-**Playtest question:** do HP, Flare Toss and lantern anchors keep deaths fair and retries short?
+**Playtest question:** first, the loop gate (added 2026-12-26): do you want one more bounce, and is it scary? Then: do HP, Flare Toss and lantern anchors keep deaths fair and retries short?
 
 **Stories (high level):**
 1. Player health and damage table
@@ -65,7 +65,7 @@ Source: `gdd.md` (2026-11-10; UX update 2026-11-11; epic-planning update 2026-11
 
 **Out:** final art; phase 2; the Layer 2 landing arena; Swing.
 
-**Depends on:** E1 (Flare Toss, HP).
+**Depends on:** the loop gate (E1, Story 1.42) and E1 (Flare Toss, HP).
 
 **Playable:** a debug entry straight into the Weaver test arena.
 
@@ -135,7 +135,7 @@ Source: `gdd.md` (2026-11-10; UX update 2026-11-11; epic-planning update 2026-11
 
 **Out:** the hub (a placeholder room is fine); the Weaver arena art; Swing secrets (they need E6).
 
-**Depends on:** E1. E3 is optional.
+**Depends on:** the loop gate (E1, Story 1.42) and E1. E3 is optional.
 
 **Playable:** start at the Lip and descend to the Hollow Station.
 

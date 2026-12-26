@@ -1246,11 +1246,12 @@ Milestone 2 (the vertical slice), in risk-first order. Numbering matches the GDD
 **Rules for every epic**
 - Each epic ends in something playable and one playtest question; post a short devlog or private build after each epic and each internal checkpoint.
 - **A playtest "no" blocks only the epics that build on that answer** (see Dependencies); its fix becomes the first story of the next dependent epic. Independent epics may proceed.
+- **Every epic's playtest also asks the loop question** ("do you still want one more bounce?"; Story 1.42). A no reopens the loop gate.
 - **Save format:** `slot_v1` freezes when E1 ships. Every later epic that changes `SlotState` starts with its migration + fixture story, before any feature writes a new field.
 - **Writing gate:** voice-anchor approval stories come before the first writing story that needs them (E1 death card; E4 Oda's hand and documents early, the four NPC sets at E4's end).
 - **Outside players:** 1–2 at E2 and at E4 through the private web build. E2 testers play blind (never told the fight is "about restraint") and are told the art is placeholder. E7 is the ≈ 5-tester round.
 
-**Dependencies:** E1 → every epic · E2 → E6 · E2 → E3 (the Weaver SFX and the test-arena theme) · E4 → E5, E6 · E5 → E6 · E1–E6 → E7 · E3 has no hard dependents (E7's composed music builds on it; E3 may interleave with E4); soft: E3's Story 3.2 lands before E4's Story 4.11 (the gate tone), and scripted moments use audio cues only when `Audio` exists.
+**Dependencies:** Loop gate (Story 1.42) → Stories 1.30 and 1.41, E2, E4 and everything after them · E1 → every epic · E2 → E6 · E2 → E3 (the Weaver SFX and the test-arena theme) · E4 → E5, E6 · E5 → E6 · E1–E6 → E7 · E3 has no hard dependents (E7's composed music builds on it; E3 may interleave with E4); soft: E3's Story 3.2 lands before E4's Story 4.11 (the gate tone), and scripted moments use audio cues only when `Audio` exists.
 
 **Story types and human gates** (added after the step-3 elicitation; read by `gds-create-story` and `gds-dev-story`)
 - Every story has a **Type:** line. `dev`: the dev agent implements it; done when every AC passes and `run_tests.sh` is green. `content`: the agent drafts text, sprite grids, room layouts or SFX parameters; sonlm approves before commit (story text follows NR2). `designer`: sonlm decides, approves or composes; the agent prepares the material (drafts, builds, mocks) and records the outcome. `playtest`: sonlm (and any outside players) play a build; the agent prepares the build and the record; the outcome is the record. `ux-update`: run `gds-ux` in Update mode with sonlm.
@@ -1271,9 +1272,10 @@ The player dives the rebuilt 22-tile shaft with the full M2 kit (4 HP, Flare Tos
 **Size:** L. **Playable:** the shaft with a placeholder station at the top and two anchors.
 **Internal checkpoints:**
 - **CP1 Foundations:** M1 migration, `Log`, `Clock`, state objects, `Game`, `RoomLoader` + `World`, `PlayerInput`, glob runner + lint + `spec.gd`, 22-tile shaft, perf scene, export + web smoke. Gate: `test_chain_state` green unchanged, `test_lint` green, the shaft bot-reachable to chain ≥ 5, web debug build boots, perf scene go/no-go (bloom, light budget); then sonlm's laptop feel check (physics interpolation kept or dropped).
+- **Loop gate** (Story 1.42; added 2026-12-26, sonlm: "Where is the core gameplay loop. That is the most important ones"): the three loop try-outs, then sonlm's yes, given on two different days, to "one more bounce, and is it scary?". It comes before the CP2 playtest.
 - **CP2 Kit:** Health, Flare Toss, `LightSource` + `Sensing` + stirring, interact, anchors, embers and cache, difficulty, placeholder station, HUD v2 + font + Deck check, flash cap + accessibility gate, death-card voice anchors → death card + death line. The playtest question is answerable here.
 - **CP3 Menus and meta:** web gate, title, slot picker, difficulty step, saves (3 slots, failure state), Pause + controls reference, Options (Game, Accessibility, Brightness), gamepad defaults + glyph swap + disconnect pause; sonlm reviews UX defaults D1–D15 in the build. `slot_v1` freezes at close.
-**Playtest question:** do HP and Flare Toss keep deaths fair?
+**Playtest question:** first, do you want one more bounce, and is it scary? (Loop gate, 1.42.) Then, do HP and Flare Toss keep deaths fair? (1.30.)
 **FRs covered:** FR1–FR11, FR12 (rest, bank-heal), FR13–FR15, FR16 (lurkers), FR17–FR26, FR27 (object), FR28 (placeholder), FR29 (rest, anchor quit), FR30–FR32, FR33 (E1 tabs + Brightness), FR34, FR36, FR37, FR38 (pogo feel, shake), FR39.
 **Also:** AR1–AR15, AR18–AR31, AR34–AR42, AR46–AR58; UX-DR1–UX-DR86 and the E1 rows of the rollout; NR1 (death card), NR2–NR4, NR11.
 
@@ -1334,7 +1336,7 @@ About five outside testers play the polished M2 slice on web and desktop with fu
 
 ## Epic 1: Kit v2: Fair Deaths, Full Move Set
 
-The player dives the rebuilt 22-tile shaft with the full M2 kit (4 HP, Flare Toss, lantern anchors, three ember stages and the Ember Cache, difficulty tiers), dies fairly and learns why from the death card, saves in 3 slots, and plays on keyboard or gamepad, on desktop and in the browser. Under the hood, the M1 prototype moves onto the M2 architecture. Story order follows the architecture's foundation order (AR4). Checkpoints: **CP1 Foundations** (1.1–1.15) → **CP2 Kit** (1.16–1.30) → **CP3 Menus and meta** (1.31–1.41).
+The player dives the rebuilt 22-tile shaft with the full M2 kit (4 HP, Flare Toss, lantern anchors, three ember stages and the Ember Cache, difficulty tiers), dies fairly and learns why from the death card, saves in 3 slots, and plays on keyboard or gamepad, on desktop and in the browser. Under the hood, the M1 prototype moves onto the M2 architecture. Story order follows the architecture's foundation order (AR4). Checkpoints: **CP1 Foundations** (1.1–1.15) → **Loop gate** (1.42) → **CP2 Kit** (1.16–1.30) → **CP3 Menus and meta** (1.31–1.41). The loop gate was added on 2026-12-26 (sonlm), when 1.16–1.29 were already done.
 
 Every story in this epic: tests green (`cd game && ./run_tests.sh` → `== ALL GREEN`); new design guarantees compare against `tests/spec.gd`, never the tuning value under test; feel is reported as "needs a feel check on the laptop", never claimed from headless tests.
 
@@ -2106,6 +2108,38 @@ So that every death teaches.
 **Then** they are ignored; a fresh press of Jump or Attack closes the card, only after 0.6 s and, in the card's first 1.5 s, only once every gameplay button has been up for 0.4 s (sonlm, 2026-12-22; from 1.5 s on with no such pause, sonlm, 2026-12-23; `menu_confirm` once Story 1.31 lands); it auto-advances after 5 s (sonlm, 2026-12-22; was about 3 s); then the player respawns, in a circle of light that opens from the diver over 0.5 s (UX-DR85, UX-DR132)
 **And** each death with a known cause (an id in `Health.CAUSES`; a backstop's death has none, and is counted but not listed: Story 1.29, D7) appends an entry to `slot.death_log` holding the cause id from `damaged(amount, cause)` and the room id (not string keys or rendered text; this format freezes with `slot_v1`), so the E7 Journal can group deaths by cause (AR14, UX-DR86)
 
+### Story 1.42: The loop gate: one more bounce
+
+*(Played before Story 1.30. It has the next free number so that no story is renumbered; sprint change 2026-12-26.)*
+
+**Type:** playtest
+
+As the designer,
+I want to know that the core loop is tempting and scary before anything is built on it,
+So that the boss, Layer 1 and the hub stand on a loop I want to play again.
+
+**Acceptance Criteria:**
+
+**Given** the three try-outs sonlm picked on 2026-12-24 (enemies that attack, the chain as a gamble, a loop of three rooms), built one at a time outside `game/`
+**When** sonlm plays one, and the server shows that its page was opened
+**Then** the record says, in sonlm's words, how each step of the loop did: burn bright, be hunted, cash out or risk it, go again
+
+**Given** a try-out sonlm has played
+**When** the gate question is asked: "Did you want one more bounce when you could have stopped safely, and were you scared of what it could cost?"
+**Then** the answer is recorded as yes, no or mixed; a yes closes the gate only when it is given again after a second play on another day (M1's yes lasted four days)
+
+**Given** the yes
+**When** the gate closes
+**Then** what sonlm keeps goes into the GDD first, then becomes dev stories in Epic 1 placed before Story 1.30, and 1.30's rounds are checked against the new loop
+
+**Given** a no or a mixed answer
+**When** try-outs are left
+**Then** the next one is built from what was learned; when all three are played and the answer is still not yes, the GDD's Core Gameplay Loop is reopened with sonlm before any other design work
+
+**Given** the gate is open
+**When** the next story is picked
+**Then** no story of Epics 2 and 4–7 starts, and Stories 1.30 and 1.41 wait; the menu stories 1.31–1.40 may go on
+
 ### Story 1.30: CP2 gate: the kit playtest
 
 **Type:** playtest
@@ -2130,7 +2164,7 @@ So that the Weaver prototype is built on a kit I trust.
 **When** sonlm plays the kit build
 **Then** both are confirmed or retuned in `rules/tuning.gd` with "was X" comments, and the GDD assumption index marks them closed (FR12, FR24)
 
-**Given** CP2 is complete (Stories 1.16–1.29)
+**Given** the loop gate is closed with a yes (Story 1.42) and CP2 is complete (Stories 1.16–1.29, and the stories the loop gate added)
 **When** sonlm plays the kit build
 **Then** the J2 (greedy chain near death) and J3 (death and cache run) flows play end to end (UX-DR106, UX-DR107), and the answer to "do HP and Flare Toss keep deaths fair?" is recorded with notes, and a devlog or private build is posted; a "no" becomes fix stories before E2 (E2 depends on the kit)
 

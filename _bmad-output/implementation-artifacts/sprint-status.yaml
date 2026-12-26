@@ -1,5 +1,5 @@
 # generated: 2026-11-12T12:16:27+07:00
-# last_updated: 2026-12-23T04:52+07:00
+# last_updated: 2026-12-26T16:30+07:00
 # project: pixel_art_game
 # project_key: NOKEY
 # tracking_system: file-system
@@ -37,7 +37,7 @@
 #   dependencies live there, not here). Re-run gds-sprint-planning after adding stories.
 
 generated: "2026-11-12T12:16:27+07:00"
-last_updated: 2026-12-23T04:52+07:00
+last_updated: 2026-12-26T16:30+07:00
 project: pixel_art_game
 project_key: NOKEY
 tracking_system: file-system
@@ -75,7 +75,8 @@ development_status:
   1-27-alert-frame-off-screen-stirring-and-flare-cost: done
   1-28-death-card-voice-anchors: done
   1-29-death-card-and-the-field-journal-death-line: done
-  1-30-cp2-gate-the-kit-playtest: in-progress
+  1-42-the-loop-gate-one-more-bounce: backlog # played before 1.30 (sprint change 2026-12-26)
+  1-30-cp2-gate-the-kit-playtest: in-progress # paused: waits for 1.42
   1-31-ui-kit-and-menu-bindings: backlog
   1-32-placeholder-station-menu: backlog
   1-33-web-gate-and-title-screen: backlog

@@ -608,6 +608,38 @@ sonlm asked for the difference between a platformer and a Metroid-like, from Red
 
 Four tries were put to sonlm: A, enemies that attack together, in an open part of the shaft; B, the chain as a real gamble; C, a loop of three rooms; D, a diver that moves and bounce targets that can be seen. sonlm typed: "The three above". The agent's reading, told to sonlm: A, B and C, built one at a time in that order, each with its own link; D not now. sonlm had not opened the page when they answered (no page server ran since 19:23).
 
+### Enemies that attack, measured before the hand-over (2026-12-24)
+
+The first of the three tries: `foes1.html` beside the other pages (`builds/20261223-722e07e/`), built from a scratch copy; nothing under `game/` changed. One room of three chambers, open space, few ledges, no spikes, three hearts, one lantern post (under the second trapdoor).
+
+- **The walker** crouches 0.45 s, then jumps in an arc onto where the player was. **The floater** shakes 0.4 s, then falls on whoever is under it, lies still 0.6 s and climbs back. A warning or attacking enemy is white, a calm one bright blue. A hit during the warning stops the attack. A killed one is back after 5 s. Two warnings never start within 0.4 s of each other.
+- **Trapdoors** close each chamber: the GDD's chain gate rule (4, 6 and 8 links; opens for good, else it bounces the player and the chain stays). Added by the agent, not asked for: without them the player falls past every enemy.
+- **The thing in the wall** is in the third chamber only, at stage 1's speed (330 px/s).
+- **Measured with a test diver, one enemy at a time:** standing still, 8 of 8 pounces and 3 of 3 drops hit; stepping aside 0.2, 0.3 and 0.4 s after the warning, 0 of 8 and 0 of 7.
+- **Falling without attacking:** 14 deaths in 60 s, never through the first trapdoor.
+- **Can it be beaten:** each chamber was passed by the diver (the third in 38 s with one death, at a 0.2 s reaction). A better test diver, written the same evening, passes the room from top to bottom in 21 to 28 s.
+- **In the real page, real keys:** three hearts, bounces count, standing still kills, Z brings the diver back, the console is clean.
+- **Not judged:** whether it is fun. That is sonlm's.
+
+### Nine stages, measured before the hand-over (2026-12-25)
+
+Asked for by sonlm on 2026-12-24, before the first page was opened: "Can you create more stages. Also research deeper on way more games on youtube, reddit alternatives, ... research level, game design on youtube as well". Page `stages1.html` (stage 1 is the room above; each stage leads to the next), page `learned.html` (what the other games do, with pictures and minutes). Built from a scratch copy; nothing under `game/` changed.
+
+- **The stages:** the open shaft, the split well (darts), the web (threads that hold one bounce, spitters), the throat (spiny ones, soft only after their fall), the nest (closed rooms with waves), the eyes (hunters), something above (a chase, no trapdoors), what lives below (it leaps from under the picture), the mother (one big enemy, two rooms). No spikes on walls or floors.
+- **A second list with one rule changed** (the agent's idea, not asked for): a bounce that hits nothing makes you wait. Hammered in the air, a strike starts every 0.50 s instead of every 0.23 s.
+- **Why that rule:** in the game a bounce stays armed 0.22 s and the next press is allowed after 0.22 s, so a player who hammers Attack is almost always armed.
+- **Also the agent's:** a trapdoor in the picture asks for one link less every 12 s, down to three.
+- **Fair, one attack at a time:** seen 0.25, 0.35 and 0.45 s after its first sign, every attack has a way out; standing still is hit by all but the mother's first rush.
+- **Can they be finished:** all nine, by a test diver with 99 hearts that sees everything (20 to 80 s each); stages 1, 4 and 9 also with the changed rule.
+- **How dangerous:** the same diver made slow and clumsy (0.25 s late, three hearts) died 1 to 5 times a minute.
+- **White starts on screen:** at most three in any second.
+- **In the real page:** all nine stages boot and take keys, the console is clean.
+- **Not judged:** whether it is fun, too hard or dull. That is sonlm's.
+
+### The loop gets a gate of its own (2026-12-26)
+
+sonlm, on the list of gates: "Where is the core gameplay loop. That is the most important ones". By picker: "Yes, put it first (Recommended)", and on the draft: "Yes, write it in (Recommended)". Story 1.42 comes before this playtest. The try-outs above (the nine stages first) feed it, and what sonlm says about them is recorded there once that story's record exists.
+
 ## Devlog / private build
 
 <docs/devlog/cp2.md, drafted by the agent, approved by sonlm>

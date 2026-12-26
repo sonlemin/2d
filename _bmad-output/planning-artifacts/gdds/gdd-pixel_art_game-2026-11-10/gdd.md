@@ -3,7 +3,7 @@ title: "The Unbroken Chain — Game Design Document"
 game_type: metroidvania (descent; action-platformer feel conventions)
 platforms: [PC Windows, PC Linux, web/itch.io for playtests]
 created: 2026-11-10
-updated: 2026-12-03
+updated: 2026-12-26
 status: final
 inputs:
   - _bmad-output/planning-artifacts/briefs/brief-pixel_art_game-2026-11-08/
@@ -718,7 +718,7 @@ Rich, saturated colour, never grey or washed out (sonlm, 2026-12-21: the first p
 
 | # | Epic | Playable deliverable | Playtest question | Size |
 |---|---|---|---|---|
-| E1 | Kit v2 | the M1 shaft with the full M2 move set | Do HP, Flare Toss and lantern anchors keep deaths fair? | L |
+| E1 | Kit v2 | the M1 shaft with the full M2 move set | First, the loop gate: do you want one more bounce, and is it scary? Then: do HP, Flare Toss and lantern anchors keep deaths fair? | L |
 | E2 | Weaver prototype | a rough Weaver fight in a test arena | Is the restraint fight (dark → herd → strike) fun? | M |
 | E3 | Audio | the shaft with SFX and chain-reactive music | Does sound make the pogo feel great and telegraphs readable? | M |
 | E4 | Layer 1 world | Layer 1 from the Lip to the Weaver's door | Do players learn each move, and want gates and side areas? | L |
@@ -728,7 +728,9 @@ Rich, saturated colour, never grey or washed out (sonlm, 2026-12-21: the first p
 
 **Sequence:** E1 → E2 → E3 → E4 → E5 → E6 → E7. E3 can run alongside E4 if motivation calls for it.
 
-**Dependencies:** E1 → every epic · E2 → E3 (the Weaver sounds and the test-arena theme) and E6 · E4 → E5, E6 · E5 → E6 · E1–E6 → E7. E3 blocks nothing before E7, so it can interleave with E4, and an E3 "no" becomes fix work at the head of E7's music.
+**The loop gate** (added 2026-12-26, sonlm). Before anything is built on the core loop, sonlm says yes on two different days to "did you want one more bounce when you could have stopped safely, and were you scared of what it could cost?" (Story 1.42). Until then E2, E4 and what follows them wait, and so does E1's own playtest about fair deaths; the menus may go on. Every later playtest asks the question again, and a no reopens the gate.
+
+**Dependencies:** the loop gate → E2, E4 and everything after them · E1 → every epic · E2 → E3 (the Weaver sounds and the test-arena theme) and E6 · E4 → E5, E6 · E5 → E6 · E1–E6 → E7. E3 blocks nothing before E7, so it can interleave with E4, and an E3 "no" becomes fix work at the head of E7's music.
 
 **Rule:** a playtest "no" blocks only the epics that build on that answer (see Dependencies). Its fix becomes the first story of the next dependent epic; independent epics may proceed.
 
@@ -779,7 +781,7 @@ Solo project, so these come from playtest notes, not telemetry. For the M2 share
 | Risk | Mitigation |
 |---|---|
 | **Burnout** on a solo project lasting years | every epic ends playable; post a short devlog or private build after each epic, and share publicly at M2 (brief: "each milestone is a finished thing") |
-| **The loop stops being fun** as systems pile up | each epic carries one playtest question; a "no" blocks the epics that build on it until it is fixed |
+| **The loop stops being fun** as systems pile up | the loop has its own gate before anything is built on it (Story 1.42), and every later playtest asks its question again; a "no" reopens the gate |
 | **Snuff weakens greed:** an instant mid-air Snuff banks held embers, so it could become a free cash-out the moment eyes open | watch for it in the E1 playtest. If players Snuff on every telegraph, add a cost (for example, Snuff banks only half the held embers) |
 | **Scope creep:** M2 adds many systems at once | the brief's rule: anything the current epic's question doesn't need waits for a later epic |
 | **Flash safety** | ≤ 3 flashes/s cap and the "reduce flashing" toggle from **E1** (brief: "from day one"), with a check for every new effect |
